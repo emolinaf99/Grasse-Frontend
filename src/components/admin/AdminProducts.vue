@@ -1,0 +1,819 @@
+<script setup>
+import { ref, onMounted } from 'vue';
+import { useAdminApi } from '@/js/composables/useAdminApi.js';
+import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
+import { validateForm } from '@/js/composables/useValidateForm.js';
+
+const {
+  getAdminProducts,
+  getAdminCategories,
+  toggleProductStatus,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  loading,
+  error
+} = useAdminApi();
+
+// State
+const products = ref([]);
+const categories = ref([]);
+const pagination = ref({});
+const searchTerm = ref('');
+const selectedCategory = ref('all');
+const selectedGender = ref('all');
+const selectedStatus = ref('all');
+const currentPage = ref(1);
+const showModal = ref(false);
+const modalMode = ref('create');
+const selectedProduct = ref(null);
+const showDeleteConfirm = ref(false);
+const productToDelete = ref(null);
+
+// Estado de validaciones
+const formErrors = ref({});
+
+// Estado para manejo de imagen
+const selectedFile = ref(null);
+const imagePreview = ref(null);
+const fileInputRef = ref(null);
+
+// Form data
+const productForm = ref({
+  name: '',
+  description: '',
+  price: '',
+  discount_percentage: 0,
+  gender: 'unisex',
+  category_id: '',
+  volume_amount: '',
+  volume_unit: 'ml',
+  is_featured: false,
+  is_active: true,
+  main_image: null
+});
+
+// Opciones de unidades de volumen
+const volumeUnits = [
+  { value: 'ml', label: 'Mililitros (ml)' },
+  { value: 'gr', label: 'Gramos (gr)' },
+  { value: 'oz', label: 'Onzas (oz)' }
+];
+
+// Reglas de validación para productos
+const productValidationRules = {
+  name: {
+    required: true,
+    minLength: 2,
+    maxLength: 255
+  },
+  description: {
+    maxLength: 1000
+  },
+  price: {
+    required: true,
+    min: 0
+  },
+  discount_percentage: {
+    min: 0,
+    max: 100
+  },
+  category_id: {
+    required: true
+  },
+  volume_amount: {
+    min: 0
+  }
+};
+
+// Computed para mostrar el volumen formateado
+const formatVolume = (product) => {
+  if (product.volume_amount && product.volume_unit) {
+    return `${product.volume_amount}${product.volume_unit}`;
+  }
+  return 'Sin volumen';
+};
+
+// Función de validación
+const validateProductForm = () => {
+  formErrors.value = validateForm(productForm.value, productValidationRules);
+  return Object.keys(formErrors.value).length === 0;
+};
+
+// Methods
+const loadProducts = async () => {
+  const params = {
+    page: currentPage.value,
+    limit: 10,
+    search: searchTerm.value,
+    sortBy: 'created_at',
+    sortOrder: 'DESC'
+  };
+
+  // Solo agregar filtros si tienen valor válido
+  if (selectedCategory.value && selectedCategory.value !== 'all') {
+    params.category = selectedCategory.value;
+  }
+
+  if (selectedGender.value && selectedGender.value !== 'all') {
+    params.gender = selectedGender.value;
+  }
+
+  if (selectedStatus.value && selectedStatus.value !== 'all') {
+    params.status = selectedStatus.value;
+  }
+
+  console.log('🎯 AdminProducts - Sending params:', params);
+  console.log('🎯 AdminProducts - Selected filters:', {
+    category: selectedCategory.value,
+    gender: selectedGender.value,
+    status: selectedStatus.value
+  });
+
+  const result = await getAdminProducts(params);
+
+  console.log('🎯 AdminProducts - Result:', result);
+
+  if (result) {
+    products.value = result.data;
+    pagination.value = result.pagination;
+  }
+};
+
+const loadCategories = async () => {
+  const result = await getAdminCategories({ limit: 100 });
+  if (result) {
+    categories.value = result.data;
+  }
+};
+
+const searchProducts = () => {
+  currentPage.value = 1;
+  loadProducts();
+};
+
+const resetFilters = () => {
+  searchTerm.value = '';
+  selectedCategory.value = 'all';
+  selectedGender.value = 'all';
+  selectedStatus.value = 'all';
+  currentPage.value = 1;
+  loadProducts();
+};
+
+const changePage = (page) => {
+  currentPage.value = page;
+  loadProducts();
+};
+
+const openModal = (mode, product = null) => {
+  modalMode.value = mode;
+  selectedProduct.value = product;
+
+  if (mode === 'create') {
+    resetForm();
+  } else if (mode === 'edit' && product) {
+    populateForm(product);
+  }
+
+  showModal.value = true;
+};
+
+const closeModal = () => {
+  showModal.value = false;
+  selectedProduct.value = null;
+  resetForm();
+};
+
+const resetForm = () => {
+  productForm.value = {
+    name: '',
+    description: '',
+    price: '',
+    discount_percentage: 0,
+    gender: 'unisex',
+    category_id: '',
+    volume_amount: '',
+    volume_unit: 'ml',
+    is_featured: false,
+    is_active: true,
+    main_image: null
+  };
+  formErrors.value = {};
+  selectedFile.value = null;
+  imagePreview.value = null;
+  if (fileInputRef.value) {
+    fileInputRef.value.value = '';
+  }
+};
+
+const populateForm = (product) => {
+  productForm.value = {
+    name: product.name || '',
+    description: product.description || '',
+    price: product.price || '',
+    discount_percentage: product.discount_percentage || 0,
+    gender: product.gender || 'unisex',
+    category_id: product.category_id || '',
+    volume_amount: product.volume_amount || '',
+    volume_unit: product.volume_unit || 'ml',
+    is_featured: product.is_featured !== false,
+    is_active: product.is_active !== false,
+    main_image: product.main_image || null
+  };
+
+  // Mostrar imagen existente
+  if (product.main_image) {
+    imagePreview.value = `/uploads/products/${product.main_image}`;
+  } else {
+    imagePreview.value = null;
+  }
+
+  selectedFile.value = null;
+  if (fileInputRef.value) {
+    fileInputRef.value.value = '';
+  }
+};
+
+// Función para manejar selección de archivo
+const handleFileSelect = (event) => {
+  const file = event.target.files[0];
+  if (file) {
+    // Validar tipo de archivo
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      mostrarNotificacion('Solo se permiten archivos de imagen (JPEG, PNG, WebP)', 0);
+      event.target.value = '';
+      return;
+    }
+
+    // Validar tamaño (5MB máximo)
+    if (file.size > 5 * 1024 * 1024) {
+      mostrarNotificacion('El archivo es demasiado grande. Máximo 5MB', 0);
+      event.target.value = '';
+      return;
+    }
+
+    selectedFile.value = file;
+
+    // Crear preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      imagePreview.value = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+};
+
+// Función para eliminar imagen seleccionada
+const removeImage = () => {
+  selectedFile.value = null;
+  imagePreview.value = null;
+  productForm.value.main_image = null;
+  if (fileInputRef.value) {
+    fileInputRef.value.value = '';
+  }
+};
+
+const handleSubmit = async () => {
+  // Validar formulario antes de enviar
+  if (!validateProductForm()) {
+    mostrarNotificacion('Por favor corrige los errores en el formulario', 0);
+    return;
+  }
+
+  // Crear FormData para enviar archivos
+  const formData = new FormData();
+  formData.append('name', productForm.value.name);
+  formData.append('description', productForm.value.description || '');
+  formData.append('price', productForm.value.price);
+  formData.append('discount_percentage', productForm.value.discount_percentage);
+  formData.append('gender', productForm.value.gender);
+  formData.append('category_id', productForm.value.category_id);
+  formData.append('volume_amount', productForm.value.volume_amount || '');
+  formData.append('volume_unit', productForm.value.volume_unit || '');
+  formData.append('is_featured', productForm.value.is_featured);
+  formData.append('is_active', productForm.value.is_active);
+
+  // Agregar imagen si se seleccionó una nueva
+  if (selectedFile.value) {
+    formData.append('image', selectedFile.value);
+  }
+
+  let result;
+  if (modalMode.value === 'create') {
+    result = await createProduct(formData);
+  } else if (modalMode.value === 'edit') {
+    result = await updateProduct(selectedProduct.value.id, formData);
+  }
+
+  if (result) {
+    const successMessage = modalMode.value === 'create' ? 'Producto creado exitosamente' : 'Producto actualizado exitosamente';
+    mostrarNotificacion(successMessage, 1);
+    closeModal();
+    loadProducts();
+  } else {
+    mostrarNotificacion(error.value || 'Error al procesar el producto', 0);
+  }
+};
+
+const handleToggleStatus = async (product) => {
+  const result = await toggleProductStatus(product.id);
+  if (result) {
+    const statusMessage = result.data.is_active ? 'Producto activado exitosamente' : 'Producto desactivado exitosamente';
+    mostrarNotificacion(statusMessage, 1);
+    loadProducts();
+  } else {
+    mostrarNotificacion(error.value || 'Error al cambiar el estado del producto', 0);
+  }
+};
+
+const confirmDelete = (product) => {
+  productToDelete.value = product;
+  showDeleteConfirm.value = true;
+};
+
+const handleDelete = async () => {
+  if (productToDelete.value) {
+    const result = await deleteProduct(productToDelete.value.id);
+    if (result) {
+      showDeleteConfirm.value = false;
+      mostrarNotificacion('Producto eliminado exitosamente', 1);
+      productToDelete.value = null;
+      loadProducts();
+    } else {
+      mostrarNotificacion(error.value || 'Error al eliminar el producto', 0);
+    }
+  }
+};
+
+const formatDate = (date) => {
+  return new Date(date).toLocaleDateString('es-ES');
+};
+
+const formatPrice = (price) => {
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0
+  }).format(price);
+};
+
+// Lifecycle
+onMounted(() => {
+  loadProducts();
+  loadCategories();
+});
+</script>
+
+<template>
+  <div class="adminProducts">
+    <!-- Header Actions -->
+    <div class="adminCard">
+      <div class="adminCardHeader">
+        <h3>
+          <i class="fas fa-box" style="margin-right: 0.5rem;"></i>
+          Gestión de Productos
+        </h3>
+        <button @click="openModal('create')" class="adminBtn adminBtnPrimary">
+          <i class="fas fa-plus"></i>
+          Nuevo Producto
+        </button>
+      </div>
+
+      <!-- Search and Filters -->
+      <div class="adminSearchBar">
+        <input
+          v-model="searchTerm"
+          @input="searchProducts"
+          type="text"
+          placeholder="Buscar productos por nombre o descripción..."
+        />
+
+        <select v-model="selectedCategory" @change="searchProducts">
+          <option value="all">Todas las categorías</option>
+          <option v-for="category in categories" :key="category.id" :value="category.id">
+            {{ category.name }}
+          </option>
+        </select>
+
+        <select v-model="selectedGender" @change="searchProducts">
+          <option value="all">Todos los géneros</option>
+          <option value="masculino">Masculino</option>
+          <option value="femenino">Femenino</option>
+          <option value="unisex">Unisex</option>
+        </select>
+
+        <select v-model="selectedStatus" @change="searchProducts">
+          <option value="all">Todos los estados</option>
+          <option value="active">Activos</option>
+          <option value="inactive">Inactivos</option>
+        </select>
+
+        <button @click="resetFilters" class="adminBtn adminBtnSecondary">
+          <i class="fas fa-undo"></i>
+          Limpiar
+        </button>
+      </div>
+
+      <p style="color: #666; margin: 1rem 0 0;">
+        Mostrando {{ products.length }} de {{ pagination.totalItems || 0 }} productos
+      </p>
+    </div>
+
+    <!-- Loading -->
+    <div v-if="loading" class="adminLoading">
+      <div class="adminSpinner"></div>
+    </div>
+
+    <!-- Products Table -->
+    <div v-else-if="products.length > 0" class="adminCard">
+      <div class="adminTableWrapper">
+        <table class="adminTable">
+        <thead>
+          <tr>
+            <th>Imagen</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th>Volumen</th>
+            <th>Género</th>
+            <th>Precio</th>
+            <th>Descuento</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="product in products" :key="product.id">
+            <td>
+              <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; background: #f8f9fa;">
+                <img
+                  v-if="product.main_image"
+                  :src="`/uploads/products/${product.main_image}`"
+                  :alt="product.name"
+                  style="width: 100%; height: 100%; object-fit: cover;"
+                />
+                <div v-else style="display: flex; align-items: center; justify-content: center; height: 100%; color: #ccc;">
+                  <i class="fas fa-image" style="font-size: 1.5rem;"></i>
+                </div>
+              </div>
+            </td>
+            <td>
+              <strong>{{ product.name }}</strong>
+              <div v-if="product.is_featured" style="margin-top: 0.25rem;">
+                <span style="background: #ffc107; color: #000; padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.7rem;">
+                  <i class="fas fa-star"></i> Destacado
+                </span>
+              </div>
+            </td>
+            <td>
+              <span v-if="product.category" style="background: #e3f2fd; color: #1976d2; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+                {{ product.category.name }}
+              </span>
+            </td>
+            <td>
+              <span style="background: #e9ecef; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+                {{ formatVolume(product) }}
+              </span>
+            </td>
+            <td>
+              <span :style="{
+                background: product.gender === 'masculino' ? '#1976d2' : product.gender === 'femenino' ? '#d81b60' : '#7b1fa2',
+                color: 'white',
+                padding: '0.25rem 0.5rem',
+                borderRadius: '3px',
+                fontSize: '0.75rem'
+              }">
+                {{ product.gender }}
+              </span>
+            </td>
+            <td>
+              <div>
+                <strong>{{ formatPrice(product.price) }}</strong>
+              </div>
+              <div v-if="product.discount_percentage > 0" style="font-size: 0.8rem; color: #28a745;">
+                Final: {{ formatPrice(product.final_price) }}
+              </div>
+            </td>
+            <td>
+              <span v-if="product.discount_percentage > 0" style="background: #28a745; color: white; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+                -{{ product.discount_percentage }}%
+              </span>
+              <span v-else style="color: #999; font-size: 0.8rem;">Sin descuento</span>
+            </td>
+            <td>
+              <span :style="{
+                background: product.is_active ? '#28a745' : '#dc3545',
+                color: 'white',
+                padding: '0.25rem 0.5rem',
+                borderRadius: '3px',
+                fontSize: '0.8rem'
+              }">
+                {{ product.is_active ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td>
+              <div class="adminTableActions">
+                <button
+                  @click="openModal('edit', product)"
+                  class="adminBtn adminBtnWarning adminBtnSmall"
+                  title="Editar"
+                >
+                  <i class="fas fa-edit"></i>
+                </button>
+
+                <button
+                  @click="handleToggleStatus(product)"
+                  :class="[
+                    'adminBtn', 'adminBtnSmall',
+                    product.is_active ? 'adminBtnDanger' : 'adminBtnSuccess'
+                  ]"
+                  :title="product.is_active ? 'Desactivar' : 'Activar'"
+                >
+                  <i :class="product.is_active ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                </button>
+
+                <button
+                  @click="confirmDelete(product)"
+                  class="adminBtn adminBtnDanger adminBtnSmall"
+                  title="Eliminar"
+                >
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="adminPagination" v-if="pagination.totalPages > 1">
+        <button
+          @click="changePage(currentPage - 1)"
+          :disabled="currentPage <= 1"
+          class="adminPaginationBtn"
+        >
+          <i class="fas fa-chevron-left"></i>
+          Anterior
+        </button>
+
+        <span style="margin: 0 1rem; color: #666;">
+          Página {{ currentPage }} de {{ pagination.totalPages }}
+        </span>
+
+        <button
+          @click="changePage(currentPage + 1)"
+          :disabled="currentPage >= pagination.totalPages"
+          class="adminPaginationBtn"
+        >
+          Siguiente
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div v-else class="adminCard" style="text-align: center; padding: 3rem;">
+      <i class="fas fa-box" style="font-size: 3rem; color: #ddd; margin-bottom: 1rem;"></i>
+      <h3 style="color: #666; margin-bottom: 1rem;">No hay productos</h3>
+      <p style="color: #999; margin-bottom: 2rem;">
+        {{ searchTerm || selectedStatus !== 'all' || selectedCategory !== 'all' || selectedGender !== 'all'
+           ? 'No se encontraron productos con los filtros aplicados.'
+           : 'Comienza creando tu primer producto.' }}
+      </p>
+      <button @click="openModal('create')" class="adminBtn adminBtnPrimary">
+        <i class="fas fa-plus"></i>
+        Crear Producto
+      </button>
+    </div>
+
+    <!-- Product Modal -->
+    <div v-if="showModal" class="adminModal" @click.self="closeModal">
+      <div class="adminModalContent" style="max-width: 700px;">
+        <div class="adminModalHeader">
+          <h3>
+            <i class="fas" :class="modalMode === 'create' ? 'fa-plus' : 'fa-edit'"></i>
+            {{ modalMode === 'create' ? 'Nuevo Producto' : 'Editar Producto' }}
+          </h3>
+          <button @click="closeModal" class="adminCloseBtn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <form @submit.prevent="handleSubmit">
+          <div class="adminFormGroup">
+            <label>Nombre del Producto *</label>
+            <input v-model="productForm.name" type="text" placeholder="Ej: Perfume 100ml Masculino" @blur="validateProductForm" />
+            <div class="error" v-if="formErrors.name">
+              <p>{{ formErrors.name }}</p>
+            </div>
+          </div>
+
+          <div class="adminFormGroup">
+            <label>Descripción</label>
+            <textarea v-model="productForm.description" rows="3" placeholder="Descripción del producto" @blur="validateProductForm"></textarea>
+            <div class="error" v-if="formErrors.description">
+              <p>{{ formErrors.description }}</p>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="adminFormGroup">
+              <label>Categoría *</label>
+              <select v-model="productForm.category_id" @change="validateProductForm">
+                <option value="">Selecciona una categoría</option>
+                <option v-for="category in categories" :key="category.id" :value="category.id">
+                  {{ category.name }}
+                </option>
+              </select>
+              <div class="error" v-if="formErrors.category_id">
+                <p>{{ formErrors.category_id }}</p>
+              </div>
+            </div>
+
+            <div class="adminFormGroup">
+              <label>Género *</label>
+              <select v-model="productForm.gender">
+                <option value="masculino">Masculino</option>
+                <option value="femenino">Femenino</option>
+                <option value="unisex">Unisex</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="adminFormGroup">
+              <label>Cantidad de Volumen</label>
+              <input
+                v-model="productForm.volume_amount"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Ej: 100, 280, 30"
+                @blur="validateProductForm"
+              />
+              <div class="error" v-if="formErrors.volume_amount">
+                <p>{{ formErrors.volume_amount }}</p>
+              </div>
+              <small style="color: #666; display: block; margin-top: 0.5rem;">
+                Cantidad numérica del volumen
+              </small>
+            </div>
+
+            <div class="adminFormGroup">
+              <label>Unidad de Medida</label>
+              <select v-model="productForm.volume_unit">
+                <option v-for="unit in volumeUnits" :key="unit.value" :value="unit.value">
+                  {{ unit.label }}
+                </option>
+              </select>
+              <small style="color: #666; display: block; margin-top: 0.5rem;">
+                Unidad de medida del volumen
+              </small>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="adminFormGroup">
+              <label>Precio *</label>
+              <input
+                v-model="productForm.price"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                @blur="validateProductForm"
+              />
+              <div class="error" v-if="formErrors.price">
+                <p>{{ formErrors.price }}</p>
+              </div>
+            </div>
+
+            <div class="adminFormGroup">
+              <label>Descuento (%)</label>
+              <input
+                v-model="productForm.discount_percentage"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                placeholder="0"
+                @blur="validateProductForm"
+              />
+              <div class="error" v-if="formErrors.discount_percentage">
+                <p>{{ formErrors.discount_percentage }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sección de imagen -->
+          <div class="adminFormGroup">
+            <label>Imagen del Producto</label>
+
+            <!-- Preview de imagen -->
+            <div v-if="imagePreview" class="imagePreviewContainer">
+              <img :src="imagePreview" alt="Preview" class="imagePreview" />
+              <button type="button" @click="removeImage" class="removeImageBtn">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <!-- Input de archivo -->
+            <div class="fileInputContainer">
+              <input
+                ref="fileInputRef"
+                type="file"
+                @change="handleFileSelect"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                class="fileInput"
+                id="productImage"
+              />
+              <label for="productImage" class="fileInputLabel">
+                <i class="fas fa-cloud-upload-alt"></i>
+                {{ imagePreview ? 'Cambiar imagen' : 'Seleccionar imagen' }}
+              </label>
+            </div>
+
+            <small style="color: #666; display: block; margin-top: 0.5rem;">
+              Formatos permitidos: JPEG, PNG, WebP. Tamaño máximo: 5MB
+            </small>
+          </div>
+
+          <div style="margin: 1.5rem 0; display: flex; gap: 2rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input v-model="productForm.is_featured" type="checkbox" />
+              Producto destacado
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input v-model="productForm.is_active" type="checkbox" />
+              Producto activo
+            </label>
+          </div>
+
+          <div class="adminModalActions">
+            <button type="button" @click="closeModal" class="adminBtn adminBtnSecondary">
+              <i class="fas fa-times"></i>
+              Cancelar
+            </button>
+            <button type="submit" class="adminBtn adminBtnPrimary" :disabled="loading">
+              <i class="fas" :class="modalMode === 'create' ? 'fa-plus' : 'fa-save'"></i>
+              {{ loading ? 'Guardando...' : (modalMode === 'create' ? 'Crear Producto' : 'Actualizar Producto') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div v-if="showDeleteConfirm" class="adminModal" @click.self="showDeleteConfirm = false">
+      <div class="adminModalContent" style="max-width: 400px;">
+        <div class="adminModalHeader">
+          <h3 style="color: #dc3545;">
+            <i class="fas fa-exclamation-triangle"></i>
+            Confirmar Eliminación
+          </h3>
+          <button @click="showDeleteConfirm = false" class="adminCloseBtn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <div style="padding: 1rem 0;">
+          <p>¿Estás seguro de que deseas eliminar el producto <strong>{{ productToDelete?.name }}</strong>?</p>
+
+          <div style="background: #f8d7da; color: #721c24; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+            <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
+              <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
+              <strong>Advertencia</strong>
+            </div>
+            <p style="margin: 0; font-size: 0.9rem;">
+              Esta acción no se puede deshacer. El producto será eliminado permanentemente.
+            </p>
+          </div>
+        </div>
+
+        <div class="adminModalActions">
+          <button @click="showDeleteConfirm = false" class="adminBtn adminBtnSecondary">
+            <i class="fas fa-times"></i>
+            Cancelar
+          </button>
+          <button
+            @click="handleDelete"
+            class="adminBtn adminBtnDanger"
+            :disabled="loading"
+          >
+            <i class="fas fa-trash"></i>
+            {{ loading ? 'Eliminando...' : 'Eliminar Producto' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Alert -->
+    <div v-if="error" class="adminAlert adminAlertError">
+      <i class="fas fa-exclamation-triangle"></i>
+      {{ error }}
+    </div>
+  </div>
+</template>

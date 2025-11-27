@@ -1,0 +1,319 @@
+/* Footer - Grasse Design */
+
+footer {
+    --color-dark: #2C2C2C;
+    --color-medium: #6B6B6B;
+    --color-light: #9A9A9A;
+    --color-border: #E8E8E8;
+    --color-bg: #FAFAFA;
+    --color-white: #FFFFFF;
+    --color-accent: #A58A79;
+
+    min-height: 10rem;
+    width: 100vw;
+    background-color: var(--color-dark);
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--color-medium);
+}
+
+.contenedorFooter {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    padding: 3rem 1.5rem;
+    margin: 0;
+    gap: 2rem;
+}
+
+.columnasFooter {
+    width: 100%;
+    max-width: 1200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+}
+
+.columnasFooter h3 {
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 300;
+    font-size: 0.875rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-white);
+    margin: 0;
+}
+
+.columnaFooter {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+}
+
+.listaColumna {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.itemListaColumna {
+    color: var(--color-light);
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 300;
+    font-size: 0.9375rem;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 1.5rem;
+    transition: color 0.2s ease;
+}
+
+.itemListaColumna:hover {
+    color: var(--color-white);
+}
+
+.itemListaColumna a {
+    color: var(--color-light);
+    text-decoration: none;
+    transition: color 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.itemListaColumna a:hover {
+    color: var(--color-accent);
+}
+
+.itemListaColumna i {
+    font-size: 2rem;
+    color: var(--color-light);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.itemListaColumna a:hover i {
+    color: var(--color-accent);
+    transform: scale(1.1);
+}
+
+/* RouterLink styles in footer */
+.listaColumna a[href^="/"],
+.listaColumna a.router-link-active {
+    color: var(--color-light);
+    text-decoration: none;
+    transition: color 0.2s ease;
+    font-weight: 300;
+}
+
+.listaColumna a[href^="/"]:hover {
+    color: var(--color-accent);
+}
+
+/* First column description text */
+.columnaFooter:first-child .itemListaColumna {
+    line-height: 1.6;
+    max-width: 280px;
+    text-align: center;
+}
+
+.blockeAbsolut {
+    position: fixed;
+    bottom: 2rem;
+    right: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    gap: 1rem;
+}
+
+.wpp {
+    padding: 10px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: #2C2C2C;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(44, 44, 44, 0.15);
+}
+
+.wpp:hover {
+    background-color: #A58A79;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(44, 44, 44, 0.2);
+}
+
+.wpp i {
+    font-size: 45px;
+    color: #FFFFFF;
+}
+
+.btnUpScroll {
+    height: 3rem;
+    width: 3rem;
+    font-size: 1.125rem;
+    font-weight: 300;
+    color: #FFFFFF;
+    background-color: #2C2C2C;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(44, 44, 44, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btnUpScroll:hover {
+    background-color: #6B6B6B;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(44, 44, 44, 0.2);
+}
+
+
+/* Footer Bottom - Copyright */
+.footer-bottom {
+    width: 100%;
+    padding: 1.5rem 1rem;
+    border-top: 1px solid var(--color-medium);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.footer-bottom p {
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 300;
+    color: var(--color-light);
+    text-align: center;
+    margin: 0;
+    letter-spacing: 0.05em;
+}
+
+.footer-bottom a {
+    color: var(--color-accent);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.footer-bottom a:hover {
+    color: var(--color-white);
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+@media screen and (min-width: 768px) {
+    .contenedorFooter {
+        padding: 4rem 2rem;
+        gap: 3rem;
+    }
+
+    .columnasFooter h3 {
+        font-size: 0.9375rem;
+    }
+
+    .itemListaColumna {
+        font-size: 1rem;
+    }
+
+    .itemListaColumna i {
+        font-size: 2.25rem;
+    }
+
+    .footer-bottom {
+        padding: 2rem 2rem;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .footer-bottom p {
+        font-size: 0.8125rem;
+    }
+}
+
+@media screen and (min-width: 1280px) {
+    .contenedorFooter {
+        padding: 3rem 3rem 0rem;
+    }
+
+    .columnasFooter {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 3rem;
+    }
+
+    .columnaFooter {
+        align-items: flex-start;
+        flex: 1;
+    }
+
+    .columnaFooter:first-child {
+        max-width: 300px;
+    }
+
+    .columnaFooter h3 {
+        text-align: left;
+    }
+
+    .listaColumna {
+        align-items: flex-start;
+        gap: 1.25rem;
+    }
+
+    .itemListaColumna {
+        font-size: 1rem;
+    }
+
+    .columnaFooter:first-child .itemListaColumna {
+        text-align: left;
+        max-width: 100%;
+    }
+
+    .footer-bottom {
+        padding: 2rem 3rem;
+    }
+}
+
+/* Accesibilidad - Reducir movimiento */
+@media (prefers-reduced-motion: reduce) {
+    .itemListaColumna,
+    .itemListaColumna a,
+    .itemListaColumna i,
+    .wpp,
+    .btnUpScroll {
+        transition: none;
+    }
+
+    .itemListaColumna a:hover i {
+        transform: none;
+    }
+
+    .wpp:hover,
+    .btnUpScroll:hover {
+        transform: none;
+    }
+}

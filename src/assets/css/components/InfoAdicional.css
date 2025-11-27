@@ -1,0 +1,137 @@
+/* Additional Info Section - Grasse Design */
+
+.infoAdicionalContenedor {
+    --color-dark: #2C2C2C;
+    --color-medium: #6B6B6B;
+    --color-light: #9A9A9A;
+    --color-border: #E8E8E8;
+    --color-bg: #FAFAFA;
+    --color-white: #FFFFFF;
+    --color-accent: #A58A79;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--color-white);
+    width: 100%;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--color-dark);
+    padding: 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.infoBlock {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    width: 90%;
+    border-bottom: 1px solid var(--color-border);
+    padding: 1.5rem 1rem;
+    border-right: 0;
+    transition: background-color 0.2s ease;
+}
+
+.infoBlock:hover {
+    background-color: var(--color-bg);
+}
+
+.infoBlock:last-child {
+    border-bottom: 0;
+}
+
+.infoBlock i {
+    font-size: 1.25rem;
+    color: var(--color-accent);
+    flex-shrink: 0;
+}
+
+.textInfo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+    gap: 0.25rem;
+    flex: 1;
+}
+
+.textInfo h4 {
+    font-weight: 400;
+    font-size: 0.9375rem;
+    letter-spacing: 0.05em;
+    color: var(--color-dark);
+    margin: 0;
+}
+
+.textInfo p {
+    font-weight: 300;
+    font-size: 0.8125rem;
+    color: var(--color-medium);
+    margin: 0;
+    line-height: 1.4;
+}
+
+.espacioVacio {
+    display: none;
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+@media screen and (min-width: 768px) {
+    .infoBlock {
+        padding: 2rem 1.5rem;
+    }
+
+    .infoBlock i {
+        font-size: 1.5rem;
+    }
+
+    .textInfo h4 {
+        font-size: 1rem;
+    }
+
+    .textInfo p {
+        font-size: 0.875rem;
+    }
+}
+
+@media screen and (min-width: 1280px) {
+    .infoAdicionalContenedor {
+        flex-direction: row;
+        padding: 2rem 1rem;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .infoBlock {
+        border-right: 1px solid var(--color-border);
+        border-bottom: 0;
+        padding: 2rem;
+        width: 33.333%;
+        justify-content: flex-start;
+        gap: 1.25rem;
+    }
+
+    .infoBlock:last-child {
+        border-right: 0;
+    }
+
+    .textInfo {
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .textInfo h4 {
+        font-size: 1.0625rem;
+    }
+}
+
+/* Accesibilidad - Reducir movimiento */
+@media (prefers-reduced-motion: reduce) {
+    .infoBlock {
+        transition: none;
+    }
+}
+

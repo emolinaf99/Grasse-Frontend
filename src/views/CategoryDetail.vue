@@ -1,0 +1,989 @@
+<template>
+  <div class="category-detail">
+    <div class="category-detail__container">
+      <!-- Header de la categoría -->
+      <div class="category-detail__header">
+        <h1 class="category-detail__title">{{ categoryTitle }}</h1>
+        <p v-if="category?.description" class="category-detail__description">
+          {{ category.description }}
+        </p>
+      </div>
+
+      <!-- Layout principal -->
+      <div class="category-detail__layout">
+        <!-- Sidebar de filtros (Desktop) -->
+        <aside class="filters-sidebar" v-if="!loading">
+          <div class="filters-sidebar__header">
+            <span class="filters-sidebar__title">Filtrar</span>
+            <button @click="clearFilters" class="filters-sidebar__clear" v-if="activeFiltersCount > 0">
+              Limpiar
+            </button>
+          </div>
+
+          <div class="filters-sidebar__content">
+            <!-- Filtro de Género -->
+            <div class="filter-group">
+              <label class="filter-group__label">Género</label>
+              <div class="filter-options">
+                <button
+                  v-for="option in genderOptions"
+                  :key="option.value"
+                  @click="selectedGender = selectedGender === option.value ? '' : option.value"
+                  :class="['filter-chip', { active: selectedGender === option.value }]"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Filtro de Precio -->
+            <div class="filter-group">
+              <label class="filter-group__label">Precio</label>
+              <div class="filter-options filter-options--vertical">
+                <button
+                  v-for="option in priceOptions"
+                  :key="option.value"
+                  @click="selectedPriceRange = selectedPriceRange === option.value ? '' : option.value"
+                  :class="['filter-chip filter-chip--full', { active: selectedPriceRange === option.value }]"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Ordenar por -->
+            <div class="filter-group">
+              <label class="filter-group__label">Ordenar</label>
+              <select v-model="sortBy" class="filter-select">
+                <option value="name-asc">Nombre A-Z</option>
+                <option value="name-desc">Nombre Z-A</option>
+                <option value="price-asc">Menor precio</option>
+                <option value="price-desc">Mayor precio</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filters-sidebar__footer">
+            <span class="results-count">{{ filteredProducts.length }} productos</span>
+          </div>
+        </aside>
+
+        <!-- Contenido principal -->
+        <main class="category-detail__main">
+          <!-- Loading -->
+          <div v-if="loading" class="category-detail__loading">
+            <div class="spinner"></div>
+          </div>
+
+          <!-- Error -->
+          <div v-else-if="error" class="category-detail__error">
+            <p>{{ error }}</p>
+          </div>
+
+          <!-- Sin resultados -->
+          <div v-else-if="filteredProducts.length === 0" class="category-detail__empty">
+            <p>No se encontraron productos.</p>
+            <button @click="clearFilters" class="btn-text" v-if="activeFiltersCount > 0">
+              Limpiar filtros
+            </button>
+          </div>
+
+          <!-- Grid de productos -->
+          <div v-else class="category-detail__grid">
+            <RouterLink
+              v-for="(product, index) in sortedProducts"
+              :key="product.id"
+              :to="`/products/${product.id}`"
+              class="product-card"
+              :style="{ animationDelay: `${index * 0.03}s` }"
+            >
+              <div class="product-card__image">
+                <img :src="getMainImage(product)" :alt="product.name">
+                <span v-if="product.discount_percentage > 0" class="product-card__badge">
+                  -{{ Math.floor(product.discount_percentage) }}%
+                </span>
+              </div>
+              <div class="product-card__info">
+                <p class="product-card__category">{{ product.category?.name }}</p>
+                <h3 class="product-card__name">{{ product.name }}</h3>
+                <div class="product-card__price">
+                  <span v-if="product.discount_percentage > 0" class="price-original">
+                    {{ formatPrice(product.price) }}
+                  </span>
+                  <span class="price-final">{{ formatPrice(product.final_price) }}</span>
+                </div>
+              </div>
+            </RouterLink>
+          </div>
+        </main>
+      </div>
+
+      <!-- Botón flotante de filtros (Mobile/Tablet) -->
+      <button
+        class="filters-trigger"
+        @click="openFiltersSheet"
+        v-if="!loading"
+      >
+        <i class="fa-solid fa-sliders"></i>
+        <span>Filtrar</span>
+        <span v-if="activeFiltersCount > 0" class="filters-trigger__badge">{{ activeFiltersCount }}</span>
+      </button>
+
+      <!-- Overlay -->
+      <div
+        class="filters-overlay"
+        :class="{ active: isFiltersOpen }"
+        @click="closeFiltersSheet"
+      ></div>
+
+      <!-- Bottom Sheet de filtros (Mobile/Tablet) -->
+      <div class="filters-bottom-sheet" v-if="!loading" :class="{ active: isFiltersOpen }">
+        <div class="filters-sheet-handle"></div>
+
+        <div class="filters-sheet__header">
+          <span class="filters-sheet__title">Filtrar</span>
+          <button @click="closeFiltersSheet" class="filters-sheet__close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="filters-sheet__content">
+          <!-- Filtro de Género -->
+          <div class="filter-group">
+            <label class="filter-group__label">Género</label>
+            <div class="filter-options">
+              <button
+                v-for="option in genderOptions"
+                :key="option.value"
+                @click="selectedGender = selectedGender === option.value ? '' : option.value"
+                :class="['filter-chip', { active: selectedGender === option.value }]"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Filtro de Precio -->
+          <div class="filter-group">
+            <label class="filter-group__label">Precio</label>
+            <div class="filter-options filter-options--vertical">
+              <button
+                v-for="option in priceOptions"
+                :key="option.value"
+                @click="selectedPriceRange = selectedPriceRange === option.value ? '' : option.value"
+                :class="['filter-chip filter-chip--full', { active: selectedPriceRange === option.value }]"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Ordenar por -->
+          <div class="filter-group">
+            <label class="filter-group__label">Ordenar</label>
+            <select v-model="sortBy" class="filter-select">
+              <option value="name-asc">Nombre A-Z</option>
+              <option value="name-desc">Nombre Z-A</option>
+              <option value="price-asc">Menor precio</option>
+              <option value="price-desc">Mayor precio</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filters-sheet__footer">
+          <button @click="clearFilters" class="btn-secondary">
+            Limpiar
+          </button>
+          <button @click="closeFiltersSheet" class="btn-primary">
+            Ver {{ filteredProducts.length }} productos
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue';
+import { RouterLink } from 'vue-router';
+import { useApi } from '@/js/composables/useFetch.js';
+
+const props = defineProps({
+  id: {
+    type: String,
+    required: true
+  }
+});
+
+const loading = ref(true);
+const error = ref(null);
+const category = ref(null);
+const products = ref([]);
+const isFiltersOpen = ref(false);
+
+const selectedGender = ref('');
+const selectedPriceRange = ref('');
+const sortBy = ref('name-asc');
+
+// Opciones de filtros
+const genderOptions = [
+  { value: 'masculino', label: 'Masculino' },
+  { value: 'femenino', label: 'Femenino' },
+  { value: 'unisex', label: 'Unisex' }
+];
+
+const priceOptions = [
+  { value: '0-50000', label: 'Hasta $50,000' },
+  { value: '50000-100000', label: '$50,000 - $100,000' },
+  { value: '100000-200000', label: '$100,000 - $200,000' },
+  { value: '200000-500000', label: '$200,000 - $500,000' },
+  { value: '500000-999999999', label: 'Más de $500,000' }
+];
+
+// Contador de filtros activos
+const activeFiltersCount = computed(() => {
+  let count = 0;
+  if (selectedGender.value) count++;
+  if (selectedPriceRange.value) count++;
+  return count;
+});
+
+// Título de la categoría
+const categoryTitle = computed(() => {
+  if (props.id === 'top' || props.id === 'new' || props.id === 'nuevo') {
+    return 'Lo Más Elegido';
+  }
+  if (props.id === 'discount' || props.id === 'rebajas' || props.id === 'sale') {
+    return 'Descuentos';
+  }
+  return category.value?.name || '';
+});
+
+// Productos filtrados
+const filteredProducts = computed(() => {
+  let result = products.value;
+
+  if (selectedGender.value) {
+    result = result.filter(p => p.gender === selectedGender.value);
+  }
+
+  if (selectedPriceRange.value) {
+    const [min, max] = selectedPriceRange.value.split('-').map(Number);
+    result = result.filter(p => {
+      const price = parseFloat(p.final_price || p.price);
+      return price >= min && price <= max;
+    });
+  }
+
+  return result;
+});
+
+// Productos ordenados
+const sortedProducts = computed(() => {
+  const result = [...filteredProducts.value];
+
+  switch (sortBy.value) {
+    case 'name-asc':
+      return result.sort((a, b) => a.name.localeCompare(b.name));
+    case 'name-desc':
+      return result.sort((a, b) => b.name.localeCompare(a.name));
+    case 'price-asc':
+      return result.sort((a, b) => parseFloat(a.final_price) - parseFloat(b.final_price));
+    case 'price-desc':
+      return result.sort((a, b) => parseFloat(b.final_price) - parseFloat(a.final_price));
+    default:
+      return result;
+  }
+});
+
+// Formatear precio
+const formatPrice = (price) => {
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0
+  }).format(price);
+};
+
+// Obtener imagen principal
+const getMainImage = (product) => {
+  if (product.main_image) {
+    return `/uploads/products/${product.main_image}`;
+  }
+  return '/img/placeholder.jpg';
+};
+
+// Limpiar filtros
+const clearFilters = () => {
+  selectedGender.value = '';
+  selectedPriceRange.value = '';
+  sortBy.value = 'name-asc';
+};
+
+// Abrir/cerrar bottom sheet
+const openFiltersSheet = () => {
+  isFiltersOpen.value = true;
+  document.body.style.overflow = 'hidden';
+};
+
+const closeFiltersSheet = () => {
+  isFiltersOpen.value = false;
+  document.body.style.overflow = '';
+};
+
+// Cargar datos de la categoría
+const loadCategoryData = async () => {
+  loading.value = true;
+  error.value = null;
+
+  try {
+    const categoryId = props.id;
+    let apiUrl = '';
+
+    if (categoryId === 'top' || categoryId === 'new' || categoryId === 'nuevo') {
+      // Asignar categoría ficticia para "Lo Más Elegido"
+      category.value = {
+        id: 'top',
+        name: 'Lo Más Elegido',
+        description: 'Los productos más elegidos por nuestros clientes',
+        image: null,
+        type_size_id: null
+      };
+      apiUrl = '/api/products/nuevo';
+    } else if (categoryId === 'discount' || categoryId === 'rebajas' || categoryId === 'sale') {
+      // Asignar categoría ficticia para "Descuentos"
+      category.value = {
+        id: 'discount',
+        name: 'Descuentos',
+        description: 'Productos con descuentos especiales',
+        image: null,
+        type_size_id: null
+      };
+      apiUrl = '/api/products/rebajas';
+    } else {
+      const { data: catData } = await useApi(`/api/categories/${categoryId}`);
+      if (catData.value?.success) {
+        const categoryData = catData.value.data?.category || catData.value.data;
+        // Extraer solo los campos de categoría (sin fragrances)
+        category.value = {
+          id: categoryData.id,
+          name: categoryData.name,
+          description: categoryData.description,
+          image: categoryData.image,
+          type_size_id: categoryData.type_size_id
+        };
+      }
+      apiUrl = `/api/products?category=${categoryId}`;
+    }
+
+    const { data, error: fetchError } = await useApi(apiUrl);
+
+    if (fetchError.value) {
+      error.value = fetchError.value;
+    } else if (data.value?.success) {
+      products.value = data.value.data?.products || [];
+    }
+  } catch (err) {
+    console.error('Error loading category:', err);
+    error.value = 'Error al cargar los productos';
+  } finally {
+    loading.value = false;
+  }
+};
+
+// Limpiar overflow al desmontar
+onUnmounted(() => {
+  document.body.style.overflow = '';
+});
+
+onMounted(() => {
+  loadCategoryData();
+});
+
+// Recargar si cambia la categoría
+watch(() => props.id, () => {
+  if (props.id) {
+    // Activar loading inmediatamente para evitar flash de contenido anterior
+    loading.value = true;
+    // Resetear datos para evitar que se muestre el contenido anterior
+    category.value = null;
+    products.value = [];
+    clearFilters();
+    closeFiltersSheet();
+    loadCategoryData();
+  }
+});
+</script>
+
+<style scoped>
+/* Paleta minimalista elegante */
+.category-detail {
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+  --color-accent-soft: rgba(165, 138, 121, 0.1);
+
+  min-height: 100vh;
+  background: var(--color-white);
+  padding-top: 7rem;
+}
+
+.category-detail__container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+
+/* Header */
+.category-detail__header {
+  text-align: center;
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.category-detail__title {
+  font-size: 1.75rem;
+  font-weight: 300;
+  color: var(--color-dark);
+  margin: 0 0 0.5rem 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.category-detail__description {
+  font-size: 0.9375rem;
+  color: var(--color-medium);
+  margin: 0;
+  font-weight: 300;
+}
+
+/* Layout principal */
+.category-detail__layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Sidebar - Oculto en mobile/tablet */
+.filters-sidebar {
+  display: none;
+}
+
+/* Main content */
+.category-detail__main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Loading, Error, Empty states */
+.category-detail__loading,
+.category-detail__error,
+.category-detail__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5rem 2rem;
+  text-align: center;
+  color: var(--color-medium);
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-dark);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.category-detail__empty p {
+  font-size: 0.9375rem;
+  margin: 0 0 1rem 0;
+}
+
+.btn-text {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Grid de productos */
+.category-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+}
+
+/* Product Card */
+.product-card {
+  background: var(--color-white);
+  text-decoration: none;
+  color: inherit;
+  animation: fadeIn 0.4s ease-out forwards;
+  opacity: 0;
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+.product-card__image {
+  position: relative;
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.product-card__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.product-card:hover .product-card__image img {
+  transform: scale(1.03);
+}
+
+.product-card__badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--color-dark);
+  color: var(--color-white);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+.product-card__info {
+  padding: 1rem 0;
+}
+
+.product-card__category {
+  font-size: 0.6875rem;
+  color: var(--color-light);
+  margin: 0 0 0.375rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.product-card__name {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--color-dark);
+  margin: 0 0 0.5rem 0;
+  line-height: 1.4;
+}
+
+.product-card__price {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.price-original {
+  font-size: 0.75rem;
+  color: var(--color-light);
+  text-decoration: line-through;
+}
+
+.price-final {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--color-dark);
+}
+
+/* Botón flotante de filtros */
+.filters-trigger {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-dark);
+  color: var(--color-white);
+  border: none;
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  transition: opacity 0.2s ease;
+}
+
+.filters-trigger:hover {
+  opacity: 0.9;
+}
+
+.filters-trigger__badge {
+  background: var(--color-accent);
+  color: var(--color-white);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6875rem;
+}
+
+/* Overlay */
+.filters-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(2px);
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.filters-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Bottom Sheet */
+.filters-bottom-sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-white);
+  border-top: 1px solid var(--color-border);
+  max-height: 80vh;
+  z-index: 201;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.filters-bottom-sheet.active {
+  transform: translateY(0);
+}
+
+.filters-sheet-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  margin: 10px auto 0;
+  flex-shrink: 0;
+}
+
+.filters-sheet__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.filters-sheet__title {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.filters-sheet__close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--color-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.filters-sheet__close:hover {
+  color: var(--color-dark);
+}
+
+.filters-sheet__content {
+  padding: 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.filters-sheet__footer {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-white);
+  flex-shrink: 0;
+}
+
+/* Filter components */
+.filter-group {
+  margin-bottom: 1.75rem;
+}
+
+.filter-group:last-child {
+  margin-bottom: 0;
+}
+
+.filter-group__label {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--color-light);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 0.875rem;
+}
+
+.filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filter-options--vertical {
+  flex-direction: column;
+}
+
+.filter-chip {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-white);
+  color: var(--color-medium);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filter-chip:hover {
+  border-color: var(--color-dark);
+  color: var(--color-dark);
+}
+
+.filter-chip.active {
+  background: var(--color-dark);
+  border-color: var(--color-dark);
+  color: var(--color-white);
+}
+
+.filter-chip--full {
+  width: 100%;
+  text-align: left;
+}
+
+.filter-select {
+  width: 100%;
+  padding: 0.625rem 2rem 0.625rem 0.75rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-white);
+  color: var(--color-dark);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%236B6B6B' d='M5 7L0 2h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  transition: border-color 0.2s ease;
+}
+
+.filter-select:focus {
+  outline: none;
+  border-color: var(--color-dark);
+}
+
+/* Botones footer bottom sheet */
+.btn-secondary {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-dark);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--color-dark);
+}
+
+.btn-primary {
+  flex: 2;
+  padding: 0.75rem 1rem;
+  border: none;
+  background: var(--color-dark);
+  color: var(--color-white);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+}
+
+/* Tablet */
+@media (min-width: 768px) {
+  .category-detail__container {
+    padding: 2.5rem 2rem;
+  }
+
+  .category-detail__title {
+    font-size: 2rem;
+  }
+
+  .category-detail__grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+
+  .product-card__name {
+    font-size: 0.9375rem;
+  }
+}
+
+/* Desktop */
+@media (min-width: 1280px) {
+  .category-detail {
+    padding-top: 8rem;
+  }
+
+  .category-detail__container {
+    padding: 3rem;
+  }
+
+  .category-detail__header {
+    margin-bottom: 3rem;
+  }
+
+  .category-detail__title {
+    font-size: 2.25rem;
+  }
+
+  /* Layout con sidebar */
+  .category-detail__layout {
+    flex-direction: row;
+    gap: 3rem;
+  }
+
+  /* Mostrar sidebar en desktop */
+  .filters-sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 9rem;
+    height: fit-content;
+    max-height: calc(100vh - 10rem);
+  }
+
+  .filters-sidebar__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 1.5rem;
+  }
+
+  .filters-sidebar__title {
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: var(--color-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .filters-sidebar__clear {
+    background: none;
+    border: none;
+    color: var(--color-accent);
+    font-size: 0.75rem;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .filters-sidebar__content {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .filters-sidebar__footer {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    margin-top: 1.5rem;
+  }
+
+  .results-count {
+    font-size: 0.75rem;
+    color: var(--color-light);
+  }
+
+  /* Ocultar botón flotante y bottom sheet en desktop */
+  .filters-trigger,
+  .filters-overlay,
+  .filters-bottom-sheet {
+    display: none;
+  }
+
+  /* Grid de productos */
+  .category-detail__grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+}
+
+/* Desktop grande */
+@media (min-width: 1536px) {
+  .category-detail__grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Accesibilidad - Reducir movimiento */
+@media (prefers-reduced-motion: reduce) {
+  .product-card,
+  .filters-bottom-sheet,
+  .filters-overlay,
+  .spinner {
+    animation: none;
+    transition: none;
+  }
+
+  .product-card {
+    opacity: 1;
+  }
+}
+</style>

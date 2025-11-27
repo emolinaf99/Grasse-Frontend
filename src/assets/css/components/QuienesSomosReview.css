@@ -1,0 +1,87 @@
+/* About Us Section - Grasse Design */
+
+.quienesSomosReviewContenedor {
+    --color-dark: #2C2C2C;
+    --color-medium: #6B6B6B;
+    --color-light: #9A9A9A;
+    --color-border: #E8E8E8;
+    --color-bg: #FAFAFA;
+    --color-white: #FFFFFF;
+    --color-accent: #A58A79;
+
+    background-color: var(--color-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 3rem 1.5rem;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    width: 100%;
+}
+
+.bloqueQuienesSomos {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--color-dark);
+    width: 100%;
+    max-width: 800px;
+}
+
+.bloqueQuienesSomos h4 {
+    font-size: 1.25rem;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 0;
+    text-align: center;
+}
+
+.bloqueQuienesSomos p {
+    text-align: center;
+    font-weight: 300;
+    line-height: 1.8;
+    color: var(--color-medium);
+    font-size: 0.9375rem;
+    letter-spacing: 0.02em;
+    margin: 0;
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+@media screen and (min-width: 768px) {
+    .quienesSomosReviewContenedor {
+        padding: 4rem 2rem;
+    }
+
+    .bloqueQuienesSomos {
+        width: 90%;
+        gap: 2rem;
+    }
+
+    .bloqueQuienesSomos h4 {
+        font-size: 1.375rem;
+    }
+
+    .bloqueQuienesSomos p {
+        font-size: 1rem;
+    }
+}
+
+@media screen and (min-width: 1280px) {
+    .quienesSomosReviewContenedor {
+        padding: 5rem 2rem;
+    }
+
+    .bloqueQuienesSomos h4 {
+        font-size: 1.5rem;
+    }
+
+    .bloqueQuienesSomos p {
+        font-size: 1.0625rem;
+        max-width: 700px;
+    }
+}

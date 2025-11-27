@@ -1,0 +1,681 @@
+/* Bag View - Grasse Elegant Design */
+
+.bagSection {
+  /* Paleta minimalista */
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+
+  margin-top: 7rem;
+  min-height: calc(100vh - 6rem);
+  background-color: var(--color-bg);
+  padding: 2rem 1rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.bagContainer {
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+
+.bagHeader {
+  text-align: center;
+  margin-bottom: 3rem;
+  position: relative;
+}
+
+.headerIcon {
+  font-size: 2rem;
+  color: var(--color-light);
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.bagHeader h1 {
+  font-size: 1.5rem;
+  font-weight: 300;
+  color: var(--color-dark);
+  margin: 0 0 0.5rem 0;
+  letter-spacing: 0.04em;
+}
+
+.itemCount {
+  font-size: 0.8125rem;
+  color: var(--color-light);
+  margin: 0;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ========================================
+   LOADING STATE
+   ======================================== */
+
+.loadingState {
+  text-align: center;
+  padding: 4rem 2rem;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--color-border);
+  border-top: 2px solid var(--color-dark);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1.5rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loadingState p {
+  color: var(--color-medium);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ========================================
+   ERROR STATE
+   ======================================== */
+
+.errorState {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: var(--color-white);
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.errorIcon {
+  font-size: 2rem;
+  color: var(--color-light);
+  margin-bottom: 1.5rem;
+  display: block;
+}
+
+.errorState h3 {
+  font-size: 1.25rem;
+  color: var(--color-dark);
+  margin: 0 0 1rem 0;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+}
+
+.errorState p {
+  color: var(--color-medium);
+  margin-bottom: 2rem;
+  line-height: 1.6;
+  font-size: 0.9375rem;
+}
+
+.retryButton {
+  background-color: var(--color-dark);
+  color: var(--color-white);
+  border: none;
+  padding: 0.875rem 2rem;
+  border-radius: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.retryButton:hover {
+  opacity: 0.9;
+}
+
+.retryButton i {
+  font-size: 0.875rem;
+}
+
+/* ========================================
+   EMPTY BAG STATE
+   ======================================== */
+
+.emptyBagState {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: var(--color-white);
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.emptyIcon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 2rem;
+  background: var(--color-bg);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emptyIcon i {
+  font-size: 2rem;
+  color: var(--color-light);
+}
+
+.emptyBagState h3 {
+  font-size: 1.25rem;
+  color: var(--color-dark);
+  margin: 0 0 1rem 0;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+}
+
+.emptyBagState p {
+  color: var(--color-medium);
+  font-size: 0.9375rem;
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+.exploreButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--color-dark);
+  color: var(--color-white);
+  padding: 0.875rem 2rem;
+  border-radius: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.exploreButton:hover {
+  opacity: 0.9;
+}
+
+.exploreButton i {
+  font-size: 0.875rem;
+}
+
+/* ========================================
+   BAG CONTENT - GRID LAYOUT
+   ======================================== */
+
+.bagContent {
+  width: 100%;
+}
+
+.bagGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+/* ========================================
+   BAG ITEMS LIST
+   ======================================== */
+
+.bagItems {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.bagItem {
+  background: var(--color-white);
+  border-radius: 4px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--color-border);
+  transition: box-shadow 0.2s ease;
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 1rem;
+  position: relative;
+}
+
+.bagItem:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.bagItem.updating {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.itemImage {
+  width: 80px;
+  height: 80px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--color-bg);
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+}
+
+.itemImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.itemInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.itemName {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--color-dark);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.itemVariants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.variantBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--color-bg);
+  padding: 0.25rem 0.5rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  color: var(--color-medium);
+  font-weight: 400;
+}
+
+.variantBadge i {
+  font-size: 0.625rem;
+  color: var(--color-accent);
+}
+
+.itemPrice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.priceLabel {
+  font-size: 0.6875rem;
+  color: var(--color-light);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 400;
+}
+
+.price {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--color-dark);
+}
+
+/* ========================================
+   ITEM ACTIONS
+   ======================================== */
+
+.itemActions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.quantityControl {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  overflow: hidden;
+  width: fit-content;
+  background: var(--color-white);
+}
+
+.quantityBtn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--color-light);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+}
+
+.quantityBtn:hover:not(.disabled) {
+  background: var(--color-bg);
+  color: var(--color-dark);
+}
+
+.quantityBtn:active:not(.disabled) {
+  background: var(--color-border);
+}
+
+.quantityBtn.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.quantityInput {
+  width: 50px;
+  height: 36px;
+  border: none;
+  text-align: center;
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--color-dark);
+  background: transparent;
+}
+
+.itemTotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.totalLabel {
+  font-size: 0.6875rem;
+  color: var(--color-medium);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.totalPrice {
+  font-size: 1.125rem;
+  font-weight: 400;
+  color: var(--color-dark);
+}
+
+.removeBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-medium);
+  padding: 0.625rem 1.25rem;
+  border-radius: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.removeBtn:hover:not(:disabled) {
+  border-color: var(--color-dark);
+  color: var(--color-dark);
+}
+
+.removeBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.removeBtn i {
+  font-size: 0.875rem;
+}
+
+/* ========================================
+   SUMMARY SIDEBAR
+   ======================================== */
+
+.bagSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.summaryCard {
+  background: var(--color-white);
+  border-radius: 4px;
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--color-border);
+  position: sticky;
+  top: 7rem;
+}
+
+.summaryTitle {
+  font-size: 1.25rem;
+  font-weight: 300;
+  color: var(--color-dark);
+  margin: 0 0 1.5rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  letter-spacing: 0.02em;
+}
+
+.summaryTitle i {
+  color: var(--color-accent);
+  font-size: 1rem;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 0;
+  font-size: 0.875rem;
+  color: var(--color-medium);
+}
+
+.summaryRow.total {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--color-dark);
+  padding: 1rem 0 0 0;
+}
+
+.summaryValue {
+  font-weight: 400;
+  color: var(--color-dark);
+}
+
+.summaryValue.free {
+  color: var(--color-accent);
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+
+.summaryDivider {
+  height: 1px;
+  background: var(--color-border);
+  margin: 1rem 0;
+}
+
+.checkoutBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--color-dark);
+  color: var(--color-white);
+  padding: 0.875rem 2rem;
+  border-radius: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+  margin-top: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.checkoutBtn:hover {
+  opacity: 0.9;
+}
+
+.checkoutBtn i {
+  font-size: 0.875rem;
+}
+
+.continueShopping {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--color-medium);
+  text-decoration: none;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  margin-top: 1rem;
+  transition: color 0.2s ease;
+}
+
+.continueShopping:hover {
+  color: var(--color-dark);
+}
+
+.continueShopping i {
+  font-size: 0.75rem;
+}
+
+/* ========================================
+   TRUST BADGES
+   ======================================== */
+
+.trustBadges {
+  background: var(--color-white);
+  border-radius: 4px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.trustItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-medium);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.trustItem i {
+  font-size: 1rem;
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+/* ========================================
+   TABLET & DESKTOP
+   ======================================== */
+
+@media screen and (min-width: 768px) {
+  .bagSection {
+    padding: 2rem 2rem;
+  }
+
+  .bagHeader h1 {
+    font-size: 1.75rem;
+  }
+
+  .bagItem {
+    grid-template-columns: 100px 1fr auto;
+    padding: 1.5rem;
+  }
+
+  .itemImage {
+    width: 100px;
+    height: 100px;
+  }
+
+  .itemActions {
+    grid-column: 3 / 4;
+    border-top: none;
+    padding-top: 0;
+    align-items: flex-end;
+  }
+
+  .itemTotal {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+  }
+
+  .removeBtn span {
+    display: inline;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .bagGrid {
+    grid-template-columns: 1fr 400px;
+    gap: 2rem;
+  }
+
+  .itemActions {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bagHeader h1 {
+    font-size: 2rem;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .removeBtn span {
+    display: none;
+  }
+
+  .removeBtn {
+    width: 100%;
+  }
+}
+
+/* Accesibilidad - Reducir movimiento */
+@media (prefers-reduced-motion: reduce) {
+  .bagItem,
+  .quantityBtn,
+  .removeBtn,
+  .checkoutBtn,
+  .exploreButton,
+  .continueShopping {
+    transition: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

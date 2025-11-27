@@ -1,0 +1,523 @@
+/* Header Styles - Grasse Elegant Design */
+
+header {
+    /* Paleta minimalista - colores sutiles */
+    --color-dark: #2C2C2C;
+    --color-medium: #6B6B6B;
+    --color-light: #9A9A9A;
+    --color-border: #E8E8E8;
+    --color-bg: #FAFAFA;
+    --color-white: #FFFFFF;
+    --color-accent: #A58A79;
+    --color-accent-hover: #8B7366;
+
+    width: 100vw;
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    z-index: 100000;
+}
+
+/* Header principal */
+.s1Header {
+    display: grid;
+    /* Mobile: burger y logo en columna 1, navbar en columna 2 */
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    width: 100%;
+    background-color: var(--color-white);
+    padding: 1rem 1.25rem;
+    height: 4.5rem;
+    border-bottom: 1px solid var(--color-border);
+    transition: box-shadow 0.3s ease;
+    gap: 0;
+}
+
+/* Navbar de iconos */
+.navbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1.25rem;
+    /* Mobile: columna 2 (a la derecha) */
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.navbar img {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.25s ease;
+}
+
+.navbar img:hover {
+    opacity: 1;
+}
+
+.navbar i {
+    color: var(--color-medium);
+    font-size: 17px;
+    cursor: pointer;
+    transition: color 0.25s ease;
+}
+
+.navbar i:hover {
+    color: var(--color-dark);
+}
+
+/* User menu */
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.user-name {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--color-medium);
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+}
+
+/* Contenedor de la segunda sección */
+.contenedorSectionTwo {
+    width: 100%;
+    background-color: var(--color-dark);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Segunda sección del header (barra de categorías) */
+.s2Header {
+    background-color: var(--color-dark);
+    height: 2.75rem;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-white);
+    gap: 2.5rem;
+    padding: 0 2rem;
+}
+
+.s2Header a {
+    text-decoration: none;
+}
+
+#navbarCategorias {
+    width: 90%;
+    max-width: 1200px;
+    display: none;
+    top: -4rem;
+    overflow-x: auto;
+    justify-content: center;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+#navbarCategorias::-webkit-scrollbar {
+    display: none;
+}
+
+#mayoristaMovile {
+    display: flex;
+}
+
+/* Items de la navegación secundaria */
+.itemSecondNavbar {
+    color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid transparent;
+    transition: all 0.25s ease;
+    cursor: pointer;
+}
+
+.itemSecondNavbar:hover {
+    color: var(--color-white);
+    border-bottom-color: var(--color-white);
+}
+
+/* Animación del header al hacer scroll */
+.headerScroll {
+    box-shadow: 0 1px 0 var(--color-border);
+}
+
+/* Contenedor del burger menu */
+.burger-menu-container {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    /* Mobile: en columna 1 junto al logo */
+    grid-column: 1;
+    grid-row: 1;
+}
+
+/* Contenedor del logo */
+.logo-container {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    /* Mobile: en columna 1, después del burger */
+    grid-column: 1;
+    grid-row: 1;
+    margin-left: 3.5rem; /* Espacio para el burger menu */
+}
+
+.logoApp {
+    width: 120px;
+    height: auto;
+    opacity: 0.9;
+    transition: opacity 0.25s ease;
+}
+
+.logoApp:hover {
+    opacity: 1;
+}
+
+/* Mantener compatibilidad con el bloque antiguo (por si acaso) */
+.bloque_logo_burguerMenu {
+    display: flex;
+    flex-direction: row;
+    gap: 1.25rem;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+/* Icono del burger menu */
+#burgerMenuIcon {
+    display: flex;
+    color: var(--color-dark);
+    font-size: 20px;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+#burgerMenuIcon:hover {
+    background-color: var(--color-bg);
+}
+
+/* Botón del header (Mayoristas) */
+.botonHeader {
+    padding: 0.5rem 1.25rem;
+    border-radius: 2px;
+    min-width: 7rem;
+    border: 1px solid var(--color-dark);
+    background-color: transparent;
+    color: var(--color-dark);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: none;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.botonHeader:hover {
+    background-color: var(--color-dark);
+    color: var(--color-white);
+}
+
+/* Link de redirección en navbar */
+.redirectNavbar {
+    padding: 0.5rem;
+    width: 100%;
+    text-align: center;
+    color: var(--color-white);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.BGWhite {
+    background-color: var(--color-white) !important;
+}
+
+.menuHamburguesaScroll {
+    color: var(--color-medium) !important;
+}
+
+/* Admin panel link */
+.navbar a[title="Panel de Administración"] {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px !important;
+    background: var(--color-dark) !important;
+    border-radius: 2px !important;
+    color: var(--color-white) !important;
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+}
+
+.navbar a[title="Panel de Administración"]:hover {
+    opacity: 0.85;
+}
+
+.navbar a[title="Panel de Administración"] i {
+    font-size: 13px;
+    color: var(--color-white) !important;
+}
+
+/* Logout button */
+.logout-btn {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.logout-btn img {
+    opacity: 0.5;
+    transition: opacity 0.2s ease;
+}
+
+.logout-btn:hover img {
+    opacity: 0.8;
+}
+
+/* Contenedor de notificaciones */
+.notificacionContainer {
+    min-width: 280px;
+    max-width: 380px;
+    padding: 1rem 1.25rem;
+    min-height: 50px;
+    background: var(--color-white);
+    border-radius: 4px;
+    color: var(--color-dark);
+    position: fixed;
+    z-index: 100000;
+    bottom: 2rem;
+    left: 2rem;
+    display: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.875rem;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--color-border);
+    animation: slideInNotification 0.35s ease-out;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@keyframes slideInNotification {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.notificacionContainer p {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-dark);
+}
+
+.notificacionContainer::before {
+    content: '';
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-image: var(--icon);
+    opacity: 0.7;
+}
+
+/* Notificación de éxito */
+.notificacionContainer.success {
+    border-left: 3px solid #6B9B6B;
+}
+
+/* Notificación de error */
+.notificacionContainer.error {
+    border-left: 3px solid #B56B6B;
+}
+
+/* Notificación de info */
+.notificacionContainer.info {
+    border-left: 3px solid var(--color-accent);
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+/* Tablet */
+@media screen and (min-width: 768px) {
+    .s1Header {
+        padding: 1rem 2.5rem;
+        /* 3 columnas: burger (izquierda) | logo (centro) | navbar (derecha) */
+        grid-template-columns: 8rem 1fr 8rem;
+    }
+
+    /* Burger menu a la izquierda */
+    .burger-menu-container {
+        grid-column: 1;
+        grid-row: 1;
+        justify-content: flex-start;
+    }
+
+    /* Logo centrado */
+    .logo-container {
+        grid-column: 2;
+        grid-row: 1;
+        justify-content: center;
+        margin-left: 0;
+    }
+
+    /* Navbar a la derecha */
+    .navbar {
+        gap: 1.5rem;
+        grid-column: 3;
+        grid-row: 1;
+        justify-content: flex-end;
+    }
+
+    .user-name {
+        max-width: 140px;
+    }
+}
+
+/* Desktop */
+@media screen and (min-width: 1280px) {
+    .botonHeader {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .s1Header {
+        padding: 1rem 2rem;
+    }
+
+    .s2Header {
+        gap: 3rem;
+        padding: 0 4rem;
+    }
+
+    #navbarCategorias {
+        display: flex;
+        top: 4rem;
+    }
+
+    #mayoristaMovile {
+        display: none;
+    }
+
+    /* Ocultar burger menu en desktop (excepto en admin) */
+    .burger-menu-container {
+        display: none;
+    }
+
+    /* Desktop sin burger: logo centrado con columnas balanceadas */
+    .s1Header {
+        grid-template-columns: 8rem 1fr 8rem;
+    }
+
+    .logo-container {
+        grid-column: 2;
+        justify-content: center;
+    }
+
+    .navbar {
+        grid-column: 3;
+    }
+
+    /* Mostrar burger menu solo en ruta admin */
+    body[data-route="/admin"] .burger-menu-container {
+        display: flex !important;
+        grid-column: 1;
+    }
+
+    /* En ruta admin, mantener el layout de 3 columnas */
+    body[data-route="/admin"] .s1Header {
+        grid-template-columns: 8rem 1fr 8rem;
+    }
+
+    body[data-route="/admin"] .logo-container {
+        grid-column: 2;
+    }
+
+    body[data-route="/admin"] .navbar {
+        grid-column: 3;
+    }
+
+    .navbar {
+        gap: 1.75rem;
+    }
+
+    .navbar img {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+/* Mobile pequeño */
+@media screen and (max-width: 640px) {
+    .s1Header {
+        padding: 0.875rem 1rem;
+    }
+
+    .navbar {
+        gap: 1rem;
+    }
+
+    .navbar img {
+        width: 18px;
+        height: 18px;
+    }
+
+    .user-name {
+        display: none;
+    }
+
+    .notificacionContainer {
+        left: 1rem;
+        right: 1rem;
+        bottom: 1rem;
+        min-width: auto;
+        width: calc(100% - 2rem);
+        max-width: none;
+    }
+}
+
+/* Accesibilidad - Reducir movimiento */
+@media (prefers-reduced-motion: reduce) {
+    .s1Header,
+    .itemSecondNavbar,
+    .botonHeader,
+    .navbar img,
+    .navbar i,
+    #burgerMenuIcon,
+    .notificacionContainer {
+        animation: none;
+        transition: none;
+    }
+}
