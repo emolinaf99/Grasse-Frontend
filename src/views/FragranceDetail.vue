@@ -31,7 +31,7 @@
           </div>
         </div>
 
-        <!-- Main Image Carousel -->
+        <!-- Main Image: Carousel simple -->
         <div class="sectionSlide" id="sectionSlideDetail">
           <div class="botonesSlide">
             <i class="fa-solid fa-chevron-left scrollIzquierdaDetalle" @click="prevImage"></i>
@@ -342,6 +342,7 @@ import { useCart } from '@/js/composables/useCart.js';
 import { useUserStore } from '@/js/stores/userLogged.js';
 import { checkOverflow } from '@/js/overflow.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
+import Product360Viewer from '@/components/Product360Viewer.vue';
 
 const route = useRoute();
 const userStore = useUserStore();
@@ -408,11 +409,27 @@ const currentStock = computed(() => {
   return currentVariant.value?.stock || 0;
 });
 
-const currentImages = computed(() => {
+// Imagen principal (PNG para 360°)
+const mainImage = computed(() => {
+  if (!selectedFragrance.value || !selectedFragrance.value.main_image) return null;
+  return `/uploads/fragrances/${selectedFragrance.value.main_image}`;
+});
+
+// Imágenes de galería (sin la principal)
+const galleryImages = computed(() => {
   if (!selectedFragrance.value || !selectedFragrance.value.images) return [];
   return selectedFragrance.value.images
+    .filter(img => !img.is_main)
     .sort((a, b) => a.sort_order - b.sort_order)
-    .map(img => `/uploads/fragrances/${img.image_path}`);
+    .map(img => `/uploads/fragrances/${img.image_url}`);
+});
+
+// Para mantener compatibilidad con thumbnails: todas las imágenes
+const currentImages = computed(() => {
+  const images = [];
+  if (mainImage.value) images.push(mainImage.value);
+  images.push(...galleryImages.value);
+  return images;
 });
 
 const infiniteImages = computed(() => {
@@ -873,6 +890,18 @@ watch(currentImages, () => {
 <style scoped>
 @import '../assets/css/views/ProductDetail.css';
 
+/* Visor 360° Container */
+.viewer360Container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: #FAFAFA;
+  border-radius: 4px;
+}
+
 .select-fragrance {
   width: 100%;
   padding: 0.75rem 1rem;
@@ -888,8 +917,8 @@ watch(currentImages, () => {
 
 .select-fragrance:focus {
   outline: none;
-  border-color: #f06baa;
-  box-shadow: 0 0 0 3px rgba(240, 107, 170, 0.1);
+  border-color: #2C2C2C;
+  box-shadow: none;
 }
 
 .select-fragrance:disabled {
@@ -910,17 +939,17 @@ watch(currentImages, () => {
 }
 
 .gender-masculino {
-  background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+  background: #2C2C2C;
   color: white;
 }
 
 .gender-femenino {
-  background: linear-gradient(135deg, #f06baa 0%, #e85a9b 100%);
+  background: #A58A79;
   color: white;
 }
 
 .gender-unisex {
-  background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+  background: #6B6B6B;
   color: white;
 }
 
@@ -963,8 +992,8 @@ watch(currentImages, () => {
 .spinner {
   width: 50px;
   height: 50px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #f06baa;
+  border: 3px solid #E8E8E8;
+  border-top: 3px solid #2C2C2C;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin: 0 auto 1rem;

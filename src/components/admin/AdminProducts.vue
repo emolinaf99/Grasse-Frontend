@@ -33,10 +33,14 @@ const productToDelete = ref(null);
 // Estado de validaciones
 const formErrors = ref({});
 
-// Estado para manejo de imagen
-const selectedFile = ref(null);
-const imagePreview = ref(null);
-const fileInputRef = ref(null);
+// Estado para manejo de imágenes
+const selectedMainImage = ref(null);
+const mainImagePreview = ref(null);
+const mainImageInputRef = ref(null);
+
+const selectedGalleryImages = ref([]);
+const galleryImagesPreviews = ref([]);
+const galleryImagesInputRef = ref(null);
 
 // Form data
 const productForm = ref({
@@ -200,10 +204,19 @@ const resetForm = () => {
     main_image: null
   };
   formErrors.value = {};
-  selectedFile.value = null;
-  imagePreview.value = null;
-  if (fileInputRef.value) {
-    fileInputRef.value.value = '';
+
+  // Reset main image
+  selectedMainImage.value = null;
+  mainImagePreview.value = null;
+  if (mainImageInputRef.value) {
+    mainImageInputRef.value.value = '';
+  }
+
+  // Reset gallery images
+  selectedGalleryImages.value = [];
+  galleryImagesPreviews.value = [];
+  if (galleryImagesInputRef.value) {
+    galleryImagesInputRef.value.value = '';
   }
 };
 
@@ -222,24 +235,38 @@ const populateForm = (product) => {
     main_image: product.main_image || null
   };
 
-  // Mostrar imagen existente
+  // Mostrar imagen principal existente
   if (product.main_image) {
-    imagePreview.value = `/uploads/products/${product.main_image}`;
+    mainImagePreview.value = `/uploads/products/${product.main_image}`;
   } else {
-    imagePreview.value = null;
+    mainImagePreview.value = null;
   }
 
-  selectedFile.value = null;
-  if (fileInputRef.value) {
-    fileInputRef.value.value = '';
+  // Cargar imágenes de galería si existen
+  if (product.images && product.images.length > 0) {
+    galleryImagesPreviews.value = product.images
+      .filter(img => !img.is_main)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map(img => `/uploads/products/${img.image_url}`);
+  } else {
+    galleryImagesPreviews.value = [];
+  }
+
+  selectedMainImage.value = null;
+  selectedGalleryImages.value = [];
+
+  if (mainImageInputRef.value) {
+    mainImageInputRef.value.value = '';
+  }
+  if (galleryImagesInputRef.value) {
+    galleryImagesInputRef.value.value = '';
   }
 };
 
-// Función para manejar selección de archivo
-const handleFileSelect = (event) => {
+// Manejo de imagen principal (360°)
+const handleMainImageSelect = (event) => {
   const file = event.target.files[0];
   if (file) {
-    // Validar tipo de archivo
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
       mostrarNotificacion('Solo se permiten archivos de imagen (JPEG, PNG, WebP)', 0);
@@ -247,31 +274,74 @@ const handleFileSelect = (event) => {
       return;
     }
 
-    // Validar tamaño (5MB máximo)
     if (file.size > 5 * 1024 * 1024) {
       mostrarNotificacion('El archivo es demasiado grande. Máximo 5MB', 0);
       event.target.value = '';
       return;
     }
 
-    selectedFile.value = file;
+    selectedMainImage.value = file;
 
-    // Crear preview
     const reader = new FileReader();
     reader.onload = (e) => {
-      imagePreview.value = e.target.result;
+      mainImagePreview.value = e.target.result;
     };
     reader.readAsDataURL(file);
   }
 };
 
-// Función para eliminar imagen seleccionada
-const removeImage = () => {
-  selectedFile.value = null;
-  imagePreview.value = null;
+const removeMainImage = () => {
+  selectedMainImage.value = null;
+  mainImagePreview.value = null;
   productForm.value.main_image = null;
-  if (fileInputRef.value) {
-    fileInputRef.value.value = '';
+  if (mainImageInputRef.value) {
+    mainImageInputRef.value.value = '';
+  }
+};
+
+// Manejo de imágenes de galería
+const handleGalleryImagesSelect = (event) => {
+  const files = Array.from(event.target.files);
+
+  if (files.length > 4) {
+    mostrarNotificacion('Máximo 4 imágenes en la galería', 0);
+    return;
+  }
+
+  const validFiles = [];
+  for (const file of files) {
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      mostrarNotificacion('Todos los archivos deben ser imágenes', 0);
+      continue;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      mostrarNotificacion(`${file.name} supera los 5MB`, 0);
+      continue;
+    }
+
+    validFiles.push(file);
+  }
+
+  selectedGalleryImages.value = validFiles;
+  galleryImagesPreviews.value = [];
+
+  validFiles.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      galleryImagesPreviews.value.push(e.target.result);
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
+const removeGalleryImage = (index) => {
+  selectedGalleryImages.value.splice(index, 1);
+  galleryImagesPreviews.value.splice(index, 1);
+
+  if (selectedGalleryImages.value.length === 0 && galleryImagesInputRef.value) {
+    galleryImagesInputRef.value.value = '';
   }
 };
 
@@ -295,9 +365,16 @@ const handleSubmit = async () => {
   formData.append('is_featured', productForm.value.is_featured);
   formData.append('is_active', productForm.value.is_active);
 
-  // Agregar imagen si se seleccionó una nueva
-  if (selectedFile.value) {
-    formData.append('image', selectedFile.value);
+  // Agregar imagen principal (PNG para 360°)
+  if (selectedMainImage.value) {
+    formData.append('main_image', selectedMainImage.value);
+  }
+
+  // Agregar imágenes de galería
+  if (selectedGalleryImages.value.length > 0) {
+    selectedGalleryImages.value.forEach((file) => {
+      formData.append('gallery_images', file);
+    });
   }
 
   let result;
@@ -707,37 +784,70 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Sección de imagen -->
+          <!-- Imagen Principal (360°) -->
           <div class="adminFormGroup">
-            <label>Imagen del Producto</label>
+            <label class="labelWithIcon">
+              <span>Imagen Principal (360°) *</span>
+              <span class="labelHint">PNG con fondo transparente recomendado</span>
+            </label>
 
-            <!-- Preview de imagen -->
-            <div v-if="imagePreview" class="imagePreviewContainer">
-              <img :src="imagePreview" alt="Preview" class="imagePreview" />
-              <button type="button" @click="removeImage" class="removeImageBtn">
-                <i class="fas fa-times"></i>
+            <input
+              ref="mainImageInputRef"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              @change="handleMainImageSelect"
+              class="fileInput"
+              id="mainImage"
+            />
+
+            <div v-if="mainImagePreview" class="imagePreviewContainer mainImagePreview">
+              <div class="previewBadge">
+                <i class="fa-solid fa-sync-alt"></i>
+                <span>360°</span>
+              </div>
+              <img :src="mainImagePreview" alt="Main Preview" class="imagePreview" />
+              <button type="button" @click="removeMainImage" class="btnRemoveImage">
+                <i class="fa-solid fa-times"></i>
               </button>
             </div>
 
-            <!-- Input de archivo -->
-            <div class="fileInputContainer">
-              <input
-                ref="fileInputRef"
-                type="file"
-                @change="handleFileSelect"
-                accept="image/jpeg,image/jpg,image/png,image/webp"
-                class="fileInput"
-                id="productImage"
-              />
-              <label for="productImage" class="fileInputLabel">
-                <i class="fas fa-cloud-upload-alt"></i>
-                {{ imagePreview ? 'Cambiar imagen' : 'Seleccionar imagen' }}
-              </label>
+            <label v-if="!mainImagePreview" for="mainImage" class="fileInputLabel">
+              <i class="fas fa-cloud-upload-alt"></i>
+              Seleccionar imagen principal
+            </label>
+          </div>
+
+          <!-- Galería de Imágenes -->
+          <div class="adminFormGroup">
+            <label class="labelWithIcon">
+              <span>Galería de Imágenes</span>
+              <span class="labelHint">Hasta 4 imágenes adicionales</span>
+            </label>
+
+            <input
+              ref="galleryImagesInputRef"
+              type="file"
+              accept="image/*"
+              multiple
+              @change="handleGalleryImagesSelect"
+              class="fileInput"
+              id="galleryImages"
+            />
+
+            <div v-if="galleryImagesPreviews.length > 0" class="galleryPreviewGrid">
+              <div v-for="(preview, index) in galleryImagesPreviews" :key="index" class="galleryPreviewItem">
+                <img :src="preview" :alt="`Gallery ${index + 1}`" class="imagePreview" />
+                <button type="button" @click="removeGalleryImage(index)" class="btnRemoveImage">
+                  <i class="fa-solid fa-times"></i>
+                </button>
+                <div class="previewOrder">{{ index + 1 }}</div>
+              </div>
             </div>
 
-            <small style="color: #666; display: block; margin-top: 0.5rem;">
-              Formatos permitidos: JPEG, PNG, WebP. Tamaño máximo: 5MB
-            </small>
+            <label v-if="galleryImagesPreviews.length === 0" for="galleryImages" class="fileInputLabel">
+              <i class="fas fa-cloud-upload-alt"></i>
+              Seleccionar imágenes de galería
+            </label>
           </div>
 
           <div style="margin: 1.5rem 0; display: flex; gap: 2rem;">
@@ -817,3 +927,89 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Label with icon and hint */
+.labelWithIcon {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.labelHint {
+  font-size: 12px;
+  color: var(--color-light);
+  font-weight: 300;
+  font-style: italic;
+}
+
+/* Main Image Preview with 360° badge */
+.mainImagePreview {
+  position: relative;
+}
+
+.previewBadge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(44, 44, 44, 0.9);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.previewBadge i {
+  font-size: 10px;
+}
+
+/* Gallery Images Grid */
+.galleryPreviewGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.galleryPreviewItem {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.galleryPreviewItem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galleryPreviewItem .btnRemoveImage {
+  top: 4px;
+  right: 4px;
+}
+
+.previewOrder {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  background: rgba(44, 44, 44, 0.8);
+  color: white;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 400;
+}
+</style>

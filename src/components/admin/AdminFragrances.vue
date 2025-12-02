@@ -56,10 +56,14 @@ const fragranceForm = ref({
   main_image: null
 });
 
-// Estado para manejo de imagen
-const selectedFile = ref(null);
-const imagePreview = ref(null);
-const fileInputRef = ref(null);
+// Estado para manejo de imágenes
+const selectedMainImage = ref(null);
+const mainImagePreview = ref(null);
+const mainImageInputRef = ref(null);
+
+const selectedGalleryImages = ref([]);
+const galleryImagesPreviews = ref([]);
+const galleryImagesInputRef = ref(null);
 
 // Reglas de validación
 const fragranceValidationRules = {
@@ -165,7 +169,15 @@ const openEditModal = async (fragrance) => {
   };
 
   if (fragrance.main_image) {
-    imagePreview.value = fragrance.main_image;
+    mainImagePreview.value = fragrance.main_image;
+  }
+
+  // Cargar imágenes de galería si existen
+  if (fragrance.images && fragrance.images.length > 0) {
+    galleryImagesPreviews.value = fragrance.images
+      .filter(img => !img.is_main)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map(img => img.image_url);
   }
 
   showModal.value = true;
@@ -190,14 +202,24 @@ const resetForm = () => {
     is_featured: false,
     main_image: null
   };
-  selectedFile.value = null;
-  imagePreview.value = null;
-  if (fileInputRef.value) {
-    fileInputRef.value.value = '';
+
+  // Reset main image
+  selectedMainImage.value = null;
+  mainImagePreview.value = null;
+  if (mainImageInputRef.value) {
+    mainImageInputRef.value.value = '';
+  }
+
+  // Reset gallery images
+  selectedGalleryImages.value = [];
+  galleryImagesPreviews.value = [];
+  if (galleryImagesInputRef.value) {
+    galleryImagesInputRef.value.value = '';
   }
 };
 
-const handleFileSelect = (event) => {
+// Manejo de imagen principal (360°)
+const handleMainImageSelect = (event) => {
   const file = event.target.files[0];
   if (file) {
     if (!file.type.startsWith('image/')) {
@@ -210,23 +232,68 @@ const handleFileSelect = (event) => {
       return;
     }
 
-    selectedFile.value = file;
+    selectedMainImage.value = file;
     fragranceForm.value.main_image = file;
 
     const reader = new FileReader();
     reader.onload = (e) => {
-      imagePreview.value = e.target.result;
+      mainImagePreview.value = e.target.result;
     };
     reader.readAsDataURL(file);
   }
 };
 
-const removeImage = () => {
-  selectedFile.value = null;
-  imagePreview.value = null;
+const removeMainImage = () => {
+  selectedMainImage.value = null;
+  mainImagePreview.value = null;
   fragranceForm.value.main_image = null;
-  if (fileInputRef.value) {
-    fileInputRef.value.value = '';
+  if (mainImageInputRef.value) {
+    mainImageInputRef.value.value = '';
+  }
+};
+
+// Manejo de imágenes de galería
+const handleGalleryImagesSelect = (event) => {
+  const files = Array.from(event.target.files);
+
+  if (files.length > 4) {
+    mostrarNotificacion('Máximo 4 imágenes en la galería', 'error');
+    return;
+  }
+
+  const validFiles = [];
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) {
+      mostrarNotificacion('Todos los archivos deben ser imágenes', 'error');
+      continue;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      mostrarNotificacion(`${file.name} supera los 5MB`, 'error');
+      continue;
+    }
+
+    validFiles.push(file);
+  }
+
+  selectedGalleryImages.value = validFiles;
+  galleryImagesPreviews.value = [];
+
+  validFiles.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      galleryImagesPreviews.value.push(e.target.result);
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
+const removeGalleryImage = (index) => {
+  selectedGalleryImages.value.splice(index, 1);
+  galleryImagesPreviews.value.splice(index, 1);
+
+  if (selectedGalleryImages.value.length === 0 && galleryImagesInputRef.value) {
+    galleryImagesInputRef.value.value = '';
   }
 };
 
@@ -238,13 +305,24 @@ const saveFragrance = async () => {
 
   const formData = new FormData();
 
+  // Agregar campos del formulario excepto main_image
   Object.keys(fragranceForm.value).forEach(key => {
-    if (key === 'main_image' && selectedFile.value) {
-      formData.append('image', selectedFile.value);
-    } else if (fragranceForm.value[key] !== null && fragranceForm.value[key] !== '') {
+    if (key !== 'main_image' && fragranceForm.value[key] !== null && fragranceForm.value[key] !== '') {
       formData.append(key, fragranceForm.value[key]);
     }
   });
+
+  // Agregar imagen principal (360°) si existe
+  if (selectedMainImage.value) {
+    formData.append('main_image', selectedMainImage.value);
+  }
+
+  // Agregar imágenes de galería si existen
+  if (selectedGalleryImages.value.length > 0) {
+    selectedGalleryImages.value.forEach((file, index) => {
+      formData.append('gallery_images', file);
+    });
+  }
 
   let result;
   if (modalMode.value === 'create') {
@@ -545,22 +623,55 @@ onMounted(() => {
               />
             </div>
 
-            <!-- Imagen -->
+            <!-- Imagen Principal (360°) -->
             <div class="formGroup">
-              <label>Imagen Principal</label>
+              <label class="labelWithIcon">
+                <span>Imagen Principal (360°) *</span>
+                <span class="labelHint">PNG con fondo transparente recomendado</span>
+              </label>
               <input
-                ref="fileInputRef"
+                ref="mainImageInputRef"
                 type="file"
-                accept="image/*"
-                @change="handleFileSelect"
+                accept="image/png,image/jpeg,image/webp"
+                @change="handleMainImageSelect"
                 class="fileInput"
               />
 
-              <div v-if="imagePreview" class="imagePreviewContainer">
-                <img :src="imagePreview" alt="Preview" class="imagePreview" />
-                <button type="button" @click="removeImage" class="btnRemoveImage">
+              <div v-if="mainImagePreview" class="imagePreviewContainer mainImagePreview">
+                <div class="previewBadge">
+                  <i class="fa-solid fa-sync-alt"></i>
+                  <span>360°</span>
+                </div>
+                <img :src="mainImagePreview" alt="Main Preview" class="imagePreview" />
+                <button type="button" @click="removeMainImage" class="btnRemoveImage">
                   <i class="fa-solid fa-times"></i>
                 </button>
+              </div>
+            </div>
+
+            <!-- Galería de Imágenes -->
+            <div class="formGroup">
+              <label class="labelWithIcon">
+                <span>Galería de Imágenes</span>
+                <span class="labelHint">Hasta 4 imágenes adicionales</span>
+              </label>
+              <input
+                ref="galleryImagesInputRef"
+                type="file"
+                accept="image/*"
+                multiple
+                @change="handleGalleryImagesSelect"
+                class="fileInput"
+              />
+
+              <div v-if="galleryImagesPreviews.length > 0" class="galleryPreviewGrid">
+                <div v-for="(preview, index) in galleryImagesPreviews" :key="index" class="galleryPreviewItem">
+                  <img :src="preview" :alt="`Gallery ${index + 1}`" class="imagePreview" />
+                  <button type="button" @click="removeGalleryImage(index)" class="btnRemoveImage">
+                    <i class="fa-solid fa-times"></i>
+                  </button>
+                  <div class="previewOrder">{{ index + 1 }}</div>
+                </div>
               </div>
             </div>
 
@@ -1081,6 +1192,95 @@ onMounted(() => {
   justify-content: center;
   cursor: pointer;
   font-size: 12px;
+  transition: opacity 0.2s;
+}
+
+.btnRemoveImage:hover {
+  opacity: 0.8;
+}
+
+/* Label with icon and hint */
+.labelWithIcon {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.labelHint {
+  font-size: 12px;
+  color: var(--color-light);
+  font-weight: 300;
+  font-style: italic;
+}
+
+/* Main Image Preview with 360° badge */
+.mainImagePreview {
+  position: relative;
+}
+
+.previewBadge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(44, 44, 44, 0.9);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.previewBadge i {
+  font-size: 10px;
+}
+
+/* Gallery Images Grid */
+.galleryPreviewGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.galleryPreviewItem {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.galleryPreviewItem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galleryPreviewItem .btnRemoveImage {
+  top: 4px;
+  right: 4px;
+}
+
+.previewOrder {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  background: rgba(44, 44, 44, 0.8);
+  color: white;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 400;
 }
 
 .checkboxGroup {

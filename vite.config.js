@@ -16,12 +16,12 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:3000', // URL del backend
+        target: 'http://localhost:3001', // URL del backend
         changeOrigin: true,
         secure: false
       },
       '/uploads': {
-        target: 'http://localhost:3000', // Para servir las imágenes de productos
+        target: 'http://localhost:3001', // Para servir las imágenes de productos
         changeOrigin: true,
         secure: false
       }

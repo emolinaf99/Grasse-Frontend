@@ -63,9 +63,51 @@
     const quantity = ref(1);
     const isFavoriteState = ref(false);
 
+    // Estado para autocompletado de Casa
+    const houseSearchQuery = ref('');
+    const showHouseDropdown = ref(false);
+    const houseInputRef = ref(null);
+
+    // Estado para autocompletado de Referencia
+    const fragranceSearchQuery = ref('');
+    const showFragranceDropdown = ref(false);
+    const fragranceInputRef = ref(null);
+
+    // Estado para control de imágenes
+    const selectedImageIndex = ref(0);
+
     // Computed properties
+    // Imagen principal (PNG para 360°)
+    const mainImage = computed(() => {
+        if (!product.value || !product.value.main_image) return null;
+        return `/uploads/products/${product.value.main_image}`;
+    });
+
+    // Imágenes de galería (sin la principal)
+    const galleryImages = computed(() => {
+        if (!product.value || !product.value.images) return [];
+        return product.value.images
+            .filter(img => !img.is_main)
+            .sort((a, b) => a.sort_order - b.sort_order)
+            .map(img => `/uploads/products/${img.image_url}`);
+    });
+
+    // Para mantener compatibilidad: todas las imágenes
+    const currentImages = computed(() => {
+        const images = [];
+        if (mainImage.value) images.push(mainImage.value);
+        images.push(...galleryImages.value);
+        return images;
+    });
+
+    // Imagen actualmente seleccionada
+    const currentImage = computed(() => {
+        return currentImages.value[selectedImageIndex.value] || mainImage.value || '/placeholder-product.png';
+    });
+
+    // Fallback para compatibilidad
     const productImage = computed(() => {
-        return product.value ? getProductImage(product.value) : '/placeholder-product.png';
+        return currentImage.value;
     });
 
     const hasDiscount = computed(() => {
@@ -79,6 +121,11 @@
                 (parseFloat(product.value.price) * (1 - parseFloat(product.value.discount_percentage) / 100));
         }
         return parseFloat(product.value.price);
+    });
+
+    // Total (precio * cantidad)
+    const totalPrice = computed(() => {
+        return finalPrice.value * quantity.value;
     });
 
     // Verificar si la selección actual está en el carrito
@@ -98,6 +145,113 @@
         if (!product.value || !selectedFragrance.value) return null;
         return getCartItemId(product.value.id, selectedFragrance.value.id);
     });
+
+    // Filtrar casas basado en búsqueda
+    const filteredHouses = computed(() => {
+        if (!houseSearchQuery.value) {
+            return houses.value;
+        }
+        const query = houseSearchQuery.value.toLowerCase();
+        return houses.value.filter(house =>
+            house.name.toLowerCase().includes(query)
+        );
+    });
+
+    // Filtrar fragancias basado en búsqueda
+    const filteredFragrances = computed(() => {
+        if (!fragranceSearchQuery.value) {
+            return fragrances.value;
+        }
+        const query = fragranceSearchQuery.value.toLowerCase();
+        return fragrances.value.filter(fragrance =>
+            fragrance.name.toLowerCase().includes(query)
+        );
+    });
+
+    // Funciones para autocompletado de Casa
+    const selectHouse = (house) => {
+        selectedHouse.value = house;
+        houseSearchQuery.value = house.name;
+        showHouseDropdown.value = false;
+        fragranceSearchQuery.value = ''; // Limpiar búsqueda de fragancias
+        handleHouseChange();
+    };
+
+    const handleHouseInput = () => {
+        showHouseDropdown.value = true;
+        // Si el texto no coincide exactamente con una casa, limpiar selección
+        const exactMatch = houses.value.find(h => h.name.toLowerCase() === houseSearchQuery.value.toLowerCase());
+        if (!exactMatch) {
+            selectedHouse.value = null;
+            selectedFragrance.value = null;
+            fragrances.value = [];
+        }
+    };
+
+    const handleHouseFocus = () => {
+        showHouseDropdown.value = true;
+    };
+
+    const handleHouseBlur = () => {
+        // Pequeño delay para permitir click en opción
+        setTimeout(() => {
+            showHouseDropdown.value = false;
+            // Si hay texto pero no hay selección, restaurar última selección válida
+            if (selectedHouse.value) {
+                houseSearchQuery.value = selectedHouse.value.name;
+            } else {
+                houseSearchQuery.value = '';
+            }
+        }, 200);
+    };
+
+    const clearHouseSelection = () => {
+        selectedHouse.value = null;
+        houseSearchQuery.value = '';
+        selectedFragrance.value = null;
+        fragranceSearchQuery.value = '';
+        fragrances.value = [];
+        showHouseDropdown.value = false;
+    };
+
+    // Funciones para autocompletado de Referencia
+    const selectFragrance = (fragrance) => {
+        selectedFragrance.value = fragrance;
+        fragranceSearchQuery.value = fragrance.name;
+        showFragranceDropdown.value = false;
+    };
+
+    const handleFragranceInput = () => {
+        showFragranceDropdown.value = true;
+        // Si el texto no coincide exactamente con una fragancia, limpiar selección
+        const exactMatch = fragrances.value.find(f => f.name.toLowerCase() === fragranceSearchQuery.value.toLowerCase());
+        if (!exactMatch) {
+            selectedFragrance.value = null;
+        }
+    };
+
+    const handleFragranceFocus = () => {
+        showFragranceDropdown.value = true;
+    };
+
+    const handleFragranceBlur = () => {
+        // Pequeño delay para permitir click en opción
+        setTimeout(() => {
+            showFragranceDropdown.value = false;
+            // Si hay texto pero no hay selección, restaurar última selección válida
+            if (selectedFragrance.value) {
+                fragranceSearchQuery.value = selectedFragrance.value.name;
+            } else {
+                fragranceSearchQuery.value = '';
+            }
+        }, 200);
+    };
+
+    const clearFragranceSelection = () => {
+        selectedFragrance.value = null;
+        fragranceSearchQuery.value = '';
+        showFragranceDropdown.value = false;
+    };
 
     // Métodos
     const loadProduct = async () => {
@@ -136,6 +290,7 @@
     const handleHouseChange = async () => {
         // Reset fragrance selection when house changes
         selectedFragrance.value = null;
+        fragranceSearchQuery.value = '';
         fragrances.value = [];
 
         if (selectedHouse.value) {
@@ -326,8 +481,22 @@
             <!-- Imagen del Producto -->
             <div class="contenedorImagenesWrapper">
                 <div class="contenedorImagenesDetalle">
+                    <!-- Imagen estática simple -->
                     <div class="vitrinaSlide">
-                        <img :src="productImage" :alt="product.name || 'Producto'" />
+                        <img :src="currentImage" :alt="product.name || 'Producto'" />
+                    </div>
+
+                    <!-- Thumbnails para navegación entre imágenes (si hay más de una) -->
+                    <div v-if="currentImages.length > 1" class="thumbnailsContainer">
+                        <div
+                            v-for="(img, index) in currentImages"
+                            :key="index"
+                            class="thumbnail"
+                            :class="{ active: selectedImageIndex === index }"
+                            @click="selectedImageIndex = index"
+                        >
+                            <img :src="img" :alt="`Imagen ${index + 1}`" />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -364,72 +533,137 @@
                     </p>
                 </div>
 
-                <!-- Selector de Casa -->
+                <!-- Selector de Casa con Autocompletado -->
                 <div class="precioDetalleProd">
                     <p class="preDetText">Selecciona Casa/Marca</p>
-                    <div class="contColorDet">
-                        <select
-                            v-model="selectedHouse"
-                            class="selectPerfume"
-                            :disabled="loading"
-                        >
-                            <option :value="null" disabled>-- Selecciona una casa/marca --</option>
-                            <option
-                                v-for="house in houses"
+                    <div class="contColorDet autocompleteContainer">
+                        <div class="autocompleteWrapper">
+                            <input
+                                ref="houseInputRef"
+                                v-model="houseSearchQuery"
+                                type="text"
+                                class="selectPerfume autocompleteInput"
+                                placeholder="Buscar casa/marca..."
+                                :disabled="loading"
+                                @input="handleHouseInput"
+                                @focus="handleHouseFocus"
+                                @blur="handleHouseBlur"
+                                autocomplete="off"
+                            />
+                            <button
+                                v-if="selectedHouse"
+                                @click="clearHouseSelection"
+                                class="autocompleteClearBtn"
+                                type="button"
+                            >
+                                <i class="fa-solid fa-times"></i>
+                            </button>
+                            <i class="fa-solid fa-chevron-down autocompleteIcon"></i>
+                        </div>
+
+                        <!-- Dropdown de opciones -->
+                        <div v-if="showHouseDropdown && filteredHouses.length > 0" class="autocompleteDropdown">
+                            <div
+                                v-for="house in filteredHouses"
                                 :key="house.id"
-                                :value="house"
+                                class="autocompleteOption"
+                                :class="{ selected: selectedHouse?.id === house.id }"
+                                @mousedown.prevent="selectHouse(house)"
                             >
                                 {{ house.name }}
-                            </option>
-                        </select>
+                            </div>
+                        </div>
+
+                        <!-- Mensaje si no hay resultados -->
+                        <div v-if="showHouseDropdown && filteredHouses.length === 0 && houseSearchQuery" class="autocompleteDropdown">
+                            <div class="autocompleteNoResults">
+                                No se encontraron resultados para "{{ houseSearchQuery }}"
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Selector de Referencia (filtrado por Casa) -->
+                <!-- Selector de Referencia con Autocompletado -->
                 <div class="precioDetalleProd" v-if="selectedHouse">
                     <p class="preDetText">Selecciona Referencia</p>
-                    <div class="contColorDet">
-                        <select
-                            v-model="selectedFragrance"
-                            class="selectPerfume"
-                            :disabled="loading || fragrances.length === 0"
-                        >
-                            <option :value="null" disabled>
-                                {{ fragrances.length === 0 ? 'No hay referencias disponibles' : '-- Selecciona una referencia --' }}
-                            </option>
-                            <option
-                                v-for="fragrance in fragrances"
+                    <div class="contColorDet autocompleteContainer">
+                        <div class="autocompleteWrapper">
+                            <input
+                                ref="fragranceInputRef"
+                                v-model="fragranceSearchQuery"
+                                type="text"
+                                class="selectPerfume autocompleteInput"
+                                :placeholder="fragrances.length === 0 ? 'No hay referencias disponibles' : 'Buscar referencia...'"
+                                :disabled="loading || fragrances.length === 0"
+                                @input="handleFragranceInput"
+                                @focus="handleFragranceFocus"
+                                @blur="handleFragranceBlur"
+                                autocomplete="off"
+                            />
+                            <button
+                                v-if="selectedFragrance"
+                                @click="clearFragranceSelection"
+                                class="autocompleteClearBtn"
+                                type="button"
+                            >
+                                <i class="fa-solid fa-times"></i>
+                            </button>
+                            <i class="fa-solid fa-chevron-down autocompleteIcon"></i>
+                        </div>
+
+                        <!-- Dropdown de opciones -->
+                        <div v-if="showFragranceDropdown && filteredFragrances.length > 0" class="autocompleteDropdown">
+                            <div
+                                v-for="fragrance in filteredFragrances"
                                 :key="fragrance.id"
-                                :value="fragrance"
+                                class="autocompleteOption"
+                                :class="{ selected: selectedFragrance?.id === fragrance.id }"
+                                @mousedown.prevent="selectFragrance(fragrance)"
                             >
                                 {{ fragrance.name }}
-                            </option>
-                        </select>
+                            </div>
+                        </div>
+
+                        <!-- Mensaje si no hay resultados -->
+                        <div v-if="showFragranceDropdown && filteredFragrances.length === 0 && fragranceSearchQuery && fragrances.length > 0" class="autocompleteDropdown">
+                            <div class="autocompleteNoResults">
+                                No se encontraron resultados para "{{ fragranceSearchQuery }}"
+                            </div>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Cantidad y Agregar al Carrito -->
                 <div class="precioDetalleProd" v-if="selectedFragrance">
                     <!-- Cuando el producto NO está en el carrito -->
-                    <div v-if="!isCurrentSelectionInCart" class="contColorDet">
-                        <div class="flechasCantidad">
-                            <i class="fa-solid fa-chevron-up" @click="changeQuantity(1)" style="cursor: pointer;"></i>
-                            <i class="fa-solid fa-chevron-down" @click="changeQuantity(-1)" style="cursor: pointer;"></i>
+                    <div v-if="!isCurrentSelectionInCart" class="contColorDet cartActionContainer">
+                        <div class="quantitySelector">
+                            <div class="flechasCantidad">
+                                <i class="fa-solid fa-chevron-up" @click="changeQuantity(1)" style="cursor: pointer;"></i>
+                                <i class="fa-solid fa-chevron-down" @click="changeQuantity(-1)" style="cursor: pointer;"></i>
+                            </div>
+                            <div class="cuadroColor cuadroCantidad">{{ quantity }}</div>
                         </div>
-                        <div class="cuadroColor cuadroCantidad">{{ quantity }}</div>
-                        <button
-                            class="btnAddToCartDetail"
-                            :disabled="cartLoading"
-                            :style="{ opacity: cartLoading ? 0.5 : 1 }"
-                            @click="handleAddToCart"
-                        >
-                            <span v-if="cartLoading">
-                                <i class="fas fa-spinner fa-spin"></i> AGREGANDO...
-                            </span>
-                            <span v-else>
-                                AGREGAR A LA BOLSA
-                            </span>
-                        </button>
+
+                        <div class="totalAndButton">
+                            <div class="totalPriceDisplay">
+                                <span class="totalLabel">Total:</span>
+                                <span class="totalAmount">${{ formatPrice(totalPrice) }}</span>
+                            </div>
+                            <button
+                                class="btnAddToCartDetail"
+                                :disabled="cartLoading"
+                                :style="{ opacity: cartLoading ? 0.5 : 1 }"
+                                @click="handleAddToCart"
+                            >
+                                <span v-if="cartLoading">
+                                    <i class="fas fa-spinner fa-spin"></i> AGREGANDO...
+                                </span>
+                                <span v-else>
+                                    AGREGAR A LA BOLSA
+                                </span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Cuando el producto YA está en el carrito -->
@@ -556,8 +790,8 @@
 
 .selectPerfume:focus {
     outline: none;
-    border-color: #f06baa;
-    box-shadow: 0 0 0 2px rgba(240, 107, 170, 0.2);
+    border-color: #2C2C2C;
+    box-shadow: none;
 }
 
 .selectPerfume:disabled {
@@ -586,5 +820,239 @@
 
 .cartQuantityLabel {
     margin-left: 0.5rem;
+}
+
+/* Thumbnails Container */
+.thumbnailsContainer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    overflow-x: auto;
+    padding: 4px 0;
+}
+
+.thumbnail {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.thumbnail:hover {
+    border-color: #2C2C2C;
+    transform: scale(1.05);
+}
+
+.thumbnail.active {
+    border-color: #2C2C2C;
+}
+
+.thumbnail img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Autocomplete Styles */
+.autocompleteContainer {
+    position: relative;
+}
+
+.autocompleteWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.autocompleteInput {
+    padding-right: 70px !important; /* Espacio para iconos */
+}
+
+.autocompleteIcon {
+    position: absolute;
+    right: 16px;
+    color: #333;
+    pointer-events: none;
+    font-size: 0.875rem;
+}
+
+.autocompleteClearBtn {
+    position: absolute;
+    right: 40px;
+    background: none;
+    border: none;
+    color: #999;
+    cursor: pointer;
+    padding: 4px 8px;
+    font-size: 0.875rem;
+    transition: color 0.2s ease;
+    z-index: 1;
+}
+
+.autocompleteClearBtn:hover {
+    color: #333;
+}
+
+.autocompleteDropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 4px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    max-height: 250px;
+    overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+}
+
+.autocompleteOption {
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    border-bottom: 1px solid #f5f5f5;
+}
+
+.autocompleteOption:last-child {
+    border-bottom: none;
+}
+
+.autocompleteOption:hover {
+    background-color: #f8f8f8;
+}
+
+.autocompleteOption.selected {
+    background-color: #2C2C2C;
+    color: white;
+}
+
+.autocompleteNoResults {
+    padding: 16px;
+    text-align: center;
+    color: #999;
+    font-size: 0.9rem;
+}
+
+/* Scrollbar personalizado para dropdown */
+.autocompleteDropdown::-webkit-scrollbar {
+    width: 6px;
+}
+
+.autocompleteDropdown::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 8px;
+}
+
+.autocompleteDropdown::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 8px;
+}
+
+.autocompleteDropdown::-webkit-scrollbar-thumb:hover {
+    background: #999;
+}
+
+/* Cart Action Container - Total + Button Layout */
+.cartActionContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.quantitySelector {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.totalAndButton {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.totalPriceDisplay {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 120px;
+}
+
+.totalLabel {
+    font-size: 0.75rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 300;
+    margin-bottom: 4px;
+}
+
+.totalAmount {
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: #2C2C2C;
+    letter-spacing: -0.02em;
+}
+
+.btnAddToCartDetail {
+    flex: 1;
+    min-width: 200px;
+}
+
+/* Responsive */
+/* @media screen and (max-width: 768px) {
+    .totalAndButton {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .totalPriceDisplay {
+        align-items: center;
+        width: 100%;
+        padding: 12px;
+        background: #f8f8f8;
+        border-radius: 8px;
+    }
+
+    .btnAddToCartDetail {
+        width: 100%;
+        min-width: unset;
+    }
+} */
+
+/* En pantallas grandes, alinear horizontalmente */
+@media screen and (min-width: 768px) {
+    .cartActionContainer {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .quantitySelector {
+        flex-shrink: 0;
+    }
+
+    .thumbnailsContainer {
+        flex-direction: column;
+        width: 50%;
+    }
+
+    .totalAndButton {
+        flex: 1;
+        justify-content: flex-end;
+    }
 }
 </style>

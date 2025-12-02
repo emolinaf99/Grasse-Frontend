@@ -218,126 +218,172 @@ const handleSubmit = async () => {
 </template>
 
 <style scoped>
+/* Reset Password - Grasse Elegant Design */
+
 .contenedorResetPassword {
-    min-height: 100vh;
+    /* Paleta minimalista - coherente con Login */
+    --color-dark: #2C2C2C;
+    --color-medium: #6B6B6B;
+    --color-light: #9A9A9A;
+    --color-border: #E8E8E8;
+    --color-bg: #FAFAFA;
+    --color-white: #FFFFFF;
+    --color-accent: #A58A79;
+    --color-success: #6B9B6B;
+    --color-danger: #B56B6B;
+
+    width: 100%;
     display: flex;
-    align-items: center;
+    flex-direction: row;
     justify-content: center;
-    background: linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
-    padding: 2rem 1rem;
-    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    align-items: center;
+    padding: 3rem 1rem;
     margin-top: 6rem;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--color-bg);
+    min-height: calc(100vh - 6rem);
 }
 
 .bloqueResetPassword {
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    padding: 3rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    padding: 2.5rem 2rem;
     width: 100%;
-    max-width: 480px;
-    border: 1px solid rgba(0, 0, 0, 0.04);
+    max-width: 440px;
+    background: var(--color-white);
+    border-radius: 4px;
+    border: 1px solid var(--color-border);
 }
 
+/* Icono de cabecera - estilo minimalista */
 .iconHeader {
-    width: 80px;
-    height: 80px;
-    margin: 0 auto 1.5rem;
-    background: linear-gradient(135deg, #f06baa, #e85a9b);
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 1rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 12px rgba(240, 107, 170, 0.3);
 }
 
 .iconHeader.error {
-    background: linear-gradient(135deg, #e74c3c, #c0392b);
-    box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+    background: rgba(181, 107, 107, 0.05);
+    border-color: var(--color-danger);
 }
 
 .iconHeader i {
-    font-size: 2rem;
-    color: white;
+    font-size: 1.5rem;
+    color: var(--color-medium);
 }
 
+.iconHeader.error i {
+    color: var(--color-danger);
+}
+
+/* Título - tipografía ligera y elegante */
 .bloqueResetPassword h1 {
-    color: #333;
-    font-size: 1.75rem;
-    font-weight: 700;
-    margin: 0 0 0.75rem 0;
+    color: var(--color-dark);
+    font-size: 1.5rem;
+    font-weight: 300;
+    margin: 0;
     text-align: center;
-    letter-spacing: -0.5px;
+    letter-spacing: 0.04em;
 }
 
 .descripcion {
-    color: #666;
-    font-size: 0.9375rem;
+    color: var(--color-medium);
+    font-size: 0.875rem;
     line-height: 1.6;
     text-align: center;
-    margin: 0 0 2rem 0;
+    margin: 0;
+    font-weight: 300;
 }
 
+/* Input Block - siguiendo el sistema de Login */
 .inputBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    gap: 0.5rem;
     margin-bottom: 1.5rem;
 }
 
 .inputBlock label {
-    display: block;
-    color: #333;
-    font-weight: 600;
-    font-size: 0.9375rem;
-    margin-bottom: 0.5rem;
+    font-weight: 400;
+    color: var(--color-medium);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 .inputBlock input {
+    border: 1px solid var(--color-border);
+    height: 2.75rem;
+    border-radius: 2px;
+    padding: 0 1rem;
+    padding-right: 3rem;
     width: 100%;
-    padding: 0.875rem 1rem;
-    border: 2px solid #e0e0e0;
-    border-radius: 10px;
     font-size: 0.9375rem;
-    transition: all 0.3s ease;
-    background: white;
-    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+    background: var(--color-white);
+    color: var(--color-dark);
 }
 
 .inputBlock input:focus {
     outline: none;
-    border-color: #f06baa;
-    box-shadow: 0 0 0 3px rgba(240, 107, 170, 0.1);
+    border-color: var(--color-dark);
+    background: var(--color-white);
 }
 
 .inputBlock input:disabled {
-    background: #f5f5f5;
+    background: var(--color-bg);
+    color: var(--color-light);
     cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.inputBlock input::placeholder {
+    color: var(--color-light);
 }
 
 .passwordEye {
     position: absolute;
-    right: 1rem;
-    top: 2.75rem;
+    right: 0.875rem;
+    top: 2.5rem;
     cursor: pointer;
-    color: #999;
-    transition: color 0.3s ease;
+    color: var(--color-light);
+    transition: color 0.2s ease;
+    font-size: 0.875rem;
 }
 
 .passwordEye:hover {
-    color: #f06baa;
+    color: var(--color-dark);
 }
 
+/* Requisitos de contraseña - minimalista */
 .passwordRequirements {
-    background: #f8f9fa;
-    border-left: 4px solid #f06baa;
-    padding: 1rem 1.25rem;
-    border-radius: 8px;
+    background: rgba(165, 138, 121, 0.05);
+    border-left: 3px solid var(--color-accent);
+    padding: 1rem 1rem;
+    border-radius: 2px;
     margin-bottom: 1.5rem;
+    width: 100%;
 }
 
 .passwordRequirements p {
-    color: #333;
-    font-size: 0.875rem;
-    font-weight: 600;
+    color: var(--color-dark);
+    font-size: 0.75rem;
+    font-weight: 400;
     margin: 0 0 0.5rem 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
 }
 
 .passwordRequirements ul {
@@ -346,120 +392,127 @@ const handleSubmit = async () => {
 }
 
 .passwordRequirements li {
-    color: #666;
-    font-size: 0.8125rem;
+    color: var(--color-medium);
+    font-size: 0.75rem;
     line-height: 1.8;
+    font-weight: 300;
 }
 
+/* Botón - estilo minimalista oscuro */
 .inputBlock button {
     width: 100%;
-    padding: 1rem 1.5rem;
-    background: linear-gradient(135deg, #f06baa, #e85a9b);
-    color: white;
+    padding: 0.875rem 1.5rem;
+    background: var(--color-dark);
+    color: var(--color-white);
     border: none;
-    border-radius: 12px;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    border-radius: 2px;
+    font-size: 0.6875rem;
+    font-weight: 400;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.08em;
     cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 12px rgba(240, 107, 170, 0.3);
+    transition: opacity 0.2s ease;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    height: 2.75rem;
 }
 
 .inputBlock button:hover:not(:disabled) {
-    background: linear-gradient(135deg, #e85a9b, #d0487d);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(240, 107, 170, 0.4);
+    opacity: 0.9;
 }
 
 .inputBlock button:disabled {
-    background: linear-gradient(135deg, #e0e0e0, #d0d0d0);
-    color: #999;
+    background: var(--color-bg);
+    color: var(--color-light);
     cursor: not-allowed;
-    box-shadow: none;
-    transform: none;
+    opacity: 0.6;
 }
 
+/* Mensajes de error - borde lateral sutil */
 .error {
     margin-top: 0.5rem;
+    width: 100%;
 }
 
 .error p {
-    color: #e74c3c;
-    font-size: 0.8125rem;
+    color: var(--color-danger);
+    font-size: 0.75rem;
     margin: 0;
+    padding-left: 0.5rem;
+    border-left: 2px solid var(--color-danger);
+    font-weight: 300;
 }
 
+/* Links de navegación - minimalista */
 .linksNavegacion {
-    margin-top: 2rem;
     padding-top: 1.5rem;
-    border-top: 1px solid #e0e0e0;
+    border-top: 1px solid var(--color-border);
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    width: 100%;
 }
 
 .link {
-    color: #666;
-    font-size: 0.875rem;
+    color: var(--color-medium);
+    font-size: 0.75rem;
     text-decoration: none;
     text-align: center;
-    transition: color 0.3s ease;
+    transition: color 0.2s ease;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    letter-spacing: 0.02em;
 }
 
 .link:hover {
-    color: #f06baa;
+    color: var(--color-accent);
 }
 
 .link i {
-    font-size: 0.75rem;
+    font-size: 0.625rem;
 }
 
 .btnPrimary {
     width: 100%;
-    padding: 1rem 1.5rem;
-    background: linear-gradient(135deg, #f06baa, #e85a9b);
-    color: white;
+    padding: 0.875rem 1.5rem;
+    background: var(--color-dark);
+    color: var(--color-white);
     border: none;
-    border-radius: 12px;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    border-radius: 2px;
+    font-size: 0.6875rem;
+    font-weight: 400;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.08em;
     cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 12px rgba(240, 107, 170, 0.3);
+    transition: opacity 0.2s ease;
     text-decoration: none;
     text-align: center;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.75rem;
 }
 
 .btnPrimary:hover {
-    background: linear-gradient(135deg, #e85a9b, #d0487d);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(240, 107, 170, 0.4);
+    opacity: 0.9;
 }
 
+/* Estado de verificación */
 .verifyingState {
     text-align: center;
     padding: 2rem 0;
 }
 
 .spinner {
-    border: 4px solid #f3f3f3;
-    border-top: 4px solid #f06baa;
+    border: 3px solid var(--color-border);
+    border-top: 3px solid var(--color-dark);
     border-radius: 50%;
-    width: 50px;
-    height: 50px;
+    width: 48px;
+    height: 48px;
     animation: spin 1s linear infinite;
     margin: 0 auto 1.5rem;
 }
@@ -470,8 +523,9 @@ const handleSubmit = async () => {
 }
 
 .verifyingState p {
-    color: #666;
-    font-size: 0.9375rem;
+    color: var(--color-medium);
+    font-size: 0.875rem;
+    font-weight: 300;
 }
 
 .errorState {
@@ -480,11 +534,15 @@ const handleSubmit = async () => {
 
 @media screen and (min-width: 768px) {
     .bloqueResetPassword {
-        padding: 3rem 3rem;
+        padding: 3rem 2.5rem;
     }
 
     .bloqueResetPassword h1 {
-        font-size: 2rem;
+        font-size: 1.75rem;
+    }
+
+    .descripcion {
+        font-size: 0.9375rem;
     }
 }
 </style>
