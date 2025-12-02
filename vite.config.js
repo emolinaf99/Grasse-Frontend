@@ -1,33 +1,71 @@
 import { fileURLToPath, URL } from 'node:url'
-
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
-    vue(), // Este plugin permite que Vite maneje archivos .vue, lo que es esencial para cualquier proyecto Vue.
+    vue()
   ],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)) //El alias '@' se configura para apuntar a la carpeta src, lo que facilita la importación de módulos dentro de tu código.
+      '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:3001', // URL del backend
+        target: 'http://localhost:3001',
         changeOrigin: true,
         secure: false
       },
       '/uploads': {
-        target: 'http://localhost:3001', // Para servir las imágenes de productos
+        target: 'http://localhost:3001',
         changeOrigin: true,
         secure: false
       }
     }
+  },
+  build: {
+    // Optimizaciones para producción
+    target: 'es2015',
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: true, // Remover console.log en producción
+        drop_debugger: true
+      }
+    },
+    rollupOptions: {
+      output: {
+        // Separar chunks para mejor caching
+        manualChunks: {
+          'vue-vendor': ['vue', 'vue-router'],
+          'ui-components': [
+            './src/components/Header.vue',
+            './src/components/Footer.vue'
+          ]
+        },
+        // Nombres de archivos con hash para cache busting
+        chunkFileNames: 'js/[name]-[hash].js',
+        entryFileNames: 'js/[name]-[hash].js',
+        assetFileNames: (assetInfo) => {
+          const info = assetInfo.name.split('.')
+          const ext = info[info.length - 1]
+          if (/png|jpe?g|svg|gif|tiff|bmp|ico/i.test(ext)) {
+            return `img/[name]-[hash][extname]`
+          } else if (/woff2?|eot|ttf|otf/i.test(ext)) {
+            return `fonts/[name]-[hash][extname]`
+          }
+          return `assets/[name]-[hash][extname]`
+        }
+      }
+    },
+    // Aumentar el límite de tamaño de chunk antes de mostrar warning
+    chunkSizeWarningLimit: 1000,
+    // Sourcemaps solo en desarrollo
+    sourcemap: false
   }
-
 })
 
 // COMENTARIOS IMPORTANTES
