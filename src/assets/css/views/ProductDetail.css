@@ -497,12 +497,7 @@ html:has(.sectionDetailProduct) {
     .contenedorInfoDetalleProd {
         width: 100%;
     }
-    .contenedorImagenesDetalle img {
-        width: 80%;
-    }
-}
 
-@media screen and (min-width: 768px) {
     /* Layout de imágenes: thumbnails a la izquierda desde tablet */
     .contenedorImagenesWrapper {
         display: flex !important;
@@ -551,6 +546,10 @@ html:has(.sectionDetailProduct) {
     .contenedorImagenesDetalle {
         width: 100%;
         flex-direction: row;
+    }
+
+    .contenedorImagenesDetalle img {
+        width: 80%;
     }
 
     /* Permitir scroll en slide infinito */
