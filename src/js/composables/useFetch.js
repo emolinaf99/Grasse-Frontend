@@ -1,11 +1,8 @@
 import { ref } from 'vue';
 
-// Obtener la URL base de la API desde variables de entorno
-// En desarrollo: usa proxy de Vite (http://localhost:3001)
-// En producción: usa el subdominio de API completo (sin /api/)
-const API_BASE_URL = import.meta.env.MODE === 'production'
-  ? 'https://api.grassehouse.co'
-  : 'http://localhost:3001';
+// En desarrollo: Vite proxy redirige /api a http://localhost:3001
+// En producción: Nginx redirige /api al backend
+// No necesitamos especificar URL base, solo usar rutas relativas
 
 export async function useApi(url, method = 'GET', body = null, contentType = 'application/json') {
   const data = ref(null); // Variable reactiva para almacenar los datos
@@ -35,10 +32,8 @@ export async function useApi(url, method = 'GET', body = null, contentType = 'ap
         body: body ? (body instanceof FormData ? body : JSON.stringify(body)) : null
       };
 
-      // Construir la URL completa
-      const fullUrl = `${API_BASE_URL}${url}`;
-
-      const response = await fetch(fullUrl, options);
+      // Usar la URL tal cual (ya incluye /api/)
+      const response = await fetch(url, options);
       const text = await response.text();
       const responseData = text ? JSON.parse(text) : null;
 

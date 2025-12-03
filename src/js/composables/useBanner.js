@@ -1,10 +1,5 @@
 import { ref, readonly } from 'vue';
 
-// URL base de la API
-const API_BASE_URL = import.meta.env.MODE === 'production'
-  ? 'https://api.grassehouse.co'
-  : 'http://localhost:3001';
-
 // Estado global del banner
 const bannerUrl = ref(null); // Inicia sin imagen para evitar flash
 const loading = ref(true); // Inicia en true para mostrar loader
@@ -16,7 +11,7 @@ const loadBanner = async () => {
   error.value = null;
 
   try {
-    const url = `${API_BASE_URL}/api/banner`;
+    const url = '/api/banner';
     console.log('Cargando banner desde:', url);
     const response = await fetch(url);
 
