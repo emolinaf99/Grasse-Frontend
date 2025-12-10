@@ -82,7 +82,7 @@
 
         <!-- Navbar -->
         <div class="navbar">
-            <RouterLink to="/"><button class="botonHeader">Mayoristas</button></RouterLink>
+            <!-- <RouterLink to="/"><button class="botonHeader">Mayoristas</button></RouterLink> -->
             
             <!-- Si no está logueado -->
             <RouterLink to="/login" v-if="!isLoggedIn">

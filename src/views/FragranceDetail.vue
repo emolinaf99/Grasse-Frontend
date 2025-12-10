@@ -118,14 +118,6 @@
           </div>
         </div>
 
-        <!-- Concentration -->
-        <div class="precioDetalleProd" v-if="selectedFragrance && selectedFragrance.concentration">
-          <p class="preDetText">Concentración</p>
-          <div class="concentration-badge">
-            {{ selectedFragrance.concentration }}
-          </div>
-        </div>
-
         <!-- Category Selection -->
         <div class="precioDetalleProd" v-if="selectedFragrance && availableCategories.length > 0">
           <p class="preDetText">Categoría</p>
@@ -951,18 +943,6 @@ watch(currentImages, () => {
 .gender-unisex {
   background: #6B6B6B;
   color: white;
-}
-
-.concentration-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.5rem 1rem;
-  background: #f5f5f5;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  font-weight: 500;
-  font-size: 0.875rem;
-  color: #666;
 }
 
 .notes-section {

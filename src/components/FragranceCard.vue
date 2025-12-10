@@ -32,9 +32,6 @@
         <span v-if="fragrance.gender" class="fragrance-card__gender">
           {{ formatGender(fragrance.gender) }}
         </span>
-        <span v-if="fragrance.concentration" class="fragrance-card__concentration">
-          {{ fragrance.concentration }}
-        </span>
       </div>
 
       <div v-if="showPrice" class="fragrance-card__price">
@@ -222,8 +219,7 @@ const formatGender = (gender) => {
   flex-wrap: wrap;
 }
 
-.fragrance-card__gender,
-.fragrance-card__concentration {
+.fragrance-card__gender {
   font-size: 0.75rem;
   color: #666;
   padding: 4px 8px;

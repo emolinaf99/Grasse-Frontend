@@ -351,7 +351,7 @@ onMounted(() => {
           <tr>
             <th>Nombre</th>
             <th>Descripción</th>
-            <th>Tipo de Tallaje</th>
+            <th>Unidad de Medida</th>
             <th>Productos</th>
             <th>Estado</th>
             <th>Fecha de creación</th>
@@ -373,7 +373,7 @@ onMounted(() => {
                 {{ category.typeSize.description }}
               </span>
               <span v-else style="color: #666; font-style: italic; font-size: 0.8rem;">
-                Sin tallaje
+                Sin unidad
               </span>
             </td>
             <td>
@@ -501,9 +501,9 @@ onMounted(() => {
           </div>
 
           <div class="adminFormGroup">
-            <label>Tipo de Tallaje *</label>
+            <label>Unidad de Medida *</label>
             <select v-model="categoryForm.type_size_id" @change="validateCategoryForm">
-              <option value="">Selecciona un tipo de tallaje</option>
+              <option value="">Selecciona una unidad de medida</option>
               <option v-for="typeSize in typeSizes" :key="typeSize.id" :value="typeSize.id">
                 {{ typeSize.description }}
               </option>
@@ -512,7 +512,7 @@ onMounted(() => {
               <p>{{ formErrors.type_size_id }}</p>
             </div>
             <small style="color: #666; display: block; margin-top: 0.5rem;">
-              Selecciona el tipo de tallaje que se utilizará para los productos de esta categoría
+              Selecciona la unidad de medida (ml, gr, etc.) que se utilizará para los productos de esta categoría
             </small>
           </div>
 

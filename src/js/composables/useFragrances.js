@@ -12,11 +12,12 @@ export const useFragrances = () => {
 
     try {
       const queryParams = new URLSearchParams();
-      if (options.house) queryParams.append('house', options.house);
+      if (options.house_id) queryParams.append('house_id', options.house_id);
       if (options.gender) queryParams.append('gender', options.gender);
       if (options.category) queryParams.append('category', options.category);
       if (options.search) queryParams.append('search', options.search);
       if (options.featured !== undefined) queryParams.append('featured', options.featured);
+      if (options.is_active !== undefined) queryParams.append('is_active', options.is_active);
 
       const url = `/api/fragrances${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
       const response = await fetch(url, {
@@ -30,8 +31,9 @@ export const useFragrances = () => {
       const result = await response.json();
 
       if (result.success && result.data) {
-        fragrances.value = result.data.fragrances;
-        return result.data.fragrances;
+        // El backend devuelve result.data directamente como array de fragancias
+        fragrances.value = result.data;
+        return result.data;
       } else {
         throw new Error(result.message || 'Error al obtener las fragancias');
       }
@@ -66,7 +68,8 @@ export const useFragrances = () => {
       const result = await response.json();
 
       if (result.success && result.data) {
-        return result.data.fragrance;
+        // El backend devuelve result.data directamente como fragancia
+        return result.data;
       } else {
         throw new Error(result.message || 'Error al obtener la fragancia');
       }
@@ -180,7 +183,7 @@ export const useFragrances = () => {
   };
 
   // Crear fragancia (admin)
-  const createFragrance = async (formData) => {
+  const createFragrance = async (fragranceData) => {
     loading.value = true;
     error.value = null;
 
@@ -188,7 +191,10 @@ export const useFragrances = () => {
       const response = await fetch('/api/fragrances', {
         method: 'POST',
         credentials: 'include',
-        body: formData
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(fragranceData)
       });
 
       if (!response.ok) {
@@ -212,7 +218,7 @@ export const useFragrances = () => {
   };
 
   // Actualizar fragancia (admin)
-  const updateFragrance = async (id, formData) => {
+  const updateFragrance = async (id, fragranceData) => {
     loading.value = true;
     error.value = null;
 
@@ -220,7 +226,10 @@ export const useFragrances = () => {
       const response = await fetch(`/api/fragrances/${id}`, {
         method: 'PUT',
         credentials: 'include',
-        body: formData
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(fragranceData)
       });
 
       if (!response.ok) {

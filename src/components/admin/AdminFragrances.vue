@@ -52,18 +52,8 @@ const fragranceForm = ref({
   middle_notes: '',
   base_notes: '',
   is_active: true,
-  is_featured: false,
-  main_image: null
+  is_featured: false
 });
-
-// Estado para manejo de imágenes
-const selectedMainImage = ref(null);
-const mainImagePreview = ref(null);
-const mainImageInputRef = ref(null);
-
-const selectedGalleryImages = ref([]);
-const galleryImagesPreviews = ref([]);
-const galleryImagesInputRef = ref(null);
 
 // Reglas de validación
 const fragranceValidationRules = {
@@ -164,21 +154,8 @@ const openEditModal = async (fragrance) => {
     middle_notes: fragrance.middle_notes || '',
     base_notes: fragrance.base_notes || '',
     is_active: fragrance.is_active,
-    is_featured: fragrance.is_featured || false,
-    main_image: null
+    is_featured: fragrance.is_featured || false
   };
-
-  if (fragrance.main_image) {
-    mainImagePreview.value = fragrance.main_image;
-  }
-
-  // Cargar imágenes de galería si existen
-  if (fragrance.images && fragrance.images.length > 0) {
-    galleryImagesPreviews.value = fragrance.images
-      .filter(img => !img.is_main)
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map(img => img.image_url);
-  }
 
   showModal.value = true;
 };
@@ -199,102 +176,8 @@ const resetForm = () => {
     middle_notes: '',
     base_notes: '',
     is_active: true,
-    is_featured: false,
-    main_image: null
+    is_featured: false
   };
-
-  // Reset main image
-  selectedMainImage.value = null;
-  mainImagePreview.value = null;
-  if (mainImageInputRef.value) {
-    mainImageInputRef.value.value = '';
-  }
-
-  // Reset gallery images
-  selectedGalleryImages.value = [];
-  galleryImagesPreviews.value = [];
-  if (galleryImagesInputRef.value) {
-    galleryImagesInputRef.value.value = '';
-  }
-};
-
-// Manejo de imagen principal (360°)
-const handleMainImageSelect = (event) => {
-  const file = event.target.files[0];
-  if (file) {
-    if (!file.type.startsWith('image/')) {
-      mostrarNotificacion('Por favor selecciona un archivo de imagen', 'error');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      mostrarNotificacion('La imagen no debe superar 5MB', 'error');
-      return;
-    }
-
-    selectedMainImage.value = file;
-    fragranceForm.value.main_image = file;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      mainImagePreview.value = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-};
-
-const removeMainImage = () => {
-  selectedMainImage.value = null;
-  mainImagePreview.value = null;
-  fragranceForm.value.main_image = null;
-  if (mainImageInputRef.value) {
-    mainImageInputRef.value.value = '';
-  }
-};
-
-// Manejo de imágenes de galería
-const handleGalleryImagesSelect = (event) => {
-  const files = Array.from(event.target.files);
-
-  if (files.length > 4) {
-    mostrarNotificacion('Máximo 4 imágenes en la galería', 'error');
-    return;
-  }
-
-  const validFiles = [];
-  for (const file of files) {
-    if (!file.type.startsWith('image/')) {
-      mostrarNotificacion('Todos los archivos deben ser imágenes', 'error');
-      continue;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      mostrarNotificacion(`${file.name} supera los 5MB`, 'error');
-      continue;
-    }
-
-    validFiles.push(file);
-  }
-
-  selectedGalleryImages.value = validFiles;
-  galleryImagesPreviews.value = [];
-
-  validFiles.forEach(file => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      galleryImagesPreviews.value.push(e.target.result);
-    };
-    reader.readAsDataURL(file);
-  });
-};
-
-const removeGalleryImage = (index) => {
-  selectedGalleryImages.value.splice(index, 1);
-  galleryImagesPreviews.value.splice(index, 1);
-
-  if (selectedGalleryImages.value.length === 0 && galleryImagesInputRef.value) {
-    galleryImagesInputRef.value.value = '';
-  }
 };
 
 const saveFragrance = async () => {
@@ -303,32 +186,14 @@ const saveFragrance = async () => {
     return;
   }
 
-  const formData = new FormData();
-
-  // Agregar campos del formulario excepto main_image
-  Object.keys(fragranceForm.value).forEach(key => {
-    if (key !== 'main_image' && fragranceForm.value[key] !== null && fragranceForm.value[key] !== '') {
-      formData.append(key, fragranceForm.value[key]);
-    }
-  });
-
-  // Agregar imagen principal (360°) si existe
-  if (selectedMainImage.value) {
-    formData.append('main_image', selectedMainImage.value);
-  }
-
-  // Agregar imágenes de galería si existen
-  if (selectedGalleryImages.value.length > 0) {
-    selectedGalleryImages.value.forEach((file, index) => {
-      formData.append('gallery_images', file);
-    });
-  }
+  // Las fragancias ya no tienen imágenes, enviar datos como JSON
+  const fragranceData = { ...fragranceForm.value };
 
   let result;
   if (modalMode.value === 'create') {
-    result = await createFragrance(formData);
+    result = await createFragrance(fragranceData);
   } else {
-    result = await updateFragrance(selectedFragrance.value.id, formData);
+    result = await updateFragrance(selectedFragrance.value.id, fragranceData);
   }
 
   if (result) {
@@ -445,7 +310,6 @@ onMounted(() => {
       <table class="adminTable">
         <thead>
           <tr>
-            <th>Imagen</th>
             <th>Casa</th>
             <th>Nombre</th>
             <th>Género</th>
@@ -456,18 +320,6 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="fragrance in fragrances" :key="fragrance.id">
-            <td>
-              <div class="fragranceImage">
-                <img
-                  v-if="fragrance.main_image"
-                  :src="fragrance.main_image"
-                  :alt="fragrance.name"
-                />
-                <div v-else class="noImage">
-                  <i class="fa-solid fa-image"></i>
-                </div>
-              </div>
-            </td>
             <td>{{ getHouseName(fragrance.house_id) }}</td>
             <td>
               <div class="fragranceName">
@@ -623,58 +475,6 @@ onMounted(() => {
               />
             </div>
 
-            <!-- Imagen Principal (360°) -->
-            <div class="formGroup">
-              <label class="labelWithIcon">
-                <span>Imagen Principal (360°) *</span>
-                <span class="labelHint">PNG con fondo transparente recomendado</span>
-              </label>
-              <input
-                ref="mainImageInputRef"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                @change="handleMainImageSelect"
-                class="fileInput"
-              />
-
-              <div v-if="mainImagePreview" class="imagePreviewContainer mainImagePreview">
-                <div class="previewBadge">
-                  <i class="fa-solid fa-sync-alt"></i>
-                  <span>360°</span>
-                </div>
-                <img :src="mainImagePreview" alt="Main Preview" class="imagePreview" />
-                <button type="button" @click="removeMainImage" class="btnRemoveImage">
-                  <i class="fa-solid fa-times"></i>
-                </button>
-              </div>
-            </div>
-
-            <!-- Galería de Imágenes -->
-            <div class="formGroup">
-              <label class="labelWithIcon">
-                <span>Galería de Imágenes</span>
-                <span class="labelHint">Hasta 4 imágenes adicionales</span>
-              </label>
-              <input
-                ref="galleryImagesInputRef"
-                type="file"
-                accept="image/*"
-                multiple
-                @change="handleGalleryImagesSelect"
-                class="fileInput"
-              />
-
-              <div v-if="galleryImagesPreviews.length > 0" class="galleryPreviewGrid">
-                <div v-for="(preview, index) in galleryImagesPreviews" :key="index" class="galleryPreviewItem">
-                  <img :src="preview" :alt="`Gallery ${index + 1}`" class="imagePreview" />
-                  <button type="button" @click="removeGalleryImage(index)" class="btnRemoveImage">
-                    <i class="fa-solid fa-times"></i>
-                  </button>
-                  <div class="previewOrder">{{ index + 1 }}</div>
-                </div>
-              </div>
-            </div>
-
             <!-- Checkboxes -->
             <div class="formGroup checkboxGroup">
               <label class="checkboxLabel">
@@ -727,40 +527,47 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* ======================
+   MOBILE FIRST STYLES
+   ====================== */
+
+/* Base Container - Mobile */
 .adminFragrances {
-  padding: 24px;
+  padding: 16px;
   max-width: 1400px;
   margin: 0 auto;
 }
 
-/* Header */
+/* Header - Mobile */
 .adminHeader {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
   margin-bottom: 24px;
 }
 
 .adminHeader h2 {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 300;
   color: var(--color-dark);
   letter-spacing: 0.5px;
   margin: 0;
 }
 
-/* Filters */
+/* Filters - Mobile */
 .filtersSection {
   display: flex;
+  flex-direction: column;
   gap: 12px;
   margin-bottom: 24px;
-  flex-wrap: wrap;
 }
 
 .filterGroup {
   display: flex;
   gap: 8px;
   align-items: center;
+  width: 100%;
 }
 
 .searchInput {
@@ -768,7 +575,7 @@ onMounted(() => {
   border: 1px solid var(--color-border);
   border-radius: 4px;
   font-size: 14px;
-  min-width: 250px;
+  flex: 1;
   font-family: inherit;
   font-weight: 300;
 }
@@ -782,6 +589,7 @@ onMounted(() => {
   font-weight: 300;
   background: white;
   cursor: pointer;
+  flex: 1;
 }
 
 /* Buttons */
@@ -864,7 +672,7 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
-/* Table */
+/* Table - Mobile (scroll horizontal) */
 .tableContainer {
   background: white;
   border: 1px solid var(--color-border);
@@ -874,6 +682,7 @@ onMounted(() => {
 
 .adminTable {
   width: 100%;
+  min-width: 800px;
   border-collapse: collapse;
 }
 
@@ -906,31 +715,6 @@ onMounted(() => {
 
 .adminTable tbody tr:hover {
   background: var(--color-bg);
-}
-
-/* Fragrance Image */
-.fragranceImage {
-  width: 50px;
-  height: 50px;
-  border-radius: 4px;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-}
-
-.fragranceImage img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.noImage {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-bg);
-  color: var(--color-light);
 }
 
 /* Fragrance Name */
@@ -1082,9 +866,11 @@ onMounted(() => {
   border-radius: 8px;
   max-width: 600px;
   width: 100%;
-  max-height: 90vh;
+  max-height: 80vh;
   overflow-y: auto;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  position: relative;
+  top: 4rem;
 }
 
 .modalSmall {
@@ -1160,129 +946,6 @@ onMounted(() => {
   color: #dc3545;
 }
 
-.fileInput {
-  cursor: pointer;
-}
-
-.imagePreviewContainer {
-  position: relative;
-  margin-top: 12px;
-  display: inline-block;
-}
-
-.imagePreview {
-  max-width: 200px;
-  max-height: 200px;
-  border-radius: 4px;
-  border: 1px solid var(--color-border);
-}
-
-.btnRemoveImage {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  background: #dc3545;
-  color: white;
-  border: none;
-  border-radius: 50%;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 12px;
-  transition: opacity 0.2s;
-}
-
-.btnRemoveImage:hover {
-  opacity: 0.8;
-}
-
-/* Label with icon and hint */
-.labelWithIcon {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.labelHint {
-  font-size: 12px;
-  color: var(--color-light);
-  font-weight: 300;
-  font-style: italic;
-}
-
-/* Main Image Preview with 360° badge */
-.mainImagePreview {
-  position: relative;
-}
-
-.previewBadge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  background: rgba(44, 44, 44, 0.9);
-  color: white;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 400;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  z-index: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.previewBadge i {
-  font-size: 10px;
-}
-
-/* Gallery Images Grid */
-.galleryPreviewGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.galleryPreviewItem {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 4px;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-}
-
-.galleryPreviewItem img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.galleryPreviewItem .btnRemoveImage {
-  top: 4px;
-  right: 4px;
-}
-
-.previewOrder {
-  position: absolute;
-  bottom: 4px;
-  right: 4px;
-  background: rgba(44, 44, 44, 0.8);
-  color: white;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 400;
-}
-
 .checkboxGroup {
   display: flex;
   gap: 24px;
@@ -1306,8 +969,10 @@ onMounted(() => {
   gap: 12px;
   justify-content: flex-end;
   margin-top: 24px;
+  padding: 1rem;
   padding-top: 24px;
   border-top: 1px solid var(--color-border);
+  
 }
 
 .warningText {
@@ -1316,33 +981,86 @@ onMounted(() => {
   margin-top: 8px;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .adminHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
+/* ======================
+   TABLET & DESKTOP
+   ====================== */
+
+/* Tablet (768px and up) */
+@media (min-width: 768px) {
+  .adminFragrances {
+    padding: 20px;
+  }
+
+  .adminHeader h2 {
+    font-size: 22px;
   }
 
   .filtersSection {
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: wrap;
   }
 
   .filterGroup {
-    width: 100%;
+    width: auto;
   }
 
   .searchInput {
-    min-width: auto;
-    flex: 1;
+    min-width: 250px;
+    flex: initial;
   }
 
-  .tableContainer {
-    overflow-x: scroll;
+  .filterSelect {
+    flex: initial;
+  }
+
+  .modalContent {
+    background: white;
+    border-radius: 8px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    position: relative;
+    top: 3rem;
+  }
+}
+
+/* Desktop (1024px and up) */
+@media (min-width: 1024px) {
+  .adminFragrances {
+    padding: 24px;
+  }
+
+  .adminHeader {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: initial;
+  }
+
+  .adminHeader h2 {
+    font-size: 24px;
+  }
+
+  .filtersSection {
+    gap: 12px;
   }
 
   .adminTable {
-    min-width: 800px;
+    min-width: initial;
+  }
+
+  .modalContent {
+    background: white;
+    border-radius: 8px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 70vh;
+    overflow-y: auto;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    position: relative;
+    top: 3rem;
   }
 }
 </style>

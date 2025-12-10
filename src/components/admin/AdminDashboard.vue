@@ -163,7 +163,7 @@ onMounted(() => {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
           <div>
             <strong>Versión:</strong>
-            <p style="margin: 0.5rem 0; color: #666;">DulceTienda v1.0.0</p>
+            <p style="margin: 0.5rem 0; color: #666;">Grasse v1.0.0</p>
           </div>
           
           <div>
