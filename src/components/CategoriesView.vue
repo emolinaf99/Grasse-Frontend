@@ -43,20 +43,18 @@
       <div class="sectionSlide">
         
         <div class="vitrinaSlide">
-          <RouterLink 
+          <RouterLink
             v-for="category in categories"
             :to="`/category/${category.id}`"
             class="blockCategory"
             :key="category.id"
           >
-            <img 
-              v-if="!category.image"
-              :src="`/img/percha.png`" 
-              :alt="category.name"
-            >
-            <img 
+            <div v-if="!category.image" class="categoryNoImage">
+              <i class="fa-solid fa-camera"></i>
+            </div>
+            <img
               v-else
-              :src="`/uploads/categories/${category.image}`" 
+              :src="`/uploads/categories/${category.image}`"
               :alt="category.name"
             >
 

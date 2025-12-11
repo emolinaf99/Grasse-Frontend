@@ -47,6 +47,30 @@
     display: none;
 }
 
+.vitrinaSlide {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1rem;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.5rem 0;
+}
+
+.vitrinaSlide::-webkit-scrollbar {
+    display: none;
+}
+
+.sectionSlide {
+    max-width: 90%;
+    overflow: visible;
+    position: relative;
+}
+
 .blockCategory {
     display: flex;
     flex-direction: column;
@@ -55,7 +79,7 @@
     gap: 0.75rem;
     flex-shrink: 0;
     scroll-snap-align: start;
-    padding: 0;
+    padding: 0.5rem;
     transition: transform 0.2s ease;
     cursor: pointer;
 }
@@ -64,17 +88,30 @@
     transform: translateY(-4px);
 }
 
-.blockCategory img {
+.blockCategory img,
+.blockCategory .categoryNoImage {
     width: 100px;
     height: 100px;
-    overflow: hidden;
     border-radius: 50%;
     object-fit: cover;
     border: 1px solid var(--color-border);
     transition: border-color 0.2s ease;
 }
 
-.blockCategory:hover img {
+.blockCategory .categoryNoImage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-bg);
+}
+
+.blockCategory .categoryNoImage i {
+    font-size: 2rem;
+    color: var(--color-light);
+}
+
+.blockCategory:hover img,
+.blockCategory:hover .categoryNoImage {
     border-color: var(--color-accent);
 }
 
@@ -147,9 +184,14 @@
         gap: 2rem;
     }
 
-    .blockCategory img {
+    .blockCategory img,
+    .blockCategory .categoryNoImage {
         width: 120px;
         height: 120px;
+    }
+
+    .blockCategory .categoryNoImage i {
+        font-size: 2.5rem;
     }
 
     .blockCategory p {
@@ -172,9 +214,14 @@
         font-size: 1.5rem;
     }
 
-    .blockCategory img {
+    .blockCategory img,
+    .blockCategory .categoryNoImage {
         width: 150px;
         height: 150px;
+    }
+
+    .blockCategory .categoryNoImage i {
+        font-size: 3rem;
     }
 
     .blockCategory p {

@@ -50,19 +50,15 @@ const productForm = ref({
   discount_percentage: 0,
   gender: 'unisex',
   category_id: '',
-  volume_amount: '',
-  volume_unit: 'ml',
+  volume: '',
+  type_size_id: '',
   is_featured: false,
   is_active: true,
   main_image: null
 });
 
-// Opciones de unidades de volumen
-const volumeUnits = [
-  { value: 'ml', label: 'Mililitros (ml)' },
-  { value: 'gr', label: 'Gramos (gr)' },
-  { value: 'oz', label: 'Onzas (oz)' }
-];
+// Unidades de medida (TypeVolume) - se cargarán desde el backend
+const typeVolumes = ref([]);
 
 // Reglas de validación para productos
 const productValidationRules = {
@@ -85,15 +81,15 @@ const productValidationRules = {
   category_id: {
     required: true
   },
-  volume_amount: {
+  volume: {
     min: 0
   }
 };
 
 // Computed para mostrar el volumen formateado
 const formatVolume = (product) => {
-  if (product.volume_amount && product.volume_unit) {
-    return `${product.volume_amount}${product.volume_unit}`;
+  if (product.volume && product.typeSize) {
+    return `${product.volume}${product.typeSize.abbreviation}`;
   }
   return 'Sin volumen';
 };
@@ -151,6 +147,20 @@ const loadCategories = async () => {
   }
 };
 
+const loadTypeVolumes = async () => {
+  try {
+    const response = await fetch('/api/admin/type-volumes', {
+      credentials: 'include'
+    });
+    const result = await response.json();
+    if (result.success) {
+      typeVolumes.value = result.data;
+    }
+  } catch (error) {
+    console.error('Error cargando unidades de medida:', error);
+  }
+};
+
 const searchProducts = () => {
   currentPage.value = 1;
   loadProducts();
@@ -197,8 +207,8 @@ const resetForm = () => {
     discount_percentage: 0,
     gender: 'unisex',
     category_id: '',
-    volume_amount: '',
-    volume_unit: 'ml',
+    volume: '',
+    type_size_id: '',
     is_featured: false,
     is_active: true,
     main_image: null
@@ -228,8 +238,8 @@ const populateForm = (product) => {
     discount_percentage: product.discount_percentage || 0,
     gender: product.gender || 'unisex',
     category_id: product.category_id || '',
-    volume_amount: product.volume_amount || '',
-    volume_unit: product.volume_unit || 'ml',
+    volume: product.volume || '',
+    type_size_id: product.type_size_id || '',
     is_featured: product.is_featured !== false,
     is_active: product.is_active !== false,
     main_image: product.main_image || null
@@ -360,8 +370,8 @@ const handleSubmit = async () => {
   formData.append('discount_percentage', productForm.value.discount_percentage);
   formData.append('gender', productForm.value.gender);
   formData.append('category_id', productForm.value.category_id);
-  formData.append('volume_amount', productForm.value.volume_amount || '');
-  formData.append('volume_unit', productForm.value.volume_unit || '');
+  formData.append('volume', productForm.value.volume || '');
+  formData.append('type_size_id', productForm.value.type_size_id || '');
   formData.append('is_featured', productForm.value.is_featured);
   formData.append('is_active', productForm.value.is_active);
 
@@ -440,6 +450,7 @@ const formatPrice = (price) => {
 onMounted(() => {
   loadProducts();
   loadCategories();
+  loadTypeVolumes();
 });
 </script>
 
@@ -721,32 +732,33 @@ onMounted(() => {
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
             <div class="adminFormGroup">
-              <label>Cantidad de Volumen</label>
+              <label>Cantidad</label>
               <input
-                v-model="productForm.volume_amount"
+                v-model="productForm.volume"
                 type="number"
                 step="0.01"
                 min="0"
                 placeholder="Ej: 100, 280, 30"
                 @blur="validateProductForm"
               />
-              <div class="error" v-if="formErrors.volume_amount">
-                <p>{{ formErrors.volume_amount }}</p>
+              <div class="error" v-if="formErrors.volume">
+                <p>{{ formErrors.volume }}</p>
               </div>
               <small style="color: #666; display: block; margin-top: 0.5rem;">
-                Cantidad numérica del volumen
+                Cantidad numérica del producto
               </small>
             </div>
 
             <div class="adminFormGroup">
               <label>Unidad de Medida</label>
-              <select v-model="productForm.volume_unit">
-                <option v-for="unit in volumeUnits" :key="unit.value" :value="unit.value">
-                  {{ unit.label }}
+              <select v-model="productForm.type_size_id">
+                <option value="">Seleccione una unidad</option>
+                <option v-for="typeVolume in typeVolumes" :key="typeVolume.id" :value="typeVolume.id">
+                  {{ typeVolume.description }} ({{ typeVolume.abbreviation }})
                 </option>
               </select>
               <small style="color: #666; display: block; margin-top: 0.5rem;">
-                Unidad de medida del volumen
+                Unidad de medida del producto
               </small>
             </div>
           </div>
