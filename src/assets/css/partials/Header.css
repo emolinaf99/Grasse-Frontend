@@ -23,17 +23,16 @@ header {
 
 /* Header principal */
 .s1Header {
-    display: grid;
-    /* Mobile: burger y logo en columna 1, navbar en columna 2 */
-    grid-template-columns: auto 1fr;
-    align-items: center;
+    display: flex;
+    flex-direction: row;
     width: 100%;
     background-color: var(--color-white);
     padding: 1rem 1.25rem;
     height: 4.5rem;
     border-bottom: 1px solid var(--color-border);
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow .3s ease;
     gap: 0;
+    justify-content: space-between;
 }
 
 /* Navbar de iconos */
@@ -423,6 +422,7 @@ header {
 
     .s1Header {
         padding: 1rem 2rem;
+        justify-content: end;
     }
 
     .s2Header {
