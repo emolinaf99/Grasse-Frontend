@@ -72,11 +72,10 @@
 /* Image Section */
 .aboutImage {
   width: 100%;
-  aspect-ratio: 4/3;
   overflow: hidden;
   border-radius: 4px;
   background: var(--color-bg);
-  display: flex;
+  display: none; /* Oculto en mobile */
   align-items: center;
   justify-content: center;
 }
@@ -131,7 +130,7 @@
   }
 
   .aboutImage {
-    aspect-ratio: 3/2;
+    display: none; /* Sigue oculto en tablet/iPad mini */
   }
 
   .imagePlaceholder i {
@@ -171,8 +170,8 @@
   /* Image takes 40% */
   .aboutImage {
     flex: 0 0 40%;
-    aspect-ratio: 3/4;
     max-height: 500px;
+    display: flex; /* Visible solo en desktop */
   }
 
   .imagePlaceholder i {

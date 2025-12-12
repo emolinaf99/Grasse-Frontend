@@ -39,8 +39,12 @@
 
     <div class="contenedorGeneralCategorias">
       <div class="botonesSlideOutside">
-        <i class="fa-solid fa-chevron-left scrollIzquierdaCategorias"></i>
-        <i class="fa-solid fa-chevron-right scrollDerechaCategorias"></i>
+        <button class="navButton scrollIzquierdaCategorias" aria-label="Scroll izquierda">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button class="navButton scrollDerechaCategorias" aria-label="Scroll derecha">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
       </div>
       
       <div class="sectionSlide">

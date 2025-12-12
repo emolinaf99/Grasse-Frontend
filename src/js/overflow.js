@@ -5,10 +5,16 @@ export function checkOverflow(container, leftButton, rightButton, productsCount 
 
     // Mostrar/ocultar botones
     if (leftButton) {
-        leftButton.style.display = hasOverflow ? 'block' : 'none';
+        // Detectar si el botón usa flex (para botones refactorizados)
+        const computedStyle = window.getComputedStyle(leftButton);
+        const displayValue = computedStyle.display === 'flex' ? 'flex' : 'block';
+        leftButton.style.display = hasOverflow ? displayValue : 'none';
     }
     if (rightButton) {
-        rightButton.style.display = hasOverflow ? 'block' : 'none';
+        // Detectar si el botón usa flex (para botones refactorizados)
+        const computedStyle = window.getComputedStyle(rightButton);
+        const displayValue = computedStyle.display === 'flex' ? 'flex' : 'block';
+        rightButton.style.display = hasOverflow ? displayValue : 'none';
     }
 
     // Agregar/quitar clase según la cantidad de productos

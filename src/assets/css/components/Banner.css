@@ -136,8 +136,8 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-white);
-  background: var(--color-accent);
-  border: 2px solid var(--color-accent);
+  background: transparent;
+  border: 2px solid var(--color-white);
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -150,15 +150,15 @@
 }
 
 .heroCta:hover {
-  background: transparent;
+  background: var(--color-accent);
   color: var(--color-white);
-  border-color: var(--color-white);
+  border-color: var(--color-accent);
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
 
 .heroCta:hover i {
-  transform: translateY(3px);
+  transform: translateX(4px);
 }
 
 .heroCta:active {

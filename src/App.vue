@@ -3,6 +3,7 @@
   import { RouterLink, RouterView, useRoute} from 'vue-router'
   import HeaderPartial from './components/Header.vue'
   import FooterPartial from './components/Footer.vue'
+  import WelcomeModal from './components/WelcomeModal.vue'
   import { useUserStore } from '@/js/stores/userLogged.js'
 
   const route = useRoute()
@@ -16,10 +17,10 @@
 </script>
 
 <template>
-  
+
     <header>
       <HeaderPartial
-      
+
       />
     </header>
 
@@ -33,6 +34,9 @@
 
       />
     </footer>
+
+    <!-- Modal de bienvenida -->
+    <WelcomeModal />
 </template>
 
 

@@ -96,7 +96,7 @@
             </div>
 
             <!-- Admin Panel Link (solo para administradores) -->
-            <RouterLink to="/admin" v-if="isAdmin" title="Panel de Administración" style="display: flex; align-items: center; padding: 5px; background: #333; border-radius: 3px; color: white; text-decoration: none;">
+            <RouterLink to="/admin" v-if="isAdmin" title="Panel de Administración" style="display: flex; align-items: center; padding: 5px; background: #333; border-radius: 3px; color: white; text-decoration: none; cursor: pointer;">
                 <i class="fas fa-cog" style="font-size: 16px;"></i>
             </RouterLink>
             

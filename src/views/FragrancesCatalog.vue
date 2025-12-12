@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useFragrances } from '@/js/composables/useFragrances.js';
 import { useHouses } from '@/js/composables/useHouses.js';
 
-const { loading: loadingFragrances, error, getFragrances } = useFragrances();
+const { loading: loadingFragrances, error, getAllFragrances } = useFragrances();
 const { getAllHouses } = useHouses();
 
 const fragrances = ref([]);
@@ -39,7 +39,7 @@ const loadFragrances = async () => {
     filters.gender = selectedGender.value;
   }
 
-  const result = await getFragrances(filters);
+  const result = await getAllFragrances(filters);
   if (result) {
     fragrances.value = result;
   }

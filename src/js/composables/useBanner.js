@@ -27,19 +27,19 @@ const loadBanner = async () => {
       } else {
         console.log('No banner data found, using default');
         // Si no hay banner en DB, usar la imagen por defecto
-        bannerUrl.value = '/img/imgBanner.png';
+        bannerUrl.value = '/img/banner.jpeg';
       }
     } else {
       console.error('Error response:', response.status, response.statusText);
       error.value = `Error ${response.status}: ${response.statusText}`;
       // En caso de error, usar imagen por defecto
-      bannerUrl.value = '/img/imgBanner.png';
+      bannerUrl.value = '/img/banner.jpeg';
     }
   } catch (err) {
     console.error('Error loading banner:', err);
     error.value = err.message;
     // En caso de error, usar imagen por defecto
-    bannerUrl.value = '/img/imgBanner.png';
+    bannerUrl.value = '/img/banner.jpeg';
   } finally {
     loading.value = false;
   }
@@ -53,7 +53,7 @@ const updateBanner = (newBannerUrl) => {
 
 // Función para resetear a imagen por defecto
 const resetToDefault = () => {
-  bannerUrl.value = '/img/imgBanner.png';
+  bannerUrl.value = '/img/banner.jpeg';
 };
 
 // Hook principal

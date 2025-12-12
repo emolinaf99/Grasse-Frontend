@@ -829,7 +829,7 @@ onMounted(async () => {
 
 @media (max-width: 768px) {
   .ordersSection {
-    padding: 1.5rem 1rem;
+    padding: 2rem 1rem;
   }
 
   .orderCardHeader {

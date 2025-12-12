@@ -46,6 +46,8 @@ header {
     /* Mobile: columna 2 (a la derecha) */
     grid-column: 2;
     grid-row: 1;
+    padding-right: 5px;
+    z-index: 10;
 }
 
 .navbar img {
@@ -168,6 +170,8 @@ header {
     /* Mobile: en columna 1 junto al logo */
     grid-column: 1;
     grid-row: 1;
+    width: fit-content;
+    z-index: 10;
 }
 
 /* Contenedor del logo */
@@ -179,6 +183,8 @@ header {
     grid-column: 1;
     grid-row: 1;
     margin-left: 3.5rem; /* Espacio para el burger menu */
+    position: absolute;
+    height: 36px;
 }
 
 .logoApp {
@@ -372,7 +378,7 @@ header {
 /* Tablet */
 @media screen and (min-width: 768px) {
     .s1Header {
-        padding: 1rem 2.5rem;
+        padding: 1rem 1.25rem;
         /* 3 columnas: burger (izquierda) | logo (centro) | navbar (derecha) */
         grid-template-columns: 8rem 1fr 8rem;
     }
@@ -382,14 +388,15 @@ header {
         grid-column: 1;
         grid-row: 1;
         justify-content: flex-start;
+        
     }
 
     /* Logo centrado */
     .logo-container {
         grid-column: 2;
         grid-row: 1;
-        justify-content: center;
-        margin-left: 0;
+        justify-content: flex-start;
+        width: 100%;
     }
 
     /* Navbar a la derecha */
@@ -398,6 +405,7 @@ header {
         grid-column: 3;
         grid-row: 1;
         justify-content: flex-end;
+        z-index: 10;
     }
 
     .user-name {
@@ -444,10 +452,13 @@ header {
     .logo-container {
         grid-column: 2;
         justify-content: center;
+        width: 95%;
+        margin-left: 0;
     }
 
     .navbar {
         grid-column: 3;
+        z-index: 10;
     }
 
     /* Mostrar burger menu solo en ruta admin */
@@ -471,6 +482,7 @@ header {
 
     .navbar {
         gap: 1.75rem;
+        z-index: 10;
     }
 
     .navbar img {
@@ -487,6 +499,7 @@ header {
 
     .navbar {
         gap: 1rem;
+        z-index: 10;
     }
 
     .navbar img {
