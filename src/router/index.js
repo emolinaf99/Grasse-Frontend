@@ -43,6 +43,11 @@ const router = createRouter({
       props: true // Pasar el parámetro 'id' como prop al componente
     },
     {
+      path: '/fragrances',
+      name: 'FragrancesCatalog',
+      component: () => import('../views/FragrancesCatalog.vue')
+    },
+    {
       path: '/fragrances/:id',
       name: 'FragranceDetail',
       component: () => import('../views/FragranceDetail.vue'),
@@ -111,6 +116,11 @@ const router = createRouter({
       name: 'CategoryDetail',
       component: () => import('../views/CategoryDetail.vue'),
       props: true // Pasar el parámetro 'id' como prop al componente
+    },
+    {
+      path: '/wholesale',
+      name: 'Wholesale',
+      component: () => import('../views/Mayoristas.vue')
     },
     {
       path: '/admin',

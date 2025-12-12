@@ -1,4 +1,8 @@
-/* Categories Section - Grasse Design */
+/* =============================================
+   CATEGORIES SECTION - Categorías Mejoradas
+   Diseño: Minimalista elegante
+   Layout: Mobile-first responsive
+   ============================================= */
 
 .categoriesSection {
     --color-dark: #2C2C2C;
@@ -13,21 +17,37 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2rem;
+    gap: 2.5rem;
     padding: 3rem 1rem;
     width: 100%;
     overflow-x: hidden;
     background: var(--color-white);
 }
 
-.categoriesSection h1 {
-    font-size: 1.25rem;
+/* ==================== HEADER ==================== */
+
+.categoriesHeader {
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.categoriesTitle {
+    font-size: 1.5rem;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 500;
+    color: var(--color-dark);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 0 0 1rem 0;
+}
+
+.categoriesSubtitle {
+    font-size: 0.9375rem;
     font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 300;
-    color: var(--color-dark);
-    text-align: center;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    line-height: 1.6;
+    color: var(--color-medium);
     margin: 0;
 }
 
@@ -115,14 +135,27 @@
     border-color: var(--color-accent);
 }
 
-.blockCategory p {
-    font-weight: 400;
+.categoryImageWrapper {
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+}
+
+.categoryImageWrapper img,
+.categoryImageWrapper .categoryNoImage {
+    width: 100%;
+    height: 100%;
+}
+
+.categoryName {
+    font-weight: 500;
     font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.8125rem;
     color: var(--color-dark);
     text-align: center;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+    margin: 0;
 }
 
 .contenedorGeneralCategorias {
@@ -170,10 +203,16 @@
 @media screen and (min-width: 768px) {
     .categoriesSection {
         padding: 4rem 2rem;
+        gap: 3rem;
     }
 
-    .categoriesSection h1 {
-        font-size: 1.375rem;
+    .categoriesTitle {
+        font-size: 1.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .categoriesSubtitle {
+        font-size: 1rem;
     }
 
     .contenedorGeneralCategorias {
@@ -184,8 +223,7 @@
         gap: 2rem;
     }
 
-    .blockCategory img,
-    .blockCategory .categoryNoImage {
+    .categoryImageWrapper {
         width: 120px;
         height: 120px;
     }
@@ -194,7 +232,7 @@
         font-size: 2.5rem;
     }
 
-    .blockCategory p {
+    .categoryName {
         font-size: 0.875rem;
     }
 
@@ -208,14 +246,19 @@
 @media screen and (min-width: 1280px) {
     .categoriesSection {
         padding: 5rem 2rem;
+        gap: 3.5rem;
     }
 
-    .categoriesSection h1 {
-        font-size: 1.5rem;
+    .categoriesTitle {
+        font-size: 2rem;
+        margin-bottom: 1.5rem;
     }
 
-    .blockCategory img,
-    .blockCategory .categoryNoImage {
+    .categoriesSubtitle {
+        font-size: 1.125rem;
+    }
+
+    .categoryImageWrapper {
         width: 150px;
         height: 150px;
     }
@@ -224,7 +267,7 @@
         font-size: 3rem;
     }
 
-    .blockCategory p {
+    .categoryName {
         font-size: 0.9375rem;
     }
 }

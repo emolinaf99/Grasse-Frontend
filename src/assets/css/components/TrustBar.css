@@ -1,0 +1,198 @@
+/* =============================================
+   TRUST BAR - Barra de Confianza
+   Diseño: Minimalista elegante
+   Layout: Mobile-first responsive
+   ============================================= */
+
+/* Color variables from UX-DESIGN-GUIDE.md */
+:root {
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+}
+
+/* =============================================
+   MOBILE FIRST (< 768px)
+   ============================================= */
+
+.trustBar {
+  background: var(--color-white);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  padding: 2rem 0;
+}
+
+.trustBarContainer {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.trustItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.trustItem.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.trustIcon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-bg);
+  transition: all 0.3s ease;
+}
+
+.trustIcon i {
+  font-size: 1.5rem;
+  color: var(--color-accent);
+}
+
+.trustContent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.trustTitle {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+  margin: 0;
+}
+
+.trustDescription {
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--color-medium);
+  margin: 0;
+}
+
+/* Hover effect (only on non-touch devices) */
+@media (hover: hover) {
+  .trustItem:hover .trustIcon {
+    background: var(--color-accent);
+    transform: scale(1.1);
+  }
+
+  .trustItem:hover .trustIcon i {
+    color: var(--color-white);
+  }
+}
+
+/* =============================================
+   TABLET (768px - 1279px)
+   ============================================= */
+
+@media (min-width: 768px) {
+  .trustBar {
+    padding: 2.5rem 0;
+  }
+
+  .trustBarContainer {
+    padding: 0 2rem;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2.5rem;
+  }
+
+  .trustItem {
+    flex-direction: row;
+    text-align: left;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+
+  .trustIcon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  .trustIcon i {
+    font-size: 1.75rem;
+  }
+
+  .trustTitle {
+    font-size: 0.8125rem;
+  }
+
+  .trustDescription {
+    font-size: 0.9375rem;
+  }
+}
+
+/* =============================================
+   DESKTOP (≥ 1280px)
+   ============================================= */
+
+@media (min-width: 1280px) {
+  .trustBar {
+    padding: 3rem 0;
+  }
+
+  .trustBarContainer {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3rem;
+  }
+
+  .trustItem {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+  }
+
+  .trustIcon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .trustIcon i {
+    font-size: 2rem;
+  }
+
+  .trustTitle {
+    font-size: 0.875rem;
+  }
+
+  .trustDescription {
+    font-size: 1rem;
+  }
+}
+
+/* =============================================
+   ANIMATIONS - Respect reduced motion
+   ============================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .trustItem {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .trustIcon {
+    transition: none;
+  }
+}

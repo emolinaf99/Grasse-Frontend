@@ -37,7 +37,8 @@
                 <ul class="listaColumna">
                     <li class="itemListaColumna"><RouterLink to="/category/top">Lo Más Elegido</RouterLink></li>
                     <li class="itemListaColumna"><RouterLink to="/category/discount">Descuentos</RouterLink></li>
-                    <li class="itemListaColumna"><RouterLink to="/category/1">Perfumes</RouterLink></li>
+                    <li class="itemListaColumna"><RouterLink to="/fragrances">Fragancias</RouterLink></li>
+                    <li class="itemListaColumna"><RouterLink to="/wholesale">Mayoristas</RouterLink></li>
                 </ul>
             </div>
 

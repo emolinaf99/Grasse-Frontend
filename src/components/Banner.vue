@@ -1,7 +1,7 @@
 
 <script setup>
 import { ref, onMounted, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { useBanner } from '@/js/composables/useBanner.js'
 
 // Usar el composable del banner
@@ -9,6 +9,7 @@ const { bannerUrl, loading, error, loadBanner, resetToDefault } = useBanner()
 
 // Estado local para controlar cuando la imagen está completamente cargada en el DOM
 const imageLoaded = ref(false)
+const showContent = ref(false)
 
 // Manejo de eventos de la imagen
 const handleImageError = (event) => {
@@ -20,14 +21,27 @@ const handleImageError = (event) => {
 const handleImageLoad = () => {
   console.log('Imagen del banner cargada exitosamente:', bannerUrl.value)
   imageLoaded.value = true
+  // Mostrar contenido con animación después de que la imagen cargue
+  setTimeout(() => {
+    showContent.value = true
+  }, 100)
 }
 
 // Cuando bannerUrl cambia, resetear el estado de carga de la imagen
 watch(bannerUrl, (newUrl) => {
   if (newUrl) {
     imageLoaded.value = false
+    showContent.value = false
   }
 })
+
+// Router para navegación
+const router = useRouter()
+
+// Navegar al catálogo de fragancias
+const goToCatalog = () => {
+  router.push('/fragrances')
+}
 
 // Lifecycle
 onMounted(() => {
@@ -36,62 +50,38 @@ onMounted(() => {
 </script>
 
 <template>
-    <RouterLink to="/" class="bannerBlock">
-        <!-- Loading spinner - Se muestra mientras carga desde API O mientras la imagen se renderiza -->
-        <div v-if="loading || !imageLoaded" class="bannerLoading">
-          <div class="spinner"></div>
-        </div>
+  <section class="heroBanner">
+    <!-- Loading spinner - Se muestra mientras carga desde API O mientras la imagen se renderiza -->
+    <div v-if="loading || !imageLoaded" class="bannerLoading">
+      <div class="spinner"></div>
+    </div>
 
-        <!-- Banner image - Solo se renderiza cuando tenemos la URL de la API -->
-        <img
-          v-if="bannerUrl"
-          :src="bannerUrl"
-          alt="Banner principal"
-          :class="{ 'imageHidden': !imageLoaded }"
-          @error="handleImageError"
-          @load="handleImageLoad"
-        >
-    </RouterLink>
+    <!-- Hero container - Siempre renderizado para que la imagen pueda cargar -->
+    <div class="heroContainer" :class="{ 'hidden': loading || !imageLoaded }">
+      <!-- Banner image - Solo se renderiza cuando tenemos la URL de la API -->
+      <img
+        v-if="bannerUrl"
+        :src="bannerUrl"
+        alt="Banner principal"
+        class="heroImage"
+        @error="handleImageError"
+        @load="handleImageLoad"
+      >
+
+      <!-- Overlay gradient -->
+      <div class="heroOverlay"></div>
+
+      <!-- Hero content -->
+      <div class="heroContent" :class="{ 'visible': showContent }">
+        <h1 class="heroTitle">FRAGANCIAS INSPIRADAS EN LAS GRANDES MARCAS</h1>
+        <!-- <p class="heroSubtitle">Perfumes y cremas corporales de alta calidad</p> -->
+        <button @click="goToCatalog" class="heroCta">
+          Ver Catálogo
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </section>
 </template>
 
-<style scoped>
-.bannerLoading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 400px;
-  background: #FAFAFA;
-  width: 100%;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #E8E8E8;
-  border-top-color: #2C2C2C;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.imageHidden {
-  display: none;
-}
-
-/* Ajuste para mobile */
-@media screen and (max-width: 1279px) {
-  .bannerLoading {
-    min-height: 300px;
-  }
-}
-
-@media screen and (min-width: 1280px) {
-  .bannerLoading {
-    min-height: 500px;
-  }
-}
-</style>
+<style src="../assets/css/components/Banner.css"></style>

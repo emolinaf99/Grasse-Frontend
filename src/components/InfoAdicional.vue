@@ -1,27 +1,43 @@
 <script setup>
-
 </script>
 
 <template>
-    
-    <section class="infoAdicionalContenedor">
-        <div class="infoBlock">
-            <i class="fa-solid fa-truck"></i>
-            <div class="textInfo">
-                <h4>Envios a todo el país</h4>
-                <p>¡Compra desde donde quiera que estes!</p>
-            </div>
-            <div class="espacioVacio"></div>
+  <section class="infoSection">
+    <div class="infoContainer">
+      <!-- Envío Nacional -->
+      <div class="infoCard">
+        <div class="infoIcon">
+          <i class="fa-solid fa-truck-fast"></i>
         </div>
-        <div class="infoBlock">
-            <i class="fa-solid fa-lock"></i>
-            <div class="textInfo">
-                <h4>Compra de forma segura</h4>
-                <p>Certificado de seguridad SSL y PCI</p>
-            </div>
-            <div class="espacioVacio"></div>
+        <h3 class="infoTitle">ENVÍO NACIONAL</h3>
+        <p class="infoDescription">
+          Enviamos a todas las ciudades de Colombia. Llegada en 1-4 días a ciudades principales.
+        </p>
+      </div>
+
+      <!-- Pago Seguro -->
+      <div class="infoCard">
+        <div class="infoIcon">
+          <i class="fa-solid fa-shield-halved"></i>
         </div>
-    </section>
+        <h3 class="infoTitle">PAGO SEGURO</h3>
+        <p class="infoDescription">
+          Certificación SSL. Acepta tarjetas, PSE, Nequi, Daviplata.
+        </p>
+      </div>
+
+      <!-- Bajo Pedido -->
+      <div class="infoCard">
+        <div class="infoIcon">
+          <i class="fa-solid fa-flask"></i>
+        </div>
+        <h3 class="infoTitle">BAJO PEDIDO</h3>
+        <p class="infoDescription">
+          Cada producto se elabora al momento para garantizar máxima frescura.
+        </p>
+      </div>
+    </div>
+  </section>
 </template>
 
-
+<style src="../assets/css/components/InfoAdicional.css"></style>

@@ -1,87 +1,193 @@
-/* About Us Section - Grasse Design */
+/* =============================================
+   ABOUT US SECTION - Split Layout
+   Diseño: Minimalista elegante con imagen decorativa
+   Layout: Mobile-first responsive
+   ============================================= */
 
-.quienesSomosReviewContenedor {
-    --color-dark: #2C2C2C;
-    --color-medium: #6B6B6B;
-    --color-light: #9A9A9A;
-    --color-border: #E8E8E8;
-    --color-bg: #FAFAFA;
-    --color-white: #FFFFFF;
-    --color-accent: #A58A79;
+/* Color variables from UX-DESIGN-GUIDE.md */
+:root {
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+}
 
-    background-color: var(--color-bg);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+/* =============================================
+   MOBILE FIRST (< 768px)
+   ============================================= */
+
+.aboutSection {
+  background: var(--color-bg);
+  padding: 3rem 1rem;
+}
+
+.aboutContainer {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.aboutContainer.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Content Section */
+.aboutContent {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.aboutTitle {
+  font-size: 1.5rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+  margin: 0;
+  text-align: center;
+}
+
+.aboutText {
+  font-size: 0.9375rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 300;
+  line-height: 1.8;
+  color: var(--color-medium);
+  letter-spacing: 0.02em;
+  margin: 0;
+  text-align: center;
+}
+
+/* Image Section */
+.aboutImage {
+  width: 100%;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aboutImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.imagePlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-white) 100%);
+}
+
+.imagePlaceholder i {
+  font-size: 4rem;
+  color: var(--color-accent);
+  opacity: 0.3;
+}
+
+/* =============================================
+   TABLET (768px - 1279px)
+   ============================================= */
+
+@media (min-width: 768px) {
+  .aboutSection {
+    padding: 4rem 2rem;
+  }
+
+  .aboutContainer {
+    gap: 3rem;
+  }
+
+  .aboutContent {
+    gap: 2rem;
+  }
+
+  .aboutTitle {
+    font-size: 1.75rem;
+    text-align: left;
+  }
+
+  .aboutText {
+    font-size: 1rem;
+    text-align: left;
+  }
+
+  .aboutImage {
+    aspect-ratio: 3/2;
+  }
+
+  .imagePlaceholder i {
+    font-size: 5rem;
+  }
+}
+
+/* =============================================
+   DESKTOP (≥ 1280px)
+   ============================================= */
+
+@media (min-width: 1280px) {
+  .aboutSection {
+    padding: 5rem 2rem;
+  }
+
+  .aboutContainer {
+    flex-direction: row;
+    gap: 4rem;
     align-items: center;
-    padding: 3rem 1.5rem;
-    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
-    width: 100%;
+  }
+
+  /* Text takes 60% */
+  .aboutContent {
+    flex: 0 0 60%;
+    gap: 2.5rem;
+  }
+
+  .aboutTitle {
+    font-size: 2rem;
+  }
+
+  .aboutText {
+    font-size: 1.0625rem;
+  }
+
+  /* Image takes 40% */
+  .aboutImage {
+    flex: 0 0 40%;
+    aspect-ratio: 3/4;
+    max-height: 500px;
+  }
+
+  .imagePlaceholder i {
+    font-size: 6rem;
+  }
 }
 
-.bloqueQuienesSomos {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 1.5rem;
-    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: var(--color-dark);
-    width: 100%;
-    max-width: 800px;
-}
+/* =============================================
+   ANIMATIONS - Respect reduced motion
+   ============================================= */
 
-.bloqueQuienesSomos h4 {
-    font-size: 1.25rem;
-    font-weight: 300;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    margin: 0;
-    text-align: center;
-}
-
-.bloqueQuienesSomos p {
-    text-align: center;
-    font-weight: 300;
-    line-height: 1.8;
-    color: var(--color-medium);
-    font-size: 0.9375rem;
-    letter-spacing: 0.02em;
-    margin: 0;
-}
-
-/* ==================== RESPONSIVE ==================== */
-
-@media screen and (min-width: 768px) {
-    .quienesSomosReviewContenedor {
-        padding: 4rem 2rem;
-    }
-
-    .bloqueQuienesSomos {
-        width: 90%;
-        gap: 2rem;
-    }
-
-    .bloqueQuienesSomos h4 {
-        font-size: 1.375rem;
-    }
-
-    .bloqueQuienesSomos p {
-        font-size: 1rem;
-    }
-}
-
-@media screen and (min-width: 1280px) {
-    .quienesSomosReviewContenedor {
-        padding: 5rem 2rem;
-    }
-
-    .bloqueQuienesSomos h4 {
-        font-size: 1.5rem;
-    }
-
-    .bloqueQuienesSomos p {
-        font-size: 1.0625rem;
-        max-width: 700px;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .aboutContainer {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

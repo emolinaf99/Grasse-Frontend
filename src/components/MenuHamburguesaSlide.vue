@@ -75,7 +75,7 @@
             >
                 <div class="contItem"><p>{{ category.name }}</p></div>
             </RouterLink>
-            <RouterLink to="/" @click="cerrarSidebar">
+            <RouterLink to="/wholesale" @click="cerrarSidebar">
                 <div class="contItem"><p>Mayoristas</p></div>
             </RouterLink>
         </div>

@@ -1,26 +1,25 @@
 <script setup>
-  import { RouterLink, RouterView } from 'vue-router'
-
-  import Instagram from '../components/Instagram.vue'
   import Banner from '../components/Banner.vue'
+  import TrustBar from '../components/TrustBar.vue'
   import CategoriesView from '../components/CategoriesView.vue'
+  import QuienesSomosReview from '../components/QuienesSomosReview.vue'
   import Nuevo from '../components/Nuevo.vue'
   import Rebajas from '../components/Rebajas.vue'
-  import QuienesSomosReview from '../components/QuienesSomosReview.vue'
+  import Instagram from '../components/Instagram.vue'
   import InfoAdicional from '../components/InfoAdicional.vue'
-
+  import Newsletter from '../components/Newsletter.vue'
 </script>
 
 <template>
-
-  <Banner></Banner>
-  <CategoriesView></CategoriesView>
-  <Nuevo></Nuevo>
-  <Rebajas></Rebajas>
-  <Instagram></Instagram>
-  <QuienesSomosReview></QuienesSomosReview>
-  <InfoAdicional></InfoAdicional>
-
+  <Banner />
+  <TrustBar />
+  <CategoriesView />
+  <QuienesSomosReview />
+  <Nuevo />
+  <Rebajas />
+  <Instagram />
+  <InfoAdicional />
+  <Newsletter />
 </template>
 
 

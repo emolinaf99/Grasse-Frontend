@@ -1,0 +1,226 @@
+/* =============================================
+   NEWSLETTER - Suscripción Newsletter
+   Diseño: Minimalista elegante con fondo oscuro
+   Layout: Mobile-first responsive
+   ============================================= */
+
+/* Color variables from UX-DESIGN-GUIDE.md */
+:root {
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+}
+
+/* =============================================
+   MOBILE FIRST (< 768px)
+   ============================================= */
+
+.newsletter {
+  background: var(--color-dark);
+  padding: 3rem 0;
+}
+
+.newsletterContainer {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+.newsletterContent {
+  text-align: center;
+  max-width: 600px;
+}
+
+.newsletterTitle {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-white);
+  margin: 0 0 0.75rem 0;
+}
+
+.newsletterSubtitle {
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-light);
+  margin: 0;
+}
+
+.newsletterForm {
+  width: 100%;
+  max-width: 500px;
+}
+
+.inputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.newsletterInput {
+  flex: 1;
+  padding: 1rem 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 300;
+  color: var(--color-dark);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 0.3s ease;
+}
+
+.newsletterInput::placeholder {
+  color: var(--color-light);
+}
+
+.newsletterInput:focus {
+  border-color: var(--color-accent);
+}
+
+.newsletterInput:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.newsletterButton {
+  padding: 1rem 2rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-white);
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.newsletterButton:hover:not(:disabled) {
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.newsletterButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.newsletterSuccess {
+  text-align: center;
+  color: var(--color-white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.newsletterSuccess i {
+  font-size: 3rem;
+  color: var(--color-accent);
+}
+
+.newsletterSuccess p {
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 400px;
+}
+
+/* =============================================
+   TABLET (768px - 1279px)
+   ============================================= */
+
+@media (min-width: 768px) {
+  .newsletter {
+    padding: 4rem 0;
+  }
+
+  .newsletterContainer {
+    padding: 0 2rem;
+  }
+
+  .newsletterTitle {
+    font-size: 1.5rem;
+  }
+
+  .newsletterSubtitle {
+    font-size: 1rem;
+  }
+
+  .inputGroup {
+    flex-direction: row;
+    gap: 1rem;
+  }
+
+  .newsletterInput {
+    font-size: 1rem;
+  }
+
+  .newsletterButton {
+    font-size: 0.9375rem;
+  }
+}
+
+/* =============================================
+   DESKTOP (≥ 1280px)
+   ============================================= */
+
+@media (min-width: 1280px) {
+  .newsletter {
+    padding: 5rem 0;
+  }
+
+  .newsletterTitle {
+    font-size: 1.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .newsletterSubtitle {
+    font-size: 1.125rem;
+  }
+
+  .inputGroup {
+    gap: 1.25rem;
+  }
+
+  .newsletterInput {
+    padding: 1.125rem 1.5rem;
+  }
+
+  .newsletterButton {
+    padding: 1.125rem 2.5rem;
+  }
+
+  .newsletterSuccess i {
+    font-size: 3.5rem;
+  }
+
+  .newsletterSuccess p {
+    font-size: 1.125rem;
+  }
+}
+
+/* =============================================
+   ANIMATIONS - Respect reduced motion
+   ============================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .newsletterInput,
+  .newsletterButton {
+    transition: none;
+  }
+}

@@ -1,0 +1,526 @@
+/* =============================================
+   MAYORISTAS - Wholesale B2B Landing Page
+   Diseño: Minimalista elegante profesional
+   Layout: Mobile-first responsive
+   ============================================= */
+
+/* Color variables */
+:root {
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+  --color-success: #4CAF50;
+}
+
+/* =============================================
+   MOBILE FIRST (< 768px)
+   ============================================= */
+
+.mayoristasView {
+  width: 100%;
+  margin-top: 6rem;
+}
+
+/* Hero Section */
+.mayoristasView .mayoristasHero {
+  background: linear-gradient(135deg, var(--color-dark) 0%, var(--color-medium) 100%);
+  padding: 5rem 1rem 4rem 1rem;
+  text-align: center;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mayoristasView .heroContent {
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.mayoristasView .heroContent .heroTitle {
+  font-size: 1.75rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0 0 1rem 0;
+  line-height: 1.2;
+  color: #FFFFFF;
+}
+
+.mayoristasView .heroContent .heroSubtitle {
+  font-size: 1rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  margin: 0;
+  color: #FFFFFF;
+  opacity: 0.95;
+}
+
+/* Container */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* Section Titles */
+.sectionTitle {
+  font-size: 1.5rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+  text-align: center;
+  margin: 0 0 1rem 0;
+}
+
+.sectionSubtitle {
+  font-size: 0.9375rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-medium);
+  text-align: center;
+  margin: 0 0 3rem 0;
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Benefits Section */
+.benefitsSection {
+  padding: 4rem 0;
+  background: var(--color-white);
+}
+
+.benefitsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.benefitCard {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.benefitCard:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-4px);
+}
+
+.benefitIcon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
+  border-radius: 50%;
+}
+
+.benefitIcon i {
+  font-size: 1.75rem;
+  color: var(--color-accent);
+}
+
+.benefitTitle {
+  font-size: 1rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+  margin: 0 0 0.75rem 0;
+}
+
+.benefitDescription {
+  font-size: 0.875rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-medium);
+  margin: 0;
+}
+
+/* Requirements Section */
+.requirementsSection {
+  padding: 4rem 0;
+  background: var(--color-bg);
+}
+
+.requirementsList {
+  max-width: 700px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.requirementItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  font-size: 0.9375rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-dark);
+}
+
+.requirementItem i {
+  font-size: 1.25rem;
+  color: var(--color-accent);
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+/* Contact Form Section */
+.contactSection {
+  padding: 4rem 0;
+  background: var(--color-white);
+}
+
+.contactForm {
+  max-width: 800px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.formRow {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.formGroup.fullWidth {
+  width: 100%;
+}
+
+.formGroup label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+}
+
+.formGroup input,
+.formGroup select,
+.formGroup textarea {
+  padding: 0.875rem 1rem;
+  font-size: 0.9375rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--color-dark);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 0.3s ease;
+}
+
+.formGroup input:focus,
+.formGroup select:focus,
+.formGroup textarea:focus {
+  border-color: var(--color-accent);
+}
+
+.formGroup textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.submitBtn {
+  padding: 1rem 2.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-white);
+  background: var(--color-accent);
+  border: 2px solid var(--color-accent);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  align-self: center;
+  min-width: 200px;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.submitBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.submitBtn .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-white);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.successMessage {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: rgba(76, 175, 80, 0.1);
+  border: 1px solid var(--color-success);
+  border-radius: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.successMessage i {
+  font-size: 1.5rem;
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.successMessage p {
+  font-size: 0.9375rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-dark);
+  margin: 0;
+}
+
+/* CTA Section */
+.ctaSection {
+  padding: 4rem 1rem;
+  background: var(--color-bg);
+  text-align: center;
+}
+
+.ctaTitle {
+  font-size: 1.5rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+  margin: 0 0 1rem 0;
+}
+
+.ctaText {
+  font-size: 0.9375rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-medium);
+  margin: 0 0 2rem 0;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ctaBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 2.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-white);
+  background: var(--color-accent);
+  border: 2px solid var(--color-accent);
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.ctaBtn:hover {
+  background: transparent;
+  color: var(--color-accent);
+  transform: translateY(-2px);
+}
+
+.ctaBtn i {
+  font-size: 0.875rem;
+  transition: transform 0.3s ease;
+}
+
+.ctaBtn:hover i {
+  transform: translateX(4px);
+}
+
+/* =============================================
+   TABLET (768px - 1279px)
+   ============================================= */
+
+@media (min-width: 768px) {
+  .mayoristasHero {
+    padding: 5rem 2rem;
+  }
+
+  .heroTitle {
+    font-size: 2rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .heroSubtitle {
+    font-size: 1.125rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem;
+  }
+
+  .sectionSubtitle {
+    font-size: 1rem;
+    margin-bottom: 3.5rem;
+  }
+
+  .benefitsGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem;
+  }
+
+  .benefitIcon {
+    width: 70px;
+    height: 70px;
+  }
+
+  .benefitIcon i {
+    font-size: 2rem;
+  }
+
+  .benefitTitle {
+    font-size: 1.0625rem;
+  }
+
+  .formRow {
+    flex-direction: row;
+  }
+
+  .ctaTitle {
+    font-size: 1.75rem;
+  }
+
+  .ctaText {
+    font-size: 1rem;
+  }
+}
+
+/* =============================================
+   DESKTOP (≥ 1280px)
+   ============================================= */
+
+@media (min-width: 1280px) {
+  .mayoristasHero {
+    padding: 6rem 2rem;
+  }
+
+  .heroTitle {
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .heroSubtitle {
+    font-size: 1.25rem;
+  }
+
+  .sectionTitle {
+    font-size: 2rem;
+  }
+
+  .sectionSubtitle {
+    font-size: 1.125rem;
+    margin-bottom: 4rem;
+  }
+
+  .benefitsGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.5rem;
+  }
+
+  .benefitCard {
+    padding: 2.5rem 2rem;
+  }
+
+  .benefitIcon {
+    width: 80px;
+    height: 80px;
+  }
+
+  .benefitIcon i {
+    font-size: 2.25rem;
+  }
+
+  .benefitTitle {
+    font-size: 1.125rem;
+  }
+
+  .benefitDescription {
+    font-size: 0.9375rem;
+  }
+
+  .ctaTitle {
+    font-size: 2rem;
+  }
+
+  .ctaText {
+    font-size: 1.125rem;
+  }
+}
+
+/* =============================================
+   ANIMATIONS - Respect reduced motion
+   ============================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .benefitCard,
+  .submitBtn,
+  .ctaBtn,
+  .ctaBtn i {
+    transition: none;
+  }
+
+  .submitBtn .spinner {
+    animation: none;
+  }
+}

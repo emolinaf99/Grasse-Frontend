@@ -66,8 +66,8 @@
     <div class="opacityVentanas"></div>
 
     <section class="s2Header" id="mayoristaMovile">
-        <RouterLink to="/"><div class="itemSecondNavbar">¿Quieres ser mayorista?</div></RouterLink>
-        
+        <RouterLink to="/wholesale"><div class="itemSecondNavbar">¿Quieres ser mayorista?</div></RouterLink>
+
     </section>
     <section class="s1Header">
         <!-- Burger menu en su propio contenedor -->
@@ -82,7 +82,7 @@
 
         <!-- Navbar -->
         <div class="navbar">
-            <!-- <RouterLink to="/"><button class="botonHeader">Mayoristas</button></RouterLink> -->
+            <RouterLink to="/wholesale"><button class="botonHeader">Mayoristas</button></RouterLink>
             
             <!-- Si no está logueado -->
             <RouterLink to="/login" v-if="!isLoggedIn">

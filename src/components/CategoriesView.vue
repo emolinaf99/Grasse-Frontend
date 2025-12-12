@@ -31,9 +31,12 @@
 </script>
 
 <template>
-  <div class="categoriesSection">
-    
-    <h1>Nuestra línea de productos</h1>
+  <section class="categoriesSection">
+    <div class="categoriesHeader">
+      <h2 class="categoriesTitle">NUESTRA LÍNEA DE PRODUCTOS</h2>
+      <p class="categoriesSubtitle">Descubre perfumes y cremas corporales inspiradas en fragancias de lujo</p>
+    </div>
+
     <div class="contenedorGeneralCategorias">
       <div class="botonesSlideOutside">
         <i class="fa-solid fa-chevron-left scrollIzquierdaCategorias"></i>
@@ -49,22 +52,22 @@
             class="blockCategory"
             :key="category.id"
           >
-            <div v-if="!category.image" class="categoryNoImage">
-              <i class="fa-solid fa-camera"></i>
+            <div class="categoryImageWrapper">
+              <div v-if="!category.image" class="categoryNoImage">
+                <i class="fa-solid fa-camera"></i>
+              </div>
+              <img
+                v-else
+                :src="`/uploads/categories/${category.image}`"
+                :alt="category.name"
+              >
             </div>
-            <img
-              v-else
-              :src="`/uploads/categories/${category.image}`"
-              :alt="category.name"
-            >
 
-            <p>{{ category.name }}</p>
+            <p class="categoryName">{{ category.name }}</p>
           </RouterLink>
           
         </div>
       </div>
     </div>
-    
-  </div>
-  
+  </section>
 </template>
