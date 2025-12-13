@@ -56,7 +56,7 @@
 
       <!-- Product Information Section -->
       <div class="contenedorInfoDetalleProd">
-        <h3>{{ selectedFragrance?.name?.toUpperCase() || 'SELECCIONA UNA FRAGANCIA' }}</h3>
+        <h3>{{ fragranceFullName.toUpperCase() }}</h3>
 
         <!-- Step 1: House Selection -->
         <div class="precioDetalleProd">
@@ -466,6 +466,22 @@ const currentVariantQuantityInCart = computed(() => {
 const currentVariantCartItemId = computed(() => {
   if (!currentVariant.value) return null;
   return getCartItemIdByVariant(currentVariant.value.id);
+});
+
+// Nombre completo de la fragancia con volumen y unidad de medida
+const fragranceFullName = computed(() => {
+  if (!selectedFragrance.value) return 'SELECCIONA UNA FRAGANCIA';
+
+  let fullName = selectedFragrance.value.name || '';
+
+  // Si se ha seleccionado un volumen y categoría, agregarlo al nombre
+  if (currentVariant.value && selectedCategory.value?.typeSize?.abbreviation) {
+    const volume = Math.floor(parseFloat(currentVariant.value.volume));
+    const unit = selectedCategory.value.typeSize.abbreviation.toUpperCase();
+    fullName += ` - ${volume}${unit}`;
+  }
+
+  return fullName;
 });
 
 // Methods

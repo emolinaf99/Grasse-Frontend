@@ -146,6 +146,22 @@
         return getCartItemId(product.value.id, selectedFragrance.value.id);
     });
 
+    // Nombre completo del producto con volumen y unidad de medida
+    const productFullName = computed(() => {
+        if (!product.value) return '';
+
+        let fullName = product.value.name || '';
+
+        // Si tiene volumen y unidad de medida, agregarlos
+        if (product.value.volume && product.value.category?.typeSize?.abbreviation) {
+            const volume = Math.floor(parseFloat(product.value.volume));
+            const unit = product.value.category.typeSize.abbreviation.toUpperCase();
+            fullName += ` - ${volume}${unit}`;
+        }
+
+        return fullName;
+    });
+
     // Filtrar casas basado en búsqueda
     const filteredHouses = computed(() => {
         if (!houseSearchQuery.value) {
@@ -503,7 +519,7 @@
 
             <!-- Información del Producto -->
             <div class="contenedorInfoDetalleProd">
-                <h3>{{ product.name ? product.name.toUpperCase() : 'Cargando...' }}</h3>
+                <h3>{{ productFullName ? productFullName.toUpperCase() : 'Cargando...' }}</h3>
 
                 <!-- Género del producto -->
                 <div class="precioDetalleProd" v-if="product.gender">
@@ -739,7 +755,7 @@
                 <div class="precioDetalleProd">
                     <p class="preDetText addFavText"><i class="fa-regular fa-file-lines"></i>Descripción</p>
                     <div class="contColorDet">
-                        <p>{{ product.description || 'Sin descripción disponible' }}</p>
+                        <p class="productDescription">{{ product.description || 'Sin descripción disponible' }}</p>
                     </div>
                 </div>
 
@@ -824,9 +840,8 @@
 
 /* Thumbnails Container */
 .thumbnailsContainer {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
+    display: grid;
+    grid-template-columns: 25% 25% 25% 25%;
     gap: 8px;
     margin-top: 12px;
     overflow-x: auto;
@@ -1046,8 +1061,14 @@
     }
 
     .thumbnailsContainer {
+        display: flex;
         flex-direction: column;
-        width: 50%;
+        width: 100px;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        overflow-x: auto;
+        padding: 4px 0;
     }
 
     .totalAndButton {

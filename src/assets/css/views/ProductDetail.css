@@ -39,7 +39,7 @@ html:has(.sectionDetailProduct) {
     width: 100%;
     max-width: 1400px;
     gap: 1.5rem;
-    padding: 2rem;
+    padding: 1rem;
     background: var(--color-white);
     border-radius: 4px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -47,14 +47,11 @@ html:has(.sectionDetailProduct) {
 }
 
 .contenedorImagenesMini {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    width: 100%;
+    /* Grid en mobile para exactamente 4 columnas */
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     gap: 0.5rem;
-    overflow-x: auto;
-    max-height: none;
+    width: 100%;
     order: 2;
 }
 
@@ -63,11 +60,11 @@ html:has(.sectionDetailProduct) {
 }
 
 .contenedorImagenesMini img {
-    width: 80px;
-    height: 80px;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
     object-fit: cover;
     cursor: pointer;
-    flex-shrink: 0;
     border-radius: 2px;
     border: 1px solid var(--color-border);
     transition: border-color 0.2s ease;
@@ -210,6 +207,11 @@ html:has(.sectionDetailProduct) {
     color: var(--color-medium);
     font-size: 0.9375rem;
     line-height: 1.6;
+}
+
+/* Respetar saltos de línea en descripción del producto */
+.productDescription {
+    white-space: pre-line;
 }
 
 .cuadroColor {
@@ -546,10 +548,11 @@ html:has(.sectionDetailProduct) {
     .contenedorImagenesDetalle {
         width: 100%;
         flex-direction: row;
+        gap: 2rem;
     }
 
     .contenedorImagenesDetalle img {
-        width: 80%;
+        width: 500px;
     }
 
     /* Permitir scroll en slide infinito */
@@ -618,7 +621,7 @@ html:has(.sectionDetailProduct) {
     }
 
     .contenedorImagenesDetalle img {
-        width: 80%;
+        width: 400px;
         max-width: 100%;
         height: auto;
         object-fit: contain;

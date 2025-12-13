@@ -405,6 +405,8 @@ header {
         grid-row: 1;
         justify-content: flex-end;
         z-index: 10;
+        position: absolute;
+        right: 2rem;
     }
 
     .user-name {
@@ -422,7 +424,7 @@ header {
 
     .s1Header {
         padding: 1rem 2rem;
-        justify-content: end;
+        justify-content: space-between;
     }
 
     .s2Header {

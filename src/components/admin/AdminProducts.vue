@@ -273,7 +273,7 @@ const populateForm = (product) => {
   }
 };
 
-// Manejo de imagen principal (360°)
+// Manejo de imagen principal
 const handleMainImageSelect = (event) => {
   const file = event.target.files[0];
   if (file) {
@@ -375,7 +375,7 @@ const handleSubmit = async () => {
   formData.append('is_featured', productForm.value.is_featured);
   formData.append('is_active', productForm.value.is_active);
 
-  // Agregar imagen principal (PNG para 360°)
+  // Agregar imagen principal
   if (selectedMainImage.value) {
     formData.append('main_image', selectedMainImage.value);
   }
@@ -796,11 +796,11 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Imagen Principal (360°) -->
+          <!-- Imagen Principal -->
           <div class="adminFormGroup">
             <label class="labelWithIcon">
-              <span>Imagen Principal (360°) *</span>
-              <span class="labelHint">PNG con fondo transparente recomendado</span>
+              <span>Imagen Principal *</span>
+              <span class="labelHint">Imagen destacada del producto</span>
             </label>
 
             <input
@@ -813,10 +813,6 @@ onMounted(() => {
             />
 
             <div v-if="mainImagePreview" class="imagePreviewContainer mainImagePreview">
-              <div class="previewBadge">
-                <i class="fa-solid fa-sync-alt"></i>
-                <span>360°</span>
-              </div>
               <img :src="mainImagePreview" alt="Main Preview" class="imagePreview" />
               <button type="button" @click="removeMainImage" class="btnRemoveImage">
                 <i class="fa-solid fa-times"></i>

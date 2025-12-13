@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../js/stores/userLogged.js'
 
@@ -19,6 +19,13 @@ const goToRegister = () => {
   closeModal()
   router.push('/register')
 }
+
+// Cerrar el modal automáticamente si el usuario se loguea
+watch(isLoggedIn, (newValue) => {
+  if (newValue === true && showModal.value) {
+    showModal.value = false
+  }
+})
 
 onMounted(() => {
   // Solo mostrar el modal si:
