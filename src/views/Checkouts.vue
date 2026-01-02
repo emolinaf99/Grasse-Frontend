@@ -255,7 +255,7 @@
                     try {
                         console.log('📧 [CHECKOUT] Suscribiendo al newsletter...')
 
-                        const newsletterResponse = await fetch('http://localhost:3000/api/newsletter/subscribe', {
+                        const newsletterResponse = await fetch('/api/newsletter/subscribe', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
@@ -297,7 +297,7 @@
                                 newsletter: checkoutForm.newsletter  // Guardar preferencia de newsletter
                             }
 
-                            const saveResponse = await fetch('http://localhost:3000/api/auth/profile', {
+                            const saveResponse = await fetch('/api/auth/profile', {
                                 method: 'PUT',
                                 headers: {
                                     'Content-Type': 'application/json'
@@ -375,7 +375,7 @@
                     try {
                         console.log('💳 [CHECKOUT] Creando preferencia de Mercado Pago...')
 
-                        const response = await fetch('http://localhost:3000/api/payments/create-preference', {
+                        const response = await fetch('/api/payments/create-preference', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
@@ -438,7 +438,7 @@
 
             // Cargar información de envío guardada desde el backend
             try {
-                const response = await fetch('http://localhost:3000/api/auth/profile', {
+                const response = await fetch('/api/auth/profile', {
                     method: 'GET',
                     credentials: 'include'
                 })

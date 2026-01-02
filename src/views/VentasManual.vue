@@ -44,7 +44,9 @@ const selectedProduct = ref(null)
 const selectedFragrance = ref(null)
 
 // URL base del microservicio ERP
-const ERP_API_URL = 'http://localhost:3002/api/erp'
+// En desarrollo: pasa por el proxy de Vite (/api/erp → localhost:3002/api/erp)
+// En producción: URL relativa que el servidor web redirige al ERP
+const ERP_API_URL = '/api/erp'
 
 // Verificar autenticación y rol al montar
 onMounted(async () => {

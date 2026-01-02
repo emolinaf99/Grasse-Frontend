@@ -48,7 +48,8 @@ const loadPedidos = async () => {
     }
 
     const token = localStorage.getItem('authToken');
-    const response = await fetch(`http://localhost:3002${endpoint}`, {
+    // Usa URL relativa - en dev pasa por proxy Vite, en prod por nginx
+    const response = await fetch(`${endpoint}`, {
       credentials: 'include',
       headers: {
         'Authorization': `Bearer ${token}`,

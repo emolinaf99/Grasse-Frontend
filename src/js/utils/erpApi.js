@@ -3,7 +3,11 @@
  * Incluye automáticamente las cookies de autenticación
  */
 
-const ERP_BASE_URL = 'http://localhost:3002/api/erp';
+// En desarrollo: usa el proxy de Vite (http://localhost:5173/api/erp → http://localhost:3002/api/erp)
+// En producción: usa la URL relativa que apunta al mismo dominio
+const ERP_BASE_URL = import.meta.env.MODE === 'production'
+  ? '/api/erp'  // Producción: URL relativa
+  : '/api/erp'; // Desarrollo: pasa por el proxy de Vite
 
 export const erpFetch = async (endpoint, options = {}) => {
   const url = `${ERP_BASE_URL}${endpoint}`;
