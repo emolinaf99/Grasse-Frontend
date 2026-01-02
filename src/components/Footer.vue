@@ -63,7 +63,7 @@
         <!-- Footer Bottom -->
         <div class="footer-bottom">
             <p>&copy; {{ new Date().getFullYear() }} Grasse. Todos los derechos reservados.</p>
-            <p>Diseñado con <span style="color: #A58A79;">⚡</span> en Colombia</p>
+            <p>Diseñado en Colombia</p>
         </div>
 
     </div>

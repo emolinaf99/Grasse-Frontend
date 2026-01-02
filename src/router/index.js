@@ -34,7 +34,10 @@ const router = createRouter({
     {
       path: '/wishlist',
       name: 'WishList',
-      component: () => import('../views/WishList.vue')
+      component: () => import('../views/WishList.vue'),
+      meta: {
+        requiresClientOrGuest: true // Solo para usuarios invitados o con rol 'cliente'
+      }
     },
     {
       path: '/products/:id',
@@ -56,7 +59,10 @@ const router = createRouter({
     {
       path: '/bag',
       name: 'Bag',
-      component: () => import('../views/Bag.vue')
+      component: () => import('../views/Bag.vue'),
+      meta: {
+        requiresClientOrGuest: true // Solo para usuarios invitados o con rol 'cliente'
+      }
     },
     {
       path: '/cart',
@@ -65,14 +71,18 @@ const router = createRouter({
     {
       path: '/checkouts',
       name: 'Checkouts',
-      component: () => import('../views/Checkouts.vue')
+      component: () => import('../views/Checkouts.vue'),
+      meta: {
+        requiresClientOrGuest: true // Solo para usuarios invitados o con rol 'cliente'
+      }
     },
     {
       path: '/orders',
       name: 'Orders',
       component: () => import('../views/Orders.vue'),
       meta: {
-        requiresAuth: true
+        requiresAuth: true,
+        requiresClientOrGuest: true // Solo para clientes autenticados
       }
     },
     {
@@ -121,6 +131,33 @@ const router = createRouter({
       path: '/wholesale',
       name: 'Wholesale',
       component: () => import('../views/Mayoristas.vue')
+    },
+    {
+      path: '/ventas',
+      name: 'VentasManual',
+      component: () => import('../views/VentasManual.vue'),
+      meta: {
+        requiresAuth: true,
+        requiresRole: ['ventas', 'admin']
+      }
+    },
+    {
+      path: '/pedidos-erp',
+      name: 'PedidosERP',
+      component: () => import('../views/PedidosERP.vue'),
+      meta: {
+        requiresAuth: true,
+        requiresRole: ['ventas', 'produccion', 'admin']
+      }
+    },
+    {
+      path: '/compras',
+      name: 'ComprasNecesidades',
+      component: () => import('../views/ComprasNecesidades.vue'),
+      meta: {
+        requiresAuth: true,
+        requiresRole: ['compras', 'admin']
+      }
     },
     {
       path: '/admin',
@@ -190,33 +227,83 @@ function scrollToTop() {
 
 
 // Guardia global beforeEach para autenticación y autorización
-router.beforeEach((to) => {
+router.beforeEach((to, from) => {
+  console.log(`🔐 [ROUTER GUARD] Navegando de ${from.path} a ${to.path}`);
+
+  // Verificar si la ruta requiere ser cliente o invitado
+  if (to.meta.requiresClientOrGuest) {
+    const token = localStorage.getItem('authToken');
+    const userData = localStorage.getItem('user');
+
+    // Si hay usuario autenticado
+    if (token && userData && userData !== 'undefined' && userData !== 'null') {
+      try {
+        const user = JSON.parse(userData);
+        console.log(`🔐 [ROUTER GUARD] Verificando requiresClientOrGuest, usuario:`, { role: user?.role });
+
+        // Si el usuario NO es 'cliente', bloquear acceso
+        if (user?.role !== 'cliente') {
+          console.log(`🔐 [ROUTER GUARD] ❌ Acceso denegado a ${to.path} - rol ${user?.role} no permitido (solo clientes e invitados)`);
+          return { name: 'Home' };
+        }
+      } catch (error) {
+        console.error('🔐 [ROUTER GUARD] ❌ Error parsing user data:', error);
+      }
+    }
+    // Si no hay usuario (invitado), permitir acceso
+    console.log(`🔐 [ROUTER GUARD] ✅ Acceso permitido a ${to.path} (cliente o invitado)`);
+  }
+
   // Solo aplicar guards si la ruta requiere autenticación o es admin
-  if (to.meta.requiresAuth || to.meta.requiresAdmin) {
+  if (to.meta.requiresAuth || to.meta.requiresAdmin || to.meta.requiresRole) {
     // Verificar localStorage directamente sin usar el store fuera del contexto
     const token = localStorage.getItem('authToken');
     const userData = localStorage.getItem('user');
-    
+
+    console.log(`🔐 [ROUTER GUARD] Token exists: ${!!token}, User data exists: ${!!userData}`);
+
     if (!token || !userData || userData === 'undefined' || userData === 'null') {
-      if (to.meta.requiresAuth) {
+      console.log(`🔐 [ROUTER GUARD] No hay token o usuario válido, redirigiendo a login`);
+      if (to.meta.requiresAuth || to.meta.requiresAdmin || to.meta.requiresRole) {
         return { name: 'Login' };
       }
     }
-    
+
     try {
       const user = JSON.parse(userData);
-      
+      console.log(`🔐 [ROUTER GUARD] Usuario parseado:`, { role: user?.role, email: user?.email });
+
+      // Verificar si requiere admin
       if (to.meta.requiresAdmin && user?.role !== 'admin') {
+        console.log(`🔐 [ROUTER GUARD] Requiere admin pero usuario es ${user?.role}, redirigiendo a home`);
         return { name: 'Home' };
       }
+
+      // Verificar si requiere un rol específico
+      if (to.meta.requiresRole) {
+        const allowedRoles = Array.isArray(to.meta.requiresRole)
+          ? to.meta.requiresRole
+          : [to.meta.requiresRole];
+
+        console.log(`🔐 [ROUTER GUARD] Roles permitidos:`, allowedRoles);
+        console.log(`🔐 [ROUTER GUARD] Rol del usuario:`, user?.role);
+
+        if (!allowedRoles.includes(user?.role)) {
+          console.log(`🔐 [ROUTER GUARD] Rol ${user?.role} no está en roles permitidos, redirigiendo a home`);
+          return { name: 'Home' };
+        } else {
+          console.log(`🔐 [ROUTER GUARD] ✅ Acceso permitido para rol ${user?.role}`);
+        }
+      }
     } catch (error) {
-      console.error('Error parsing user data:', error);
-      if (to.meta.requiresAuth) {
+      console.error('🔐 [ROUTER GUARD] ❌ Error parsing user data:', error);
+      if (to.meta.requiresAuth || to.meta.requiresAdmin || to.meta.requiresRole) {
         return { name: 'Login' };
       }
     }
   }
-  
+
+  console.log(`🔐 [ROUTER GUARD] ✅ Permitiendo navegación a ${to.path}`);
   return true;
 });
 

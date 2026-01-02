@@ -52,6 +52,7 @@ const productForm = ref({
   category_id: '',
   volume: '',
   type_size_id: '',
+  fragrance_amount: '',
   is_featured: false,
   is_active: true,
   main_image: null
@@ -88,8 +89,8 @@ const productValidationRules = {
 
 // Computed para mostrar el volumen formateado
 const formatVolume = (product) => {
-  if (product.volume && product.typeSize) {
-    return `${product.volume}${product.typeSize.abbreviation}`;
+  if (product.volume && product.category?.typeSize) {
+    return `${product.volume}${product.category.typeSize.abbreviation}`;
   }
   return 'Sin volumen';
 };
@@ -209,6 +210,7 @@ const resetForm = () => {
     category_id: '',
     volume: '',
     type_size_id: '',
+    fragrance_amount: '',
     is_featured: false,
     is_active: true,
     main_image: null
@@ -240,6 +242,7 @@ const populateForm = (product) => {
     category_id: product.category_id || '',
     volume: product.volume || '',
     type_size_id: product.type_size_id || '',
+    fragrance_amount: product.fragrance_amount || '',
     is_featured: product.is_featured !== false,
     is_active: product.is_active !== false,
     main_image: product.main_image || null
@@ -372,6 +375,7 @@ const handleSubmit = async () => {
   formData.append('category_id', productForm.value.category_id);
   formData.append('volume', productForm.value.volume || '');
   formData.append('type_size_id', productForm.value.type_size_id || '');
+  formData.append('fragrance_amount', productForm.value.fragrance_amount || '');
   formData.append('is_featured', productForm.value.is_featured);
   formData.append('is_active', productForm.value.is_active);
 
@@ -761,6 +765,20 @@ onMounted(() => {
                 Unidad de medida del producto
               </small>
             </div>
+          </div>
+
+          <div class="adminFormGroup">
+            <label>Cantidad de Fragancia (gramos)</label>
+            <input
+              v-model="productForm.fragrance_amount"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="Ej: 90, 75, 45"
+            />
+            <small style="color: #666; display: block; margin-top: 0.5rem;">
+              Cantidad de fragancia en gramos necesaria para elaborar este producto
+            </small>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">

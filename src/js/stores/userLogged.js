@@ -8,6 +8,7 @@ export const useUserStore = defineStore('userLogged', {
     }),
     getters: {
         isLoggedIn: (state) => !!state.userLogged,
+        user: (state) => state.userLogged, // Alias para facilitar acceso
         getUserInfo: (state) => state.userLogged,
         getUserRole: (state) => state.userLogged?.role || null,
     },
@@ -30,22 +31,37 @@ export const useUserStore = defineStore('userLogged', {
             // Las cookies se manejan automáticamente por el backend al hacer logout
         },
         async loadUserFromStorage() {
+            console.log('👤 [STORE] loadUserFromStorage iniciado');
+            console.log('👤 [STORE] Usuario actual en store:', this.userLogged);
+
+            // Si ya hay un usuario autenticado en el store, no hacer nada
+            if (this.userLogged && this.isAuthenticated) {
+                console.log('👤 [STORE] Usuario ya autenticado, saltando verificación con backend');
+                return;
+            }
+
             // Verificar estado de autenticación con el backend usando cookies
             try {
+                console.log('👤 [STORE] Consultando /api/auth/profile...');
                 const { data, error } = await useApi('/api/auth/profile', 'GET');
 
                 if (!error.value && data.value?.success && data.value?.data?.user) {
+                    console.log('👤 [STORE] ✅ Usuario obtenido del backend:', data.value.data.user);
                     this.setUser(data.value.data.user); // Usar setUser para guardar también en localStorage
                 } else {
-                    // Usuario no autenticado - esto es normal, no es un error
-                    this.clearUser();
+                    console.log('👤 [STORE] ❌ No hay usuario autenticado en backend');
+                    // Solo limpiar si realmente no hay usuario
+                    if (!this.userLogged) {
+                        this.clearUser();
+                    }
                 }
             } catch (err) {
-                // Solo mostrar error si no es 401 (no autenticado)
-                if (!err.message?.includes('401')) {
-                    console.error('Error al verificar autenticación:', err);
+                console.error('👤 [STORE] ❌ Error al verificar autenticación:', err);
+                // Solo limpiar si es un error 401 (no autenticado)
+                // Si es otro error (red, timeout, etc.) mantener el usuario actual
+                if (err.message?.includes('401') && !this.userLogged) {
+                    this.clearUser();
                 }
-                this.clearUser();
             }
         },
         async logout() {
@@ -60,6 +76,15 @@ export const useUserStore = defineStore('userLogged', {
         },
         async syncLocalStorageToBackend() {
             console.log('🔄 [SYNC] Iniciando sincronización de localStorage a backend...');
+
+            // Solo sincronizar si el usuario tiene rol 'cliente'
+            // Para otros roles (admin, ventas, compras, produccion, mayorista) mantener en localStorage
+            if (this.userLogged?.role !== 'cliente') {
+                console.log('🔄 [SYNC] ⏭️ Usuario con rol', this.userLogged?.role, '- No se sincroniza, datos permanecen en localStorage');
+                return;
+            }
+
+            console.log('🔄 [SYNC] ✅ Usuario con rol "cliente" - Procediendo con sincronización');
 
             try {
                 const CART_STORAGE_KEY = 'guest_cart';

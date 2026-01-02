@@ -9,11 +9,24 @@
     const userLogged = computed(() => userStore.userLogged);
     const isLoggedIn = computed(() => userStore.isLoggedIn);
     const isAdmin = computed(() => userStore.getUserRole === 'admin');
+    const isERPUser = computed(() => {
+        const role = userStore.getUserRole;
+        return role === 'ventas' || role === 'produccion' || role === 'compras';
+    });
     const route = useRoute()
     const router = useRouter()
 
     // Detectar si estamos en la ruta de admin (incluye todas las subrutas)
     const isAdminRoute = computed(() => route.path.startsWith('/admin'));
+
+    // Mostrar favoritos y bolsa solo para usuarios invitados o usuarios con rol 'cliente'
+    const shouldShowCartAndFavorites = computed(() => {
+        // Si no hay usuario logueado (invitado), mostrar
+        if (!isLoggedIn.value) return true;
+
+        // Si hay usuario logueado, solo mostrar si es 'cliente'
+        return userLogged.value?.role === 'cliente';
+    });
 
     // Usar el composable de categorías
     const { categories, loading, error } = useCategories();
@@ -32,19 +45,19 @@
             event.preventDefault();
             event.stopPropagation();
             event.stopImmediatePropagation();
-            
+
             if (window.adminPanelToggleSidebar) {
                 window.adminPanelToggleSidebar();
             }
             return false;
         } else {
-            // Si no es admin, abrir site-home
+            // Para usuarios ERP o clientes/invitados, abrir site-home
             event.preventDefault();
             event.stopPropagation();
-            
+
             const siteHome = document.querySelector('.site-home');
             const opacity = document.querySelector('.opacity');
-            
+
             if (siteHome && opacity) {
                 if (siteHome.classList.contains('activeMain')) {
                     siteHome.classList.remove('activeMain');
@@ -99,10 +112,13 @@
             <RouterLink to="/admin" v-if="isAdmin" title="Panel de Administración" style="display: flex; align-items: center; padding: 5px; background: #333; border-radius: 3px; color: white; text-decoration: none; cursor: pointer;">
                 <i class="fas fa-cog" style="font-size: 16px;"></i>
             </RouterLink>
-            
-            <RouterLink to="/wishlist"><img src="/img/heartIcon.png" title="Favoritos"></RouterLink>
-            <RouterLink to="/bag"><img src="/img/shoppingBag.png" title="Bolsa de compras"></RouterLink>
-            <RouterLink to="/orders" v-if="userLogged" title="Mis Pedidos">
+
+            <!-- Favoritos y Bolsa: solo para invitados o clientes -->
+            <RouterLink to="/wishlist" v-if="shouldShowCartAndFavorites"><img src="/img/heartIcon.png" title="Favoritos"></RouterLink>
+            <RouterLink to="/bag" v-if="shouldShowCartAndFavorites"><img src="/img/shoppingBag.png" title="Bolsa de compras"></RouterLink>
+
+            <!-- Mis Pedidos: solo para clientes logueados -->
+            <RouterLink to="/orders" v-if="userLogged && userLogged.role === 'cliente'" title="Mis Pedidos">
                 <i class="fas fa-receipt" style="font-size: 18px; color: #333;"></i>
             </RouterLink>
             <div class="logout-btn" v-if="userLogged"><img @click="handleLogout" src="/img/logout.png" title="Cerrar sesión"></div>

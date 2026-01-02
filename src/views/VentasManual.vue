@@ -1,0 +1,1022 @@
+<script setup>
+import { reactive, ref, computed, onMounted, watch } from 'vue'
+import { useUserStore } from '@/js/stores/userLogged.js'
+import { useRouter } from 'vue-router'
+import mostrarNotificacion from '@/js/mensajeNotificacionFront.js'
+
+const userStore = useUserStore()
+const router = useRouter()
+
+// Estado del formulario - Flujo INDEPENDIENTE:
+// 1. Categoría → Producto (independiente)
+// 2. Casa → Fragancia (independiente)
+// 3. Producto + Fragancia → Variante
+const form = reactive({
+  category: '',
+  product: '',
+  house: '',
+  fragrance: '',
+  discount: 0,
+  quantity: 1,
+  customer_email: '',
+  customer_name: '',
+  customer_phone: '',
+  payment_method: 'efectivo',
+  payment_responsible: '',
+  notes: ''
+})
+
+// Datos disponibles
+const categories = ref([])
+const products = ref([])
+const houses = ref([])
+const fragrances = ref([])
+
+// Items del carrito de venta
+const cartItems = ref([])
+
+// Loading states
+const loading = ref(false)
+const loadingData = ref(false)
+
+// Información seleccionada
+const selectedProduct = ref(null)
+const selectedFragrance = ref(null)
+
+// URL base del microservicio ERP
+const ERP_API_URL = 'http://localhost:3002/api/erp'
+
+// Verificar autenticación y rol al montar
+onMounted(async () => {
+  console.log('📦 [VENTAS] Componente montado, verificando autenticación...')
+
+  if (userStore.isLoggedIn && userStore.user) {
+    console.log('📦 [VENTAS] Usuario autenticado:', { role: userStore.user.role })
+  } else {
+    await userStore.loadUserFromStorage()
+  }
+
+  if (!userStore.isLoggedIn || !userStore.user) {
+    mostrarNotificacion('Debes iniciar sesión', 0)
+    router.push('/login')
+    return
+  }
+
+  if (userStore.user.role !== 'ventas' && userStore.user.role !== 'admin') {
+    mostrarNotificacion('No tienes permisos para acceder a esta sección', 0)
+    router.push('/')
+    return
+  }
+
+  // Cargar datos iniciales
+  await loadCategorias()
+  await loadCasas()
+})
+
+// Cargar categorías
+const loadCategorias = async () => {
+  loadingData.value = true
+  try {
+    const response = await fetch(`${ERP_API_URL}/ventas/categorias`, {
+      credentials: 'include'
+    })
+    const data = await response.json()
+
+    if (data.success) {
+      categories.value = data.data.categorias
+      console.log('📦 [VENTAS] Categorías cargadas:', categories.value.length)
+    }
+  } catch (error) {
+    console.error('Error cargando categorías:', error)
+    mostrarNotificacion('Error al cargar categorías', 0)
+  } finally {
+    loadingData.value = false
+  }
+}
+
+// Cargar todas las casas (independiente de categoría)
+const loadCasas = async () => {
+  try {
+    const response = await fetch(`${ERP_API_URL}/ventas/casas`, {
+      credentials: 'include'
+    })
+    const data = await response.json()
+
+    if (data.success) {
+      houses.value = data.data.casas
+      console.log('📦 [VENTAS] Casas cargadas:', houses.value.length)
+    }
+  } catch (error) {
+    console.error('Error cargando casas:', error)
+    mostrarNotificacion('Error al cargar casas', 0)
+  }
+}
+
+// Watch: cuando se selecciona una categoría, cargar productos
+watch(() => form.category, async (newCategory) => {
+  console.log('📦 [VENTAS] Categoría seleccionada:', newCategory)
+
+  // Reset selección de producto
+  form.product = ''
+  products.value = []
+  selectedProduct.value = null
+
+  if (!newCategory) return
+
+  loadingData.value = true
+  try {
+    const response = await fetch(`${ERP_API_URL}/ventas/productos-por-categoria/${newCategory}`, {
+      credentials: 'include'
+    })
+    const data = await response.json()
+
+    if (data.success) {
+      products.value = data.data.productos
+      console.log('📦 [VENTAS] Productos cargados:', products.value.length)
+    } else {
+      mostrarNotificacion(data.message || 'Error al cargar productos', 0)
+    }
+  } catch (error) {
+    console.error('Error cargando productos:', error)
+    mostrarNotificacion('Error al cargar productos', 0)
+  } finally {
+    loadingData.value = false
+  }
+})
+
+// Watch: cuando se selecciona un producto, guardarlo
+watch(() => form.product, (newProductId) => {
+  console.log('📦 [VENTAS] Producto seleccionado:', newProductId)
+
+  selectedProduct.value = products.value.find(p => p.id == newProductId) || null
+
+  // El precio viene directamente del producto
+  if (selectedProduct.value) {
+    console.log('📦 [VENTAS] Producto con precio:', selectedProduct.value.price)
+  }
+})
+
+// Watch: cuando se selecciona una casa, cargar fragancias
+watch(() => form.house, async (newHouse) => {
+  console.log('📦 [VENTAS] Casa seleccionada:', newHouse)
+
+  // Reset selección de fragancia
+  form.fragrance = ''
+  fragrances.value = []
+  selectedFragrance.value = null
+
+  if (!newHouse) {
+    console.log('📦 [VENTAS] No hay casa seleccionada, omitiendo carga de fragancias')
+    return
+  }
+
+  loadingData.value = true
+  try {
+    const url = `${ERP_API_URL}/ventas/fragancias/${newHouse}`
+    console.log('📦 [VENTAS] Llamando a:', url)
+
+    const response = await fetch(url, {
+      credentials: 'include'
+    })
+
+    console.log('📦 [VENTAS] Response status:', response.status)
+    const data = await response.json()
+    console.log('📦 [VENTAS] Response data:', data)
+
+    if (data.success) {
+      fragrances.value = data.data.fragancias
+      console.log('📦 [VENTAS] Fragancias cargadas:', fragrances.value.length)
+      console.log('📦 [VENTAS] Fragancias:', fragrances.value)
+    } else {
+      console.log('📦 [VENTAS] Error en respuesta:', data.message)
+      mostrarNotificacion(data.message || 'Error al cargar fragancias', 0)
+    }
+  } catch (error) {
+    console.error('❌ [VENTAS] Error cargando fragancias:', error)
+    mostrarNotificacion('Error al cargar fragancias', 0)
+  } finally {
+    loadingData.value = false
+    console.log('📦 [VENTAS] loadingData establecido a false')
+  }
+})
+
+// Watch: cuando se selecciona una fragancia, guardarla
+watch(() => form.fragrance, (newFragranceId) => {
+  console.log('📦 [VENTAS] Fragancia seleccionada:', newFragranceId)
+
+  selectedFragrance.value = fragrances.value.find(f => f.id == newFragranceId) || null
+
+  if (selectedFragrance.value) {
+    console.log('📦 [VENTAS] Fragancia:', selectedFragrance.value.name)
+  }
+})
+
+// Computeds
+const availableStock = computed(() => {
+  // El stock viene del producto, no de variante
+  return selectedProduct.value?.stock || 999 // Stock infinito por defecto
+})
+
+const basePrice = computed(() => {
+  // El precio viene del producto
+  return selectedProduct.value?.price || 0
+})
+
+const discountAmount = computed(() => {
+  const discount = parseFloat(form.discount || 0)
+  return basePrice.value * (discount / 100)
+})
+
+const finalPrice = computed(() => {
+  return basePrice.value - discountAmount.value
+})
+
+const subtotal = computed(() => {
+  return cartItems.value.reduce((sum, item) => sum + item.total_price, 0)
+})
+
+const totalItems = computed(() => {
+  return cartItems.value.reduce((sum, item) => sum + item.quantity, 0)
+})
+
+// Agregar al carrito
+const addToCart = () => {
+  // Validaciones
+  if (!selectedProduct.value) {
+    mostrarNotificacion('Selecciona un producto', 0)
+    return
+  }
+
+  if (!selectedFragrance.value) {
+    mostrarNotificacion('Selecciona una fragancia', 0)
+    return
+  }
+
+  if (form.quantity < 1) {
+    mostrarNotificacion('La cantidad debe ser al menos 1', 0)
+    return
+  }
+
+  // Obtener información completa
+  const category = categories.value.find(c => c.id == form.category)
+  const house = houses.value.find(h => h.id == form.house)
+
+  // Crear item del carrito (sin variant_id, ya que no usamos product_variants)
+  const item = {
+    product_id: selectedProduct.value.id,
+    fragrance_id: selectedFragrance.value.id,
+    category_id: category.id,
+    category_name: category.name,
+    product_name: selectedProduct.value.name,
+    volume: `${selectedProduct.value.volume} ${category.TypeVolume?.abbreviation || ''}`,
+    house_id: house.id,
+    house_name: house.name,
+    fragrance_name: selectedFragrance.value.name,
+    gender: selectedFragrance.value.gender,
+    discount_percentage: parseFloat(form.discount || 0),
+    quantity: form.quantity,
+    unit_price: finalPrice.value,
+    total_price: finalPrice.value * form.quantity
+  }
+
+  cartItems.value.push(item)
+  mostrarNotificacion('Producto agregado a la bolsa', 1)
+
+  // Resetear solo fragancia para poder agregar otro del mismo tipo
+  form.fragrance = ''
+  form.discount = 0
+  form.quantity = 1
+  selectedFragrance.value = null
+}
+
+// Quitar del carrito
+const removeFromCart = (index) => {
+  cartItems.value.splice(index, 1)
+  mostrarNotificacion('Producto eliminado de la bolsa', 1)
+}
+
+// Limpiar carrito
+const clearCart = () => {
+  if (confirm('¿Estás seguro de limpiar toda la bolsa?')) {
+    cartItems.value = []
+    mostrarNotificacion('Bolsa limpiada', 1)
+  }
+}
+
+// Crear venta
+const createSale = async () => {
+  if (cartItems.value.length === 0) {
+    mostrarNotificacion('Agrega productos a la bolsa', 0)
+    return
+  }
+
+  if (!form.customer_email && !form.customer_name) {
+    mostrarNotificacion('Ingresa al menos email o nombre del cliente', 0)
+    return
+  }
+
+  if (!form.payment_method) {
+    mostrarNotificacion('Selecciona un método de pago', 0)
+    return
+  }
+
+  loading.value = true
+  try {
+    const response = await fetch(`${ERP_API_URL}/ventas/crear`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        items: cartItems.value.map(item => ({
+          product_id: item.product_id,
+          fragrance_id: item.fragrance_id,
+          quantity: item.quantity,
+          discount_percentage: item.discount_percentage
+        })),
+        customer_email: form.customer_email,
+        customer_name: form.customer_name,
+        customer_phone: form.customer_phone,
+        payment_method: form.payment_method,
+        payment_responsible: form.payment_responsible || null,
+        notes: form.notes
+      })
+    })
+
+    const data = await response.json()
+
+    if (data.success) {
+      mostrarNotificacion(`✓ Venta creada: ${data.data.order.order_number}`, 1)
+
+      // Reset formulario
+      cartItems.value = []
+      form.category = ''
+      form.product = ''
+      form.house = ''
+      form.fragrance = ''
+      form.discount = 0
+      form.quantity = 1
+      form.customer_email = ''
+      form.customer_name = ''
+      form.customer_phone = ''
+      form.payment_responsible = ''
+      form.notes = ''
+
+      selectedProduct.value = null
+      selectedFragrance.value = null
+    } else {
+      mostrarNotificacion(data.message || 'Error al crear venta', 0)
+    }
+  } catch (error) {
+    console.error('Error creando venta:', error)
+    mostrarNotificacion('Error al crear venta', 0)
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="ventas-manual-container">
+    <div class="ventas-header">
+      <h1>Crear Venta Manual</h1>
+      <p class="subtitle">Selecciona un producto y una fragancia para crear la venta</p>
+    </div>
+
+    <div class="ventas-content">
+      <!-- Panel de selección -->
+      <div class="selection-panel">
+        <div class="selection-section">
+          <h2>1. Seleccionar Producto</h2>
+          <div class="form-group">
+            <label>Categoría</label>
+            <select v-model="form.category" :disabled="loadingData">
+              <option value="">-- Selecciona una categoría --</option>
+              <option v-for="cat in categories" :key="cat.id" :value="cat.id">
+                {{ cat.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group" v-if="products.length > 0">
+            <label>Producto</label>
+            <select v-model="form.product" :disabled="loadingData">
+              <option value="">-- Selecciona un producto --</option>
+              <option v-for="product in products" :key="product.id" :value="product.id">
+                {{ product.name }} - {{ product.volume }} {{ product.Category?.TypeVolume?.abbreviation }}
+                ({{ product.gender }})
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="selection-section">
+          <h2>2. Seleccionar Fragancia</h2>
+          <div class="form-group">
+            <label>Casa/Marca</label>
+            <select v-model="form.house" :disabled="loadingData">
+              <option value="">-- Selecciona una casa --</option>
+              <option v-for="house in houses" :key="house.id" :value="house.id">
+                {{ house.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group" v-if="form.house">
+            <label>Referencia/Fragancia</label>
+            <select v-model="form.fragrance" :disabled="loadingData || fragrances.length === 0">
+              <option value="">
+                {{ loadingData ? 'Cargando fragancias...' :
+                   fragrances.length === 0 ? 'No hay fragancias disponibles' :
+                   '-- Selecciona una fragancia --' }}
+              </option>
+              <option v-for="frag in fragrances" :key="frag.id" :value="frag.id">
+                {{ frag.name }} ({{ frag.gender }})
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Información del producto y fragancia -->
+        <div v-if="selectedProduct && selectedFragrance" class="variant-info">
+          <h3>✓ Combinación Seleccionada</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="label">Producto:</span>
+              <span class="value">
+                {{ selectedProduct?.name }} {{ selectedProduct?.volume }} {{
+                  categories.find(c => c.id == form.category)?.TypeVolume?.abbreviation || ''
+                }}
+              </span>
+            </div>
+            <div class="info-item">
+              <span class="label">Fragancia:</span>
+              <span class="value">{{ selectedFragrance?.name }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Precio base:</span>
+              <span class="value">${{ new Intl.NumberFormat('es-CO').format(basePrice) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Stock disponible:</span>
+              <span class="value">{{ availableStock === 999 ? 'Disponible' : availableStock + ' unidades' }}</span>
+            </div>
+          </div>
+
+          <!-- Descuento y cantidad -->
+          <div class="action-section">
+            <div class="form-group">
+              <label>Descuento (%)</label>
+              <input
+                type="number"
+                v-model="form.discount"
+                min="0"
+                max="100"
+                step="0.1"
+              >
+            </div>
+
+            <div class="form-group">
+              <label>Cantidad</label>
+              <input
+                type="number"
+                v-model="form.quantity"
+                min="1"
+                :max="availableStock"
+              >
+            </div>
+
+            <div class="price-summary">
+              <div class="price-row" v-if="form.discount > 0">
+                <span>Descuento:</span>
+                <span>-${{ new Intl.NumberFormat('es-CO').format(discountAmount) }}</span>
+              </div>
+              <div class="price-row final">
+                <span>Precio final:</span>
+                <span>${{ new Intl.NumberFormat('es-CO').format(finalPrice) }}</span>
+              </div>
+              <div class="price-row total">
+                <span>Total (x{{ form.quantity }}):</span>
+                <span>${{ new Intl.NumberFormat('es-CO').format(finalPrice * form.quantity) }}</span>
+              </div>
+            </div>
+
+            <button @click="addToCart" class="btn-add-to-cart">
+              Agregar a la Bolsa
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bolsa -->
+      <div class="cart-panel">
+        <div class="cart-header">
+          <h2>Bolsa ({{ totalItems }} items)</h2>
+          <button v-if="cartItems.length > 0" @click="clearCart" class="btn-clear">
+            Limpiar
+          </button>
+        </div>
+
+        <div v-if="cartItems.length === 0" class="cart-empty">
+          <p>La bolsa está vacía</p>
+        </div>
+
+        <div v-else class="cart-items">
+          <div v-for="(item, index) in cartItems" :key="index" class="cart-item">
+            <div class="item-info">
+              <h4>{{ item.house_name }} - {{ item.fragrance_name }}</h4>
+              <p class="item-details">
+                {{ item.product_name }} {{ item.volume }} | {{ item.category_name }}
+              </p>
+              <p class="item-price">
+                {{ item.quantity }}x ${{ new Intl.NumberFormat('es-CO').format(item.unit_price) }}
+                <span v-if="item.discount_percentage > 0" class="discount-badge">
+                  -{{ item.discount_percentage }}%
+                </span>
+              </p>
+            </div>
+            <div class="item-actions">
+              <span class="item-total">
+                ${{ new Intl.NumberFormat('es-CO').format(item.total_price) }}
+              </span>
+              <button @click="removeFromCart(index)" class="btn-remove">×</button>
+            </div>
+          </div>
+
+          <div class="cart-summary">
+            <div class="summary-row">
+              <span>Subtotal:</span>
+              <span>${{ new Intl.NumberFormat('es-CO').format(subtotal) }}</span>
+            </div>
+          </div>
+
+          <!-- Datos del cliente -->
+          <div class="customer-section">
+            <h3>Datos del Cliente</h3>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" v-model="form.customer_email" placeholder="cliente@ejemplo.com">
+            </div>
+            <div class="form-group">
+              <label>Nombre</label>
+              <input type="text" v-model="form.customer_name" placeholder="Nombre del cliente">
+            </div>
+            <div class="form-group">
+              <label>Teléfono</label>
+              <input type="tel" v-model="form.customer_phone" placeholder="300 123 4567">
+            </div>
+            <div class="form-group">
+              <label>Método de Pago</label>
+              <select v-model="form.payment_method">
+                <option value="efectivo">Efectivo</option>
+                <option value="transferencia">Transferencia</option>
+                <option value="credito">Deuda/Crédito</option>
+                <option value="pse">PSE</option>
+                <option value="mercadopago">MercadoPago</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Responsable de Pago</label>
+              <select v-model="form.payment_responsible">
+                <option value="">-- Selecciona responsable --</option>
+                <option value="Esteban">Esteban</option>
+                <option value="Susana">Susana</option>
+                <option value="Javier">Javier</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Notas</label>
+              <textarea v-model="form.notes" rows="3" placeholder="Notas adicionales..."></textarea>
+            </div>
+          </div>
+
+          <button @click="createSale" :disabled="loading" class="btn-create-sale">
+            {{ loading ? 'Creando...' : 'Crear Venta' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* Variables del sistema de diseño minimalista */
+:root {
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+  --color-accent-hover: #8B7366;
+  --color-success: #6B9B6B;
+}
+
+.ventas-manual-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  margin-top: 7rem;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ventas-header {
+  margin-bottom: 2.5rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 1.5rem;
+  animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+  opacity: 0;
+}
+
+.ventas-header h1 {
+  font-size: 2rem;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  margin: 0 0 0.75rem 0;
+  color: var(--color-dark);
+}
+
+.subtitle {
+  color: var(--color-medium);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+.ventas-content {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 2rem;
+}
+
+.selection-panel,
+.cart-panel {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  padding: 2rem;
+  border-radius: 8px;
+}
+
+.selection-section {
+  margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.selection-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.selection-section h2 {
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 1.25rem 0;
+  color: var(--color-dark);
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  margin-bottom: 0.625rem;
+  color: var(--color-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.form-group select,
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: var(--color-dark);
+  background: var(--color-white);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group select:focus,
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(165, 138, 121, 0.1);
+}
+
+.form-group select:disabled {
+  background: var(--color-bg);
+  color: var(--color-light);
+  cursor: not-allowed;
+  border-color: var(--color-border);
+}
+
+.variant-loading {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+}
+
+.variant-info {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  padding: 1.5rem;
+  margin-top: 1.5rem;
+  border-radius: 8px;
+}
+
+.variant-info h3 {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 1.25rem 0;
+  color: var(--color-success);
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.info-item .label {
+  font-size: 0.6875rem;
+  color: var(--color-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 400;
+}
+
+.info-item .value {
+  font-size: 0.9375rem;
+  color: var(--color-dark);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.action-section {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.price-summary {
+  grid-column: 1 / -1;
+  padding: 1.5rem;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.625rem 0;
+  font-size: 0.875rem;
+  color: var(--color-medium);
+}
+
+.price-row.final {
+  font-weight: 400;
+  color: var(--color-dark);
+  font-size: 0.9375rem;
+}
+
+.price-row.total {
+  border-top: 1px solid var(--color-border);
+  margin-top: 0.75rem;
+  padding-top: 1rem;
+  font-size: 1.125rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: var(--color-dark);
+}
+
+.btn-add-to-cart {
+  grid-column: 1 / -1;
+  padding: 0.875rem 1.5rem;
+  background: var(--color-dark);
+  color: var(--color-white);
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.btn-add-to-cart:hover {
+  opacity: 0.9;
+}
+
+.btn-add-to-cart:disabled {
+  background: var(--color-border);
+  color: var(--color-light);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.cart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.cart-header h2 {
+  font-size: 1.1rem;
+  font-weight: 400;
+  margin: 0;
+}
+
+.btn-clear {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  border: 1px solid #ddd;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-clear:hover {
+  background: #f5f5f5;
+  border-color: #999;
+}
+
+.cart-empty {
+  text-align: center;
+  padding: 3rem;
+  color: #999;
+}
+
+.cart-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+  background: #f9f9f9;
+  border: 1px solid #e0e0e0;
+}
+
+.item-info h4 {
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin: 0 0 0.5rem 0;
+  color: #1a1a1a;
+}
+
+.item-details {
+  font-size: 0.85rem;
+  color: #666;
+  margin: 0 0 0.5rem 0;
+}
+
+.item-price {
+  font-size: 0.9rem;
+  color: #333;
+  margin: 0;
+}
+
+.discount-badge {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  background: #2c5f2d;
+  color: white;
+  font-size: 0.75rem;
+  border-radius: 2px;
+  margin-left: 0.5rem;
+}
+
+.item-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.item-total {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.btn-remove {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: 1px solid #ddd;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #999;
+}
+
+.btn-remove:hover {
+  background: #ff4444;
+  border-color: #ff4444;
+  color: white;
+}
+
+.cart-summary {
+  padding: 1rem;
+  background: #f9f9f9;
+  border: 1px solid #e0e0e0;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.customer-section {
+  padding: 1.5rem;
+  background: #f9f9f9;
+  border: 1px solid #e0e0e0;
+}
+
+.customer-section h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 0 0 1rem 0;
+  color: #333;
+}
+
+.btn-create-sale {
+  width: 100%;
+  padding: 1.25rem;
+  background: #2c5f2d;
+  color: white;
+  border: none;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.btn-create-sale:hover:not(:disabled) {
+  background: #234d24;
+}
+
+.btn-create-sale:disabled {
+  background: #999;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1024px) {
+  .ventas-content {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-panel {
+    position: sticky;
+    bottom: 0;
+  }
+}
+</style>

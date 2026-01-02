@@ -1,16 +1,86 @@
 <script setup>
     import {reactive,ref,onMounted, watch, computed} from 'vue'
     import { useCategories } from '../js/composables/useCategories.js'
-    import { useRoute } from 'vue-router'
+    import { useRoute, useRouter } from 'vue-router'
     import { useUserStore } from '../js/stores/userLogged.js'
 
     // Usar el composable de categorías
     const { categories, loading, error } = useCategories();
     const route = useRoute();
+    const router = useRouter();
 
     // Usuario store
     const userStore = useUserStore();
     const userLogged = computed(() => userStore.userLogged);
+
+    // Detectar si es un usuario ERP (ventas, produccion, compras)
+    const isERPUser = computed(() => {
+        const role = userLogged.value?.role;
+        return role === 'ventas' || role === 'produccion' || role === 'compras';
+    });
+
+    // Detectar si es admin
+    const isAdmin = computed(() => {
+        return userLogged.value?.role === 'admin';
+    });
+
+    // Mostrar favoritos, bolsa y pedidos solo para usuarios invitados o usuarios con rol 'cliente'
+    const shouldShowCartAndFavorites = computed(() => {
+        // Si no hay usuario logueado (invitado), mostrar
+        if (!userStore.isLoggedIn) return true;
+
+        // Si hay usuario logueado, solo mostrar si es 'cliente'
+        return userLogged.value?.role === 'cliente';
+    });
+
+    // Opciones del menú ERP según el rol
+    const erpMenuItems = computed(() => {
+        const role = userLogged.value?.role;
+
+        if (role === 'ventas') {
+            return [
+                {
+                    path: '/ventas',
+                    label: 'Crear Venta',
+                    icon: 'fa-cash-register'
+                },
+                {
+                    path: '/pedidos-erp',
+                    label: 'Ver Pedidos',
+                    icon: 'fa-box'
+                }
+            ];
+        }
+
+        if (role === 'produccion') {
+            return [
+                {
+                    path: '/pedidos-erp',
+                    label: 'Ver Pedidos',
+                    icon: 'fa-box'
+                }
+            ];
+        }
+
+        if (role === 'compras') {
+            return [
+                {
+                    path: '/compras',
+                    label: 'Fragancias a Comprar',
+                    icon: 'fa-shopping-cart'
+                }
+            ];
+        }
+
+        return [];
+    });
+
+    // Función para cerrar sesión
+    const handleLogout = () => {
+        userStore.logout();
+        router.push('/');
+        cerrarSidebar();
+    };
 
     // Función para cerrar el sidebar (accesible desde el template)
     const cerrarSidebar = () => {
@@ -66,34 +136,70 @@
     <!-- Menu hamburguesa -->
     <div class="site-home" >
         <i class="fa-solid fa-xmark equis" id="equisOculta"></i>
-        <div class="contenedorSiteHome">
-            <RouterLink
-                v-for="category in categories"
-                :key="category.id"
-                :to="`/category/${category.id}`"
-                @click="cerrarSidebar"
-            >
-                <div class="contItem"><p>{{ category.name }}</p></div>
-            </RouterLink>
-            <RouterLink to="/wholesale" @click="cerrarSidebar">
-                <div class="contItem"><p>Mayoristas</p></div>
-            </RouterLink>
-        </div>
 
-        <div class="contenedorSiteHome">
-            <RouterLink to="/orders" v-if="userLogged" @click="cerrarSidebar">
-                <div class="contItem">
-                    <i class="fas fa-receipt"></i>
-                    <p>Mis Pedidos</p>
+        <!-- Menú para usuarios ERP (ventas, produccion, compras) -->
+        <template v-if="isERPUser">
+            <div class="contenedorSiteHome">
+                <div class="contItem" style="background: #333; color: white; font-weight: bold; text-align: center;">
+                    <p>{{
+                        userLogged?.role === 'ventas' ? 'Panel de Ventas' :
+                        userLogged?.role === 'produccion' ? 'Panel de Producción' :
+                        'Panel de Compras'
+                    }}</p>
                 </div>
-            </RouterLink>
-            <a href="https://www.instagram.com/perfumesgrassecol/" target="_blank" @click="cerrarSidebar">
-                <div class="contItem">
-                    <i class="fa-brands fa-instagram"></i>
-                    <p>Síguenos</p>
+                <RouterLink
+                    v-for="item in erpMenuItems"
+                    :key="item.path"
+                    :to="item.path"
+                    @click="cerrarSidebar"
+                >
+                    <div class="contItem">
+                        <i class="fas" :class="item.icon"></i>
+                        <p>{{ item.label }}</p>
+                    </div>
+                </RouterLink>
+            </div>
+
+            <div class="contenedorSiteHome">
+                <div class="contItem" @click="handleLogout" style="cursor: pointer; color: #dc3545;">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <p>Cerrar Sesión</p>
                 </div>
-            </a>
-        </div>
+            </div>
+        </template>
+
+        <!-- Menú normal para clientes e invitados -->
+        <template v-else-if="!isAdmin">
+            <div class="contenedorSiteHome">
+                <RouterLink
+                    v-for="category in categories"
+                    :key="category.id"
+                    :to="`/category/${category.id}`"
+                    @click="cerrarSidebar"
+                >
+                    <div class="contItem"><p>{{ category.name }}</p></div>
+                </RouterLink>
+                <RouterLink to="/wholesale" @click="cerrarSidebar">
+                    <div class="contItem"><p>Mayoristas</p></div>
+                </RouterLink>
+            </div>
+
+            <div class="contenedorSiteHome">
+                <!-- Mis Pedidos: solo para clientes -->
+                <RouterLink to="/orders" v-if="shouldShowCartAndFavorites && userLogged" @click="cerrarSidebar">
+                    <div class="contItem">
+                        <i class="fas fa-receipt"></i>
+                        <p>Mis Pedidos</p>
+                    </div>
+                </RouterLink>
+                <a href="https://www.instagram.com/perfumesgrassecol/" target="_blank" @click="cerrarSidebar">
+                    <div class="contItem">
+                        <i class="fa-brands fa-instagram"></i>
+                        <p>Síguenos</p>
+                    </div>
+                </a>
+            </div>
+        </template>
 
     </div>
 </template>

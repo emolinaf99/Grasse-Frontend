@@ -144,9 +144,9 @@ onMounted(() => {
           </label>
           <select id="gender" v-model="selectedGender" class="filterSelect">
             <option value="">Todos</option>
-            <option value="Masculino">Masculino</option>
-            <option value="Femenino">Femenino</option>
-            <option value="Unisex">Unisex</option>
+            <option value="masculino">Masculino</option>
+            <option value="femenino">Femenino</option>
+            <option value="unisex">Unisex</option>
           </select>
         </div>
 
@@ -212,11 +212,11 @@ onMounted(() => {
           <div class="fragranceDetails">
             <span class="fragranceGender">
               <i class="fa-solid" :class="{
-                'fa-mars': fragrance.gender === 'Masculino',
-                'fa-venus': fragrance.gender === 'Femenino',
-                'fa-venus-mars': fragrance.gender === 'Unisex'
+                'fa-mars': fragrance.gender === 'masculino',
+                'fa-venus': fragrance.gender === 'femenino',
+                'fa-venus-mars': fragrance.gender === 'unisex'
               }"></i>
-              {{ fragrance.gender }}
+              {{ fragrance.gender.charAt(0).toUpperCase() + fragrance.gender.slice(1) }}
             </span>
           </div>
         </div>

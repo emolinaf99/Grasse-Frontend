@@ -74,7 +74,26 @@
                     console.log('🧹 [LOGIN] localStorage de información de envío limpiado (usuario autenticado)')
                 }
 
-                router.push('/')
+                // Redirigir según el rol del usuario
+                const userRole = data.value.user?.role
+                if (userRole === 'ventas') {
+                    console.log('🏢 [LOGIN] Usuario de ventas detectado, redirigiendo a /ventas')
+                    router.push('/ventas')
+                } else if (userRole === 'admin') {
+                    console.log('🔑 [LOGIN] Administrador detectado, redirigiendo a /admin')
+                    router.push('/admin')
+                } else if (userRole === 'compras') {
+                    console.log('🏢 [LOGIN] Usuario de compras detectado')
+                    // TODO: Agregar ruta de compras cuando esté disponible
+                    router.push('/')
+                } else if (userRole === 'produccion') {
+                    console.log('🏢 [LOGIN] Usuario de producción detectado')
+                    // TODO: Agregar ruta de producción cuando esté disponible
+                    router.push('/')
+                } else {
+                    console.log('🛍️ [LOGIN] Cliente detectado, redirigiendo a home')
+                    router.push('/')
+                }
             } else {
                 errors.value.general = 'Error al iniciar sesión'
             }

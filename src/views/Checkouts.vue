@@ -250,6 +250,32 @@
             if (result.success) {
                 console.log('🛒 [CHECKOUT] Orden creada:', result.data)
 
+                // Suscribir al newsletter si el usuario marcó el checkbox
+                if (checkoutForm.newsletter) {
+                    try {
+                        console.log('📧 [CHECKOUT] Suscribiendo al newsletter...')
+
+                        const newsletterResponse = await fetch('http://localhost:3000/api/newsletter/subscribe', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ email: checkoutForm.email })
+                        })
+
+                        const newsletterData = await newsletterResponse.json()
+
+                        if (newsletterResponse.ok) {
+                            console.log('📧 [CHECKOUT] Suscripción al newsletter exitosa')
+                        } else {
+                            console.warn('📧 [CHECKOUT] No se pudo suscribir al newsletter:', newsletterData.message)
+                        }
+                    } catch (error) {
+                        console.error('📧 [CHECKOUT] Error suscribiendo al newsletter:', error)
+                        // No interrumpir el flujo de checkout si falla la suscripción
+                    }
+                }
+
                 // Guardar información de envío si el usuario marcó el checkbox
                 if (checkoutForm.saveInfo) {
                     if (isAuthenticated.value) {
@@ -315,6 +341,32 @@
                             console.error('💾 [CHECKOUT] Error guardando información en localStorage:', error)
                             // No interrumpir el flujo de checkout si falla guardar
                         }
+                    }
+                }
+
+                // Guardar información de facturación si el usuario marcó el checkbox (solo si usa dirección diferente)
+                if (checkoutForm.billingAddress === 'different' && checkoutForm.billing.saveInfo) {
+                    try {
+                        console.log('💾 [CHECKOUT] Guardando información de facturación en localStorage...')
+
+                        const billingData = {
+                            firstName: checkoutForm.billing.firstName,
+                            lastName: checkoutForm.billing.lastName,
+                            phone: checkoutForm.billing.phone,
+                            document: checkoutForm.billing.document,
+                            address: checkoutForm.billing.address,
+                            addressDetails: checkoutForm.billing.addressDetails,
+                            city: checkoutForm.billing.city,
+                            department: checkoutForm.billing.department,
+                            postalCode: checkoutForm.billing.postalCode,
+                            country: checkoutForm.billing.country
+                        }
+
+                        localStorage.setItem('billingInfo', JSON.stringify(billingData))
+                        console.log('💾 [CHECKOUT] Información de facturación guardada exitosamente en localStorage')
+                    } catch (error) {
+                        console.error('💾 [CHECKOUT] Error guardando información de facturación en localStorage:', error)
+                        // No interrumpir el flujo de checkout si falla guardar
                     }
                 }
 
@@ -430,6 +482,12 @@
                 localStorage.removeItem('shippingInfo')
                 console.log('🧹 [CHECKOUT] localStorage de información de envío limpiado (usuario autenticado)')
             }
+
+            const savedBillingInfo = localStorage.getItem('billingInfo')
+            if (savedBillingInfo) {
+                localStorage.removeItem('billingInfo')
+                console.log('🧹 [CHECKOUT] localStorage de información de facturación limpiado (usuario autenticado)')
+            }
         } else {
             // Usuario NO autenticado: Cargar información desde localStorage
             try {
@@ -462,6 +520,37 @@
                 }
             } catch (error) {
                 console.error('📦 [CHECKOUT] Error cargando información de envío desde localStorage:', error)
+            }
+
+            // Cargar información de facturación desde localStorage
+            try {
+                const savedBillingInfo = localStorage.getItem('billingInfo')
+                if (savedBillingInfo) {
+                    const billingData = JSON.parse(savedBillingInfo)
+
+                    // Pre-llenar campos de facturación con información guardada del localStorage
+                    if (billingData.firstName) checkoutForm.billing.firstName = billingData.firstName
+                    if (billingData.lastName) checkoutForm.billing.lastName = billingData.lastName
+                    if (billingData.phone) checkoutForm.billing.phone = billingData.phone
+                    if (billingData.document) checkoutForm.billing.document = billingData.document
+                    if (billingData.address) checkoutForm.billing.address = billingData.address
+                    if (billingData.addressDetails) checkoutForm.billing.addressDetails = billingData.addressDetails
+                    if (billingData.department) {
+                        checkoutForm.billing.department = billingData.department
+                        // Inicializar ciudades disponibles cuando se carga el departamento
+                        const dept = departamentos.value.find(d => d.departamento === billingData.department)
+                        if (dept) {
+                            availableBillingCities.value = dept.ciudades
+                        }
+                    }
+                    if (billingData.city) checkoutForm.billing.city = billingData.city
+                    if (billingData.postalCode) checkoutForm.billing.postalCode = billingData.postalCode
+                    if (billingData.country) checkoutForm.billing.country = billingData.country
+
+                    console.log('📦 [CHECKOUT] Información de facturación cargada desde localStorage')
+                }
+            } catch (error) {
+                console.error('📦 [CHECKOUT] Error cargando información de facturación desde localStorage:', error)
             }
         }
 
