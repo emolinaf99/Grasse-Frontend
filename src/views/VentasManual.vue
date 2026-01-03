@@ -21,7 +21,7 @@ const form = reactive({
   customer_email: '',
   customer_name: '',
   customer_phone: '',
-  payment_method: 'efectivo',
+  payment_method: '',
   payment_responsible: '',
   notes: ''
 })
@@ -312,13 +312,23 @@ const createSale = async () => {
     return
   }
 
-  if (!form.customer_email && !form.customer_name) {
-    mostrarNotificacion('Ingresa al menos email o nombre del cliente', 0)
+  if (!form.customer_name) {
+    mostrarNotificacion('El nombre del cliente es obligatorio', 0)
+    return
+  }
+
+  if (!form.customer_phone) {
+    mostrarNotificacion('El teléfono del cliente es obligatorio', 0)
     return
   }
 
   if (!form.payment_method) {
     mostrarNotificacion('Selecciona un método de pago', 0)
+    return
+  }
+
+  if (!form.payment_responsible) {
+    mostrarNotificacion('Selecciona el responsable de pago', 0)
     return
   }
 
@@ -362,6 +372,7 @@ const createSale = async () => {
       form.customer_email = ''
       form.customer_name = ''
       form.customer_phone = ''
+      form.payment_method = ''
       form.payment_responsible = ''
       form.notes = ''
 
@@ -561,16 +572,17 @@ const createSale = async () => {
               <input type="email" v-model="form.customer_email" placeholder="cliente@ejemplo.com">
             </div>
             <div class="form-group">
-              <label>Nombre</label>
-              <input type="text" v-model="form.customer_name" placeholder="Nombre del cliente">
+              <label>Nombre *</label>
+              <input type="text" v-model="form.customer_name" placeholder="Nombre del cliente" required>
             </div>
             <div class="form-group">
-              <label>Teléfono</label>
-              <input type="tel" v-model="form.customer_phone" placeholder="300 123 4567">
+              <label>Teléfono *</label>
+              <input type="tel" v-model="form.customer_phone" placeholder="300 123 4567" required>
             </div>
             <div class="form-group">
-              <label>Método de Pago</label>
-              <select v-model="form.payment_method">
+              <label>Método de Pago *</label>
+              <select v-model="form.payment_method" required>
+                <option value="">-- Seleccione método de pago --</option>
                 <option value="efectivo">Efectivo</option>
                 <option value="transferencia">Transferencia</option>
                 <option value="credito">Deuda/Crédito</option>
@@ -579,8 +591,8 @@ const createSale = async () => {
               </select>
             </div>
             <div class="form-group">
-              <label>Responsable de Pago</label>
-              <select v-model="form.payment_responsible">
+              <label>Responsable de Pago *</label>
+              <select v-model="form.payment_responsible" required>
                 <option value="">-- Selecciona responsable --</option>
                 <option value="Esteban">Esteban</option>
                 <option value="Susana">Susana</option>

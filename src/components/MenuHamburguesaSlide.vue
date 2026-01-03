@@ -168,8 +168,8 @@
             </div>
         </template>
 
-        <!-- Menú normal para clientes e invitados -->
-        <template v-else-if="!isAdmin">
+        <!-- Menú normal para clientes, invitados y administradores -->
+        <template v-else>
             <div class="contenedorSiteHome">
                 <RouterLink
                     v-for="category in categories"

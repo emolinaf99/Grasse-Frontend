@@ -160,7 +160,15 @@ const applyFilter = () => {
 };
 
 const toggleDetails = (index) => {
-  pedidos.value[index].showDetails = !pedidos.value[index].showDetails;
+  const currentState = pedidos.value[index].showDetails;
+
+  // Cerrar todos los pedidos
+  pedidos.value.forEach((pedido) => {
+    pedido.showDetails = false;
+  });
+
+  // Abrir el pedido clickeado (si estaba cerrado)
+  pedidos.value[index].showDetails = !currentState;
 };
 
 onMounted(() => {

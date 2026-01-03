@@ -9,6 +9,7 @@ const { getAllHouses } = useHouses();
 const fragrances = ref([]);
 const houses = ref([]);
 const loadingHouses = ref(true);
+const showFragrances = ref(false);
 
 // Filtros
 const searchQuery = ref('');
@@ -42,6 +43,10 @@ const loadFragrances = async () => {
   const result = await getAllFragrances(filters);
   if (result) {
     fragrances.value = result;
+    // Trigger animation after fragrances load
+    setTimeout(() => {
+      showFragrances.value = true;
+    }, 100);
   }
 };
 
@@ -85,6 +90,7 @@ const clearFilters = () => {
 
 // Watchers para recargar cuando cambian los filtros
 watch([selectedHouse, selectedGender], () => {
+  showFragrances.value = false;
   loadFragrances();
 });
 
@@ -201,10 +207,12 @@ onMounted(() => {
     <!-- Grid -->
     <div v-else class="catalogGrid">
       <RouterLink
-        v-for="fragrance in filteredFragrances"
+        v-for="(fragrance, index) in filteredFragrances"
         :key="fragrance.id"
         :to="`/fragrances/${fragrance.id}`"
         class="fragranceCard"
+        :class="{ 'visible': showFragrances, [fragrance.gender]: true }"
+        :style="{ transitionDelay: `${index * 0.03}s` }"
       >
         <div class="fragranceInfo">
           <h3 class="fragranceName">{{ fragrance.name }}</h3>

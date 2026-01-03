@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <link rel="icon" type="image/x-icon" href="/img/monograma.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="description" content="Grasse - Perfumería de alta calidad">
     <title>Grasse</title>
 
@@ -33,6 +33,17 @@
       }
       #app {
         min-height: 100vh;
+      }
+      /* Evitar zoom automático en inputs (iOS Safari) */
+      input[type="text"],
+      input[type="email"],
+      input[type="password"],
+      input[type="number"],
+      input[type="tel"],
+      input[type="search"],
+      textarea,
+      select {
+        font-size: 16px;
       }
       /* Loader inicial */
       .initial-loader {

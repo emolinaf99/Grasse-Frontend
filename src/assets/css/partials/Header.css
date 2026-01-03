@@ -33,6 +33,7 @@ header {
     transition: box-shadow .3s ease;
     gap: 0;
     justify-content: space-between;
+    position: relative;
 }
 
 /* Navbar de iconos */
@@ -405,8 +406,9 @@ header {
         grid-row: 1;
         justify-content: flex-end;
         z-index: 10;
-        position: relative;
+        position: absolute;
         right: 2rem;
+        top: 1.25rem;
     }
 
     .user-name {
