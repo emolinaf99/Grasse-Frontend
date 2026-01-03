@@ -443,45 +443,34 @@ header {
         display: none;
     }
 
-    /* Ocultar burger menu en desktop (excepto en admin) */
+    /* Mostrar burger menu en desktop también */
     .burger-menu-container {
-        display: none;
+        display: flex;
+        grid-column: 1;
+        justify-content: flex-start;
     }
 
-    /* Desktop sin burger: logo centrado con columnas balanceadas */
+    /* Desktop con burger: layout de 3 columnas balanceadas */
     .s1Header {
-        grid-template-columns: 8rem 1fr 8rem;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
     }
 
     .logo-container {
         grid-column: 2;
         justify-content: center;
-        width: 95%;
+        width: auto;
         margin-left: 0;
+        position: static;
     }
 
     .navbar {
         grid-column: 3;
+        justify-content: flex-end;
         z-index: 10;
-    }
-
-    /* Mostrar burger menu solo en ruta admin */
-    body[data-route="/admin"] .burger-menu-container {
-        display: flex !important;
-        grid-column: 1;
-    }
-
-    /* En ruta admin, mantener el layout de 3 columnas */
-    body[data-route="/admin"] .s1Header {
-        grid-template-columns: 8rem 1fr 8rem;
-    }
-
-    body[data-route="/admin"] .logo-container {
-        grid-column: 2;
-    }
-
-    body[data-route="/admin"] .navbar {
-        grid-column: 3;
+        position: static;
+        right: auto;
+        top: auto;
     }
 
     .navbar {

@@ -22,35 +22,43 @@
 .catalogSection {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 3rem 1rem;
+  padding: 2rem 0.75rem;
   margin-top: 6rem;
+  overflow-x: hidden;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Header */
 .catalogHeader {
   text-align: center;
-  margin-bottom: 3rem;
+  margin-bottom: 2rem;
+  padding: 0 0.5rem;
+  box-sizing: border-box;
 }
 
 .catalogTitle {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-dark);
   margin: 0 0 1rem 0;
+  word-break: break-word;
 }
 
 .catalogSubtitle {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 300;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--color-medium);
-  margin: 0;
-  max-width: 700px;
   margin: 0 auto;
+  max-width: 700px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 0.5rem;
 }
 
 /* Filters */
@@ -58,8 +66,10 @@
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  padding: 1.5rem;
-  margin-bottom: 2.5rem;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .filtersRow {
@@ -101,6 +111,8 @@
   border-radius: 4px;
   outline: none;
   transition: border-color 0.3s ease;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .filterInput:focus,
@@ -128,6 +140,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .btnClear:hover {
@@ -201,54 +215,99 @@
   color: var(--color-accent);
 }
 
-/* Grid */
-.catalogGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
+/* Grid - Solo mobile 1 columna, tablet/desktop mantienen grid original */
+.catalogSection .productsGrid {
+  grid-template-columns: 1fr !important;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
-/* Fragrance Card */
-.fragranceCard {
+/* Fragrance Card en catálogo - asegurar que no se salga */
+.catalogSection .fragranceCard {
   display: flex;
   flex-direction: column;
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  padding: 1.5rem;
+  padding: 1rem;
   text-decoration: none;
   transition: all 0.3s ease;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
 }
 
-.fragranceCard:hover {
+.catalogSection .fragranceCard:hover {
   border-color: var(--color-accent);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   transform: translateY(-2px);
 }
 
-.fragranceInfo {
+/* Info de la fragancia en catálogo */
+.catalogSection .fragranceInfo {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  position: relative;
+}
+
+/* Nombre de casa en catálogo */
+.catalogSection .houseName {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 0;
+  padding-right: 2rem;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Nombre de fragancia en catálogo */
+.catalogSection .fragranceName {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-dark);
+  line-height: 1.4;
+  margin: 0;
+  padding-right: 2rem;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .fragranceName {
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 500;
   font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--color-dark);
   margin: 0;
   letter-spacing: 0.02em;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 .fragranceHouse {
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 300;
   font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--color-accent);
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  word-break: break-word;
 }
 
 .fragranceDetails {
@@ -319,6 +378,15 @@
     gap: 1.5rem;
   }
 
+  /* Restaurar grid de 2 columnas en tablet */
+  .catalogSection .productsGrid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .catalogSection .btnClear {
+    width: auto;
+  }
+
   .fragranceName {
     font-size: 1.25rem;
   }
@@ -352,6 +420,11 @@
   .catalogGrid {
     grid-template-columns: repeat(3, 1fr);
     gap: 2rem;
+  }
+
+  /* Restaurar grid de 3 columnas en desktop */
+  .catalogSection .productsGrid {
+    grid-template-columns: repeat(3, 1fr) !important;
   }
 
   .fragranceCard {

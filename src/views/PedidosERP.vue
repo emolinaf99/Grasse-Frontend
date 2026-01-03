@@ -21,7 +21,7 @@ const isAdmin = computed(() => userRole.value === 'admin');
 
 const pageTitle = computed(() => {
   if (isProduccion.value) return 'Todos los Pedidos - Producción';
-  if (isVentas.value) return 'Mis Ventas Manuales';
+  if (isVentas.value) return 'Mis Ventas';
   return 'Todos los Pedidos';
 });
 
@@ -82,6 +82,7 @@ const getStatusBadgeClass = (status) => {
     'pending': 'badge-warning',
     'confirmed': 'badge-info',
     'processing': 'badge-primary',
+    'finished': 'badge-finished',
     'shipped': 'badge-secondary',
     'delivered': 'badge-success',
     'cancelled': 'badge-danger'
@@ -94,6 +95,7 @@ const getStatusLabel = (status) => {
     'pending': 'Pendiente',
     'confirmed': 'Confirmado',
     'processing': 'En Proceso',
+    'finished': 'Finalizado',
     'shipped': 'Enviado',
     'delivered': 'Entregado',
     'cancelled': 'Cancelado'
@@ -171,6 +173,42 @@ const toggleDetails = (index) => {
   pedidos.value[index].showDetails = !currentState;
 };
 
+const marcarComoFinalizado = async (pedido) => {
+  if (!confirm(`¿Marcar el pedido ${pedido.order_number} como finalizado?`)) {
+    return;
+  }
+
+  try {
+    const token = localStorage.getItem('authToken');
+    const response = await fetch(`/api/erp/ventas/pedido/${pedido.id}/estado`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        nuevo_estado: 'finished'
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al cambiar el estado del pedido');
+    }
+
+    const data = await response.json();
+
+    if (data.success) {
+      alert(`✅ Pedido ${pedido.order_number} marcado como finalizado`);
+      await loadPedidos(); // Recargar pedidos
+    } else {
+      throw new Error(data.message || 'Error desconocido');
+    }
+  } catch (err) {
+    console.error('Error:', err);
+    alert('Error al marcar el pedido como finalizado: ' + err.message);
+  }
+};
+
 onMounted(() => {
   loadPedidos();
 });
@@ -194,12 +232,22 @@ onMounted(() => {
         <label for="status-filter">Estado:</label>
         <select id="status-filter" v-model="filterStatus" @change="applyFilter">
           <option value="">Todos</option>
-          <option value="pending">Pendiente</option>
-          <option value="confirmed">Confirmado</option>
-          <option value="processing">En Proceso</option>
-          <option value="shipped">Enviado</option>
-          <option value="delivered">Entregado</option>
-          <option value="cancelled">Cancelado</option>
+          <!-- Opciones para Producción: solo confirmed, processing, finished -->
+          <template v-if="isProduccion">
+            <option value="confirmed">Confirmado</option>
+            <option value="processing">En Proceso</option>
+            <option value="finished">Finalizado</option>
+          </template>
+          <!-- Opciones para Admin: todos los estados -->
+          <template v-else-if="isAdmin">
+            <option value="pending">Pendiente</option>
+            <option value="confirmed">Confirmado</option>
+            <option value="processing">En Proceso</option>
+            <option value="finished">Finalizado</option>
+            <option value="shipped">Enviado</option>
+            <option value="delivered">Entregado</option>
+            <option value="cancelled">Cancelado</option>
+          </template>
         </select>
       </div>
     </div>
@@ -309,6 +357,17 @@ onMounted(() => {
             <h4>Notas</h4>
             <p>{{ pedido.notes }}</p>
           </div>
+
+          <!-- Acciones de Producción -->
+          <div class="acciones-produccion" v-if="isProduccion && pedido.status === 'processing'">
+            <button @click="marcarComoFinalizado(pedido)" class="btn-finalizar">
+              <i class="fas fa-check-circle"></i>
+              Marcar como Finalizado
+            </button>
+            <p class="accion-descripcion">
+              Marca este pedido como finalizado cuando la producción esté completa
+            </p>
+          </div>
         </div>
       </div>
 
@@ -356,6 +415,7 @@ onMounted(() => {
   padding: 2rem;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  margin-top: 7rem;
 }
 
 @keyframes fadeInUp {
@@ -513,8 +573,9 @@ onMounted(() => {
 
 .pedido-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
   padding: 1.5rem;
   cursor: pointer;
   border-bottom: 1px solid var(--color-border);
@@ -585,11 +646,18 @@ onMounted(() => {
   border-color: rgba(154, 154, 154, 0.2);
 }
 
+.badge-finished {
+  background: rgba(107, 155, 107, 0.12);
+  color: #5A8A5A;
+  border-color: rgba(107, 155, 107, 0.3);
+}
+
 .pedido-meta {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 0.375rem;
+  width: 100%;
 }
 
 .pedido-meta .date {
@@ -641,7 +709,7 @@ onMounted(() => {
 
 .details-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 1.5rem;
   margin-bottom: 2rem;
 }
@@ -824,6 +892,60 @@ onMounted(() => {
   line-height: 1.6;
 }
 
+.acciones-produccion {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: rgba(107, 155, 107, 0.05);
+  border: 1px solid rgba(107, 155, 107, 0.2);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-finalizar {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem 2rem;
+  background: #6B9B6B;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-finalizar:hover {
+  background: #5A8A5A;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(107, 155, 107, 0.3);
+}
+
+.btn-finalizar:active {
+  transform: translateY(0);
+}
+
+.btn-finalizar i {
+  font-size: 1.25rem;
+}
+
+.accion-descripcion {
+  margin: 0;
+  color: #5A8A5A;
+  font-size: 0.8125rem;
+  text-align: center;
+  font-style: italic;
+}
+
 .pagination {
   display: flex;
   justify-content: center;
@@ -900,16 +1022,6 @@ onMounted(() => {
     padding: 1rem;
   }
 
-  .pedido-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .pedido-meta {
-    align-items: flex-start;
-  }
-
   .details-grid {
     grid-template-columns: 1fr;
   }
@@ -946,12 +1058,14 @@ onMounted(() => {
   .total-value {
     font-size: 1.25rem;
   }
-}
 
-/* Responsive para tablets */
-@media (min-width: 769px) and (max-width: 1024px) {
-  .product-details-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .btn-finalizar {
+    font-size: 0.875rem;
+    padding: 0.875rem 1.5rem;
+  }
+
+  .accion-descripcion {
+    font-size: 0.75rem;
   }
 }
 </style>

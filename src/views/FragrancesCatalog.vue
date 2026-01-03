@@ -205,7 +205,7 @@ onMounted(() => {
     </div>
 
     <!-- Grid -->
-    <div v-else class="catalogGrid">
+    <div v-else class="productsGrid">
       <RouterLink
         v-for="(fragrance, index) in filteredFragrances"
         :key="fragrance.id"
@@ -215,18 +215,11 @@ onMounted(() => {
         :style="{ transitionDelay: `${index * 0.03}s` }"
       >
         <div class="fragranceInfo">
+          <span class="genderBadge" :class="fragrance.gender">
+            {{ fragrance.gender === 'masculino' ? 'M' : fragrance.gender === 'femenino' ? 'F' : 'U' }}
+          </span>
+          <p class="houseName">{{ fragrance.house?.name }}</p>
           <h3 class="fragranceName">{{ fragrance.name }}</h3>
-          <p class="fragranceHouse">{{ fragrance.house?.name }}</p>
-          <div class="fragranceDetails">
-            <span class="fragranceGender">
-              <i class="fa-solid" :class="{
-                'fa-mars': fragrance.gender === 'masculino',
-                'fa-venus': fragrance.gender === 'femenino',
-                'fa-venus-mars': fragrance.gender === 'unisex'
-              }"></i>
-              {{ fragrance.gender.charAt(0).toUpperCase() + fragrance.gender.slice(1) }}
-            </span>
-          </div>
         </div>
       </RouterLink>
     </div>
@@ -234,3 +227,4 @@ onMounted(() => {
 </template>
 
 <style src="../assets/css/views/FragrancesCatalog.css"></style>
+<style src="../assets/css/components/NuevoRebajas.css"></style>
