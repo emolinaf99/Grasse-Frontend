@@ -206,10 +206,9 @@ onMounted(() => {
 
     <!-- Grid -->
     <div v-else class="productsGrid">
-      <RouterLink
+      <div
         v-for="(fragrance, index) in filteredFragrances"
         :key="fragrance.id"
-        :to="`/fragrances/${fragrance.id}`"
         class="fragranceCard"
         :class="{ 'visible': showFragrances, [fragrance.gender]: true }"
         :style="{ transitionDelay: `${index * 0.03}s` }"
@@ -221,7 +220,7 @@ onMounted(() => {
           <p class="houseName">{{ fragrance.house?.name }}</p>
           <h3 class="fragranceName">{{ fragrance.name }}</h3>
         </div>
-      </RouterLink>
+      </div>
     </div>
   </div>
 </template>

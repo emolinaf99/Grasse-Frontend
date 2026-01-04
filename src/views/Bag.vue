@@ -43,6 +43,20 @@ const formatPrice = (price) => {
   }).format(numericPrice)
 }
 
+// Función para calcular el total de un item
+const calculateItemTotal = (item) => {
+  const quantity = parseInt(item.quantity) || 1
+  const unitPrice = parseFloat(item.total_price || item.unit_price || item.final_price || item.price) || 0
+
+  // Si item.total_price ya existe, usarlo directamente
+  if (item.total_price) {
+    return parseFloat(item.total_price)
+  }
+
+  // Si no, calcular: precio unitario × cantidad
+  return unitPrice * quantity
+}
+
 // Función para obtener imagen principal del producto
 const getMainImage = (item) => {
   // Estructura del backend (usuario autenticado)
@@ -212,13 +226,13 @@ onMounted(async () => {
                 <h3 class="itemName">{{ item.product?.name || item.name }}</h3>
 
                 <div class="itemVariants">
-                  <span class="variantBadge">
-                    <i class="fa-solid fa-palette"></i>
-                    {{ item.color?.name || item.color_name }}
-                  </span>
-                  <span class="variantBadge">
+                  <span v-if="item.product?.volume || item.volume" class="variantBadge">
                     <i class="fa-solid fa-ruler"></i>
-                    Talla {{ item.size?.name || item.size_name }}
+                    Tamaño: {{ item.product?.volume || item.volume }}{{ item.product?.typeSize?.abbreviation || 'ml' }}
+                  </span>
+                  <span v-if="item.fragrance?.name || item.fragrance_name" class="variantBadge">
+                    <i class="fa-solid fa-spray-can"></i>
+                    {{ item.fragrance?.name || item.fragrance_name }}
                   </span>
                 </div>
 
@@ -258,7 +272,7 @@ onMounted(async () => {
 
                 <div class="itemTotal">
                   <span class="totalLabel">Total:</span>
-                  <span class="totalPrice">{{ formatPrice(item.total_price || (item.final_price || item.price) * item.quantity) }}</span>
+                  <span class="totalPrice">{{ formatPrice(calculateItemTotal(item)) }}</span>
                 </div>
 
                 <button

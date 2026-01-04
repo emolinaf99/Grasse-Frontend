@@ -21,6 +21,7 @@ const form = reactive({
   customer_email: '',
   customer_name: '',
   customer_phone: '',
+  customer_address: '',
   payment_method: '',
   payment_responsible: '',
   notes: ''
@@ -322,6 +323,11 @@ const createSale = async () => {
     return
   }
 
+  if (!form.customer_address) {
+    mostrarNotificacion('La dirección del cliente es obligatoria', 0)
+    return
+  }
+
   if (!form.payment_method) {
     mostrarNotificacion('Selecciona un método de pago', 0)
     return
@@ -350,6 +356,7 @@ const createSale = async () => {
         customer_email: form.customer_email,
         customer_name: form.customer_name,
         customer_phone: form.customer_phone,
+        customer_address: form.customer_address,
         payment_method: form.payment_method,
         payment_responsible: form.payment_responsible || null,
         notes: form.notes
@@ -372,6 +379,7 @@ const createSale = async () => {
       form.customer_email = ''
       form.customer_name = ''
       form.customer_phone = ''
+      form.customer_address = ''
       form.payment_method = ''
       form.payment_responsible = ''
       form.notes = ''
@@ -578,6 +586,15 @@ const createSale = async () => {
             <div class="form-group">
               <label>Teléfono *</label>
               <input type="tel" v-model="form.customer_phone" placeholder="300 123 4567" required>
+            </div>
+            <div class="form-group">
+              <label>Dirección *</label>
+              <input
+                type="text"
+                v-model="form.customer_address"
+                placeholder="Dirección completa del cliente"
+                required
+              >
             </div>
             <div class="form-group">
               <label>Método de Pago *</label>

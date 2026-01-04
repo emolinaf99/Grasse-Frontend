@@ -1,5 +1,5 @@
 <template>
-  <router-link :to="`/fragrances/${fragrance.id}`" class="fragrance-card">
+  <div class="fragrance-card">
     <div class="fragrance-card__image-container">
       <img
         v-if="mainImage"
@@ -48,7 +48,7 @@
         </span>
       </div>
     </div>
-  </router-link>
+  </div>
 </template>
 
 <script setup>
@@ -118,15 +118,8 @@ const formatGender = (gender) => {
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-  text-decoration: none;
   color: inherit;
   height: 100%;
-}
-
-.fragrance-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 }
 
 .fragrance-card__image-container {
@@ -141,11 +134,6 @@ const formatGender = (gender) => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.fragrance-card:hover .fragrance-card__image {
-  transform: scale(1.05);
 }
 
 .fragrance-card__image-placeholder {

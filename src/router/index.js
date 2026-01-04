@@ -51,12 +51,6 @@ const router = createRouter({
       component: () => import('../views/FragrancesCatalog.vue')
     },
     {
-      path: '/fragrances/:id',
-      name: 'FragranceDetail',
-      component: () => import('../views/FragranceDetail.vue'),
-      props: true
-    },
-    {
       path: '/bag',
       name: 'Bag',
       component: () => import('../views/Bag.vue'),
@@ -151,12 +145,12 @@ const router = createRouter({
       }
     },
     {
-      path: '/compras',
-      name: 'ComprasNecesidades',
-      component: () => import('../views/ComprasNecesidades.vue'),
+      path: '/logistica',
+      name: 'LogisticaNecesidades',
+      component: () => import('../views/LogisticaNecesidades.vue'),
       meta: {
         requiresAuth: true,
-        requiresRole: ['compras', 'admin']
+        requiresRole: ['logistica', 'admin']
       }
     },
     {

@@ -191,17 +191,20 @@ const marcarComoFinalizado = async (pedido) => {
       })
     });
 
-    if (!response.ok) {
-      throw new Error('Error al cambiar el estado del pedido');
-    }
-
     const data = await response.json();
+
+    if (!response.ok) {
+      // Si hay error, mostrar el mensaje del backend
+      const errorMessage = data.message || 'Error al cambiar el estado del pedido';
+      alert(`⚠️ ${errorMessage}`);
+      return;
+    }
 
     if (data.success) {
       alert(`✅ Pedido ${pedido.order_number} marcado como finalizado`);
       await loadPedidos(); // Recargar pedidos
     } else {
-      throw new Error(data.message || 'Error desconocido');
+      alert(`⚠️ ${data.message || 'Error desconocido'}`);
     }
   } catch (err) {
     console.error('Error:', err);

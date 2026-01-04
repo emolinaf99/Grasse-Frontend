@@ -12,7 +12,7 @@ const props = defineProps({
 })
 
 const route = useRoute()
-const titulo = route.name === 'FragranceDetail' || route.name === 'ProductDetail' ? 'TAMBIÉN TE PUEDE INTERESAR' : 'LAS FRAGANCIAS MÁS ELEGIDAS'
+const titulo = route.name === 'ProductDetail' ? 'TAMBIÉN TE PUEDE INTERESAR' : 'LAS FRAGANCIAS MÁS ELEGIDAS'
 
 const fragrances = ref([])
 const loading = ref(true)
@@ -63,10 +63,9 @@ onMounted(async () => {
     </div>
 
     <div class="productsGrid">
-      <RouterLink
+      <div
         v-for="(fragrance, index) in fragrances"
         :key="fragrance.id"
-        :to="`/fragrances/${fragrance.id}`"
         class="fragranceCard"
         :class="{ 'visible': showFragrances, [fragrance.gender]: true }"
         :style="{ transitionDelay: `${index * 0.08}s` }"
@@ -81,7 +80,7 @@ onMounted(async () => {
             ⭐ {{ fragrance.total_vendido }} {{ fragrance.total_vendido === 1 ? 'venta' : 'ventas' }}
           </p>
         </div>
-      </RouterLink>
+      </div>
     </div>
   </section>
 </template>

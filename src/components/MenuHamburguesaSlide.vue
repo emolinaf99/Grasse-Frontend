@@ -13,10 +13,10 @@
     const userStore = useUserStore();
     const userLogged = computed(() => userStore.userLogged);
 
-    // Detectar si es un usuario ERP (ventas, produccion, compras)
+    // Detectar si es un usuario ERP (ventas, produccion, logistica)
     const isERPUser = computed(() => {
         const role = userLogged.value?.role;
-        return role === 'ventas' || role === 'produccion' || role === 'compras';
+        return role === 'ventas' || role === 'produccion' || role === 'logistica';
     });
 
     // Detectar si es admin
@@ -62,12 +62,17 @@
             ];
         }
 
-        if (role === 'compras') {
+        if (role === 'logistica') {
             return [
                 {
-                    path: '/compras',
+                    path: '/logistica',
                     label: 'Fragancias a Comprar',
                     icon: 'fa-shopping-cart'
+                },
+                {
+                    path: '/logistica#envios',
+                    label: 'Gestión de Envíos',
+                    icon: 'fa-shipping-fast'
                 }
             ];
         }
@@ -137,14 +142,14 @@
     <div class="site-home" >
         <i class="fa-solid fa-xmark equis" id="equisOculta"></i>
 
-        <!-- Menú para usuarios ERP (ventas, produccion, compras) -->
+        <!-- Menú para usuarios ERP (ventas, produccion, logistica) -->
         <template v-if="isERPUser">
             <div class="contenedorSiteHome">
                 <div class="contItem" style="background: #333; color: white; font-weight: bold; text-align: center;">
                     <p>{{
                         userLogged?.role === 'ventas' ? 'Panel de Ventas' :
                         userLogged?.role === 'produccion' ? 'Panel de Producción' :
-                        'Panel de Compras'
+                        'Panel de Logística'
                     }}</p>
                 </div>
                 <RouterLink
