@@ -12,7 +12,7 @@
 
     // Composables
     const { createOrder, loading: orderLoading } = useOrder()
-    const { cartItems, cartTotal, loadCart } = useCart()
+    const { cartItems, cartTotal, loadCart, clearCart } = useCart()
     const userStore = useUserStore()
     const router = useRouter()
 
@@ -70,7 +70,7 @@
 
     // Computed para verificar si se puede proceder con el checkout
     const canProceedToCheckout = computed(() => {
-        return isAuthenticated.value && !isCartEmpty.value
+        return !isCartEmpty.value // Solo verificar que el carrito no esté vacío
     })
 
     // Reglas de validación
@@ -196,18 +196,11 @@
     })
 
     const handleSubmit = async () => {
-        // Verificar autenticación y carrito
+        // Verificar carrito
         if (!canProceedToCheckout.value) {
-            if (!isAuthenticated.value) {
-                mostrarNotificacion('Debes iniciar sesión para proceder con la compra', 0)
-                router.push('/login')
-                return
-            }
-            if (isCartEmpty.value) {
-                mostrarNotificacion('Tu bolsa está vacía', 0)
-                router.push('/bag')
-                return
-            }
+            mostrarNotificacion('Tu bolsa está vacía', 0)
+            router.push('/bag')
+            return
         }
 
         // Validar formulario
@@ -242,13 +235,22 @@
                 // Opciones
                 deliveryMethod: checkoutForm.deliveryMethod,
                 paymentMethod: checkoutForm.paymentMethod,
-                billingAddress: checkoutForm.billingAddress
+                billingAddress: checkoutForm.billingAddress,
+
+                // Items del carrito (para usuarios invitados)
+                items: !isAuthenticated.value ? cartItems.value : undefined
             }
 
             const result = await createOrder(orderData)
 
             if (result.success) {
                 console.log('🛒 [CHECKOUT] Orden creada:', result.data)
+
+                // Limpiar carrito para usuarios invitados
+                if (!isAuthenticated.value) {
+                    await clearCart()
+                    console.log('🛒 [CHECKOUT] Carrito de invitado limpiado')
+                }
 
                 // Suscribir al newsletter si el usuario marcó el checkbox
                 if (checkoutForm.newsletter) {
@@ -428,9 +430,10 @@
         // Cargar datos del usuario y carrito
         await userStore.loadUserFromStorage()
 
-        if (isAuthenticated.value) {
-            await loadCart()
+        // Cargar carrito (funciona para usuarios autenticados e invitados)
+        await loadCart()
 
+        if (isAuthenticated.value) {
             // Pre-llenar email si el usuario está autenticado
             if (userStore.user?.email) {
                 checkoutForm.email = userStore.user.email
@@ -825,9 +828,6 @@
                         <span v-if="orderLoading">
                             <i class="fas fa-spinner fa-spin"></i>
                             PROCESANDO...
-                        </span>
-                        <span v-else-if="!isAuthenticated">
-                            INICIA SESIÓN PARA CONTINUAR
                         </span>
                         <span v-else-if="isCartEmpty">
                             CARRITO VACÍO

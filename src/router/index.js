@@ -82,26 +82,20 @@ const router = createRouter({
     {
       path: '/payment/success',
       name: 'PaymentSuccess',
-      component: () => import('../views/PaymentSuccess.vue'),
-      meta: {
-        requiresAuth: true
-      }
+      component: () => import('../views/PaymentSuccess.vue')
+      // No requiere autenticación para invitados
     },
-    { 
+    {
       path: '/payment/failure',
       name: 'PaymentFailure',
-      component: () => import('../views/PaymentFailure.vue'),
-      meta: {
-        requiresAuth: true
-      }
+      component: () => import('../views/PaymentFailure.vue')
+      // No requiere autenticación para invitados
     },
     {
       path: '/payment/pending',
       name: 'PaymentPending',
-      component: () => import('../views/PaymentPending.vue'),
-      meta: {
-        requiresAuth: true
-      }
+      component: () => import('../views/PaymentPending.vue')
+      // No requiere autenticación para invitados
     },
     {
       path: '/category/new',

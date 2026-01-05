@@ -1,15 +1,19 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useApi } from '@/js/composables/useFetch.js'
+import { useUserStore } from '@/js/stores/userLogged.js'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 const orderId = ref(null)
 const orderNumber = ref(null)
 const loading = ref(true)
 const paymentDetails = ref(null)
+
+const isAuthenticated = computed(() => userStore.isLoggedIn)
 
 onMounted(async () => {
   // Obtener order_id de la URL
@@ -91,11 +95,11 @@ const goToHome = () => {
 
         <!-- Botones de acción -->
         <div class="actionButtons">
-          <button @click="goToOrders" class="btnPrimary">
+          <button v-if="isAuthenticated" @click="goToOrders" class="btnPrimary">
             <i class="fas fa-receipt"></i>
             Ver mis pedidos
           </button>
-          <button @click="goToHome" class="btnSecondary">
+          <button @click="goToHome" :class="isAuthenticated ? 'btnSecondary' : 'btnPrimary'">
             <i class="fas fa-home"></i>
             Volver al inicio
           </button>
