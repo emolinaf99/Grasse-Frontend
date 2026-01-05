@@ -11,7 +11,7 @@
     const isAdmin = computed(() => userStore.getUserRole === 'admin');
     const isERPUser = computed(() => {
         const role = userStore.getUserRole;
-        return role === 'ventas' || role === 'produccion' || role === 'compras';
+        return role === 'ventas' || role === 'produccion' || role === 'logistica';
     });
     const route = useRoute()
     const router = useRouter()

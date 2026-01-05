@@ -82,9 +82,9 @@
                 } else if (userRole === 'admin') {
                     console.log('🔑 [LOGIN] Administrador detectado, redirigiendo a /admin')
                     router.push('/admin')
-                } else if (userRole === 'compras') {
-                    console.log('🏢 [LOGIN] Usuario de compras detectado')
-                    // TODO: Agregar ruta de compras cuando esté disponible
+                } else if (userRole === 'logistica') {
+                    console.log('🏢 [LOGIN] Usuario de logistica detectado')
+                    // TODO: Agregar ruta de logistica cuando esté disponible
                     router.push('/')
                 } else if (userRole === 'produccion') {
                     console.log('🏢 [LOGIN] Usuario de producción detectado')
