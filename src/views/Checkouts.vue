@@ -246,11 +246,8 @@
             if (result.success) {
                 console.log('🛒 [CHECKOUT] Orden creada:', result.data)
 
-                // Limpiar carrito para usuarios invitados
-                if (!isAuthenticated.value) {
-                    await clearCart()
-                    console.log('🛒 [CHECKOUT] Carrito de invitado limpiado')
-                }
+                // NOTA: El carrito NO se limpia aquí.
+                // Se limpiará cuando el pago sea confirmado exitosamente en PaymentSuccess.vue
 
                 // Suscribir al newsletter si el usuario marcó el checkbox
                 if (checkoutForm.newsletter) {

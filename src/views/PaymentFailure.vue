@@ -21,7 +21,7 @@ onMounted(async () => {
 
   if (!orderId.value) {
     console.error('No se proporcionó order_id')
-    router.push('/orders')
+    router.push('/')
     return
   }
 
@@ -76,19 +76,19 @@ const goToHome = () => {
         </div>
 
         <!-- Detalles de la orden -->
-        <div class="orderDetails">
+        <div class="orderDetails" v-if="orderNumber">
           <div class="detailRow">
-            <span class="detailLabel">Número de orden:</span>
+            <span class="detailLabel">Número de orden</span>
             <span class="detailValue">{{ orderNumber }}</span>
           </div>
           <div class="detailRow">
-            <span class="detailLabel">Estado:</span>
+            <span class="detailLabel">Estado</span>
             <span class="detailValue statusFailed">Pago rechazado</span>
           </div>
         </div>
 
         <!-- Mensaje informativo -->
-        <div class="infoMessage">
+        <div class="infoMessage error">
           <i class="fas fa-info-circle"></i>
           <div>
             <p class="infoTitle">¿Qué puedes hacer?</p>
@@ -104,15 +104,12 @@ const goToHome = () => {
         <!-- Botones de acción -->
         <div class="actionButtons">
           <button @click="retryPayment" class="btnPrimary">
-            <i class="fas fa-redo"></i>
             Intentar nuevamente
           </button>
           <button v-if="isAuthenticated" @click="goToOrders" class="btnSecondary">
-            <i class="fas fa-receipt"></i>
             Ver mis pedidos
           </button>
           <button @click="goToHome" :class="isAuthenticated ? 'btnTertiary' : 'btnSecondary'">
-            <i class="fas fa-home"></i>
             Volver al inicio
           </button>
         </div>
@@ -122,14 +119,24 @@ const goToHome = () => {
 </template>
 
 <style scoped>
+/* Design System - Paleta minimalista */
 .paymentResultSection {
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+  --color-danger: #B56B6B;
+
   margin-top: 6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
-  background: linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
+  background-color: var(--color-bg);
   min-height: calc(100vh - 6rem);
   padding: 2rem 1rem;
 }
@@ -140,93 +147,84 @@ const goToHome = () => {
   align-items: center;
   justify-content: center;
   width: 100%;
-  max-width: 600px;
+  max-width: 500px;
 }
 
 .loadingState {
   text-align: center;
   padding: 4rem 2rem;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  background: var(--color-white);
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  width: 100%;
 }
 
 .loadingState i {
-  font-size: 3rem;
-  color: #f06baa;
-  margin-bottom: 1.5rem;
+  font-size: 2rem;
+  color: var(--color-light);
+  margin-bottom: 1rem;
 }
 
 .loadingState p {
-  font-size: 1.125rem;
-  color: #666;
+  font-size: 0.875rem;
+  color: var(--color-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .resultContent {
   text-align: center;
-  padding: 3rem 2rem;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  padding: 2.5rem 2rem;
+  background: var(--color-white);
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
   width: 100%;
 }
 
 .resultHeader {
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
 }
 
 .iconCircle {
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 2rem;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 1.5rem;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: scaleIn 0.5s ease-out;
 }
 
 .iconCircle.failure {
-  background: linear-gradient(135deg, rgba(244, 67, 54, 0.1), rgba(211, 47, 47, 0.1));
+  border: 2px solid var(--color-danger);
 }
 
-.iconCircle i {
-  font-size: 3.5rem;
-  color: #f44336;
-}
-
-@keyframes scaleIn {
-  0% {
-    transform: scale(0);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.1);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
+.iconCircle.failure i {
+  font-size: 2rem;
+  color: var(--color-danger);
 }
 
 .resultHeader h1 {
-  font-size: 2rem;
-  color: #222;
+  font-size: 1.25rem;
+  color: var(--color-dark);
   margin: 0 0 0.5rem 0;
-  font-weight: 700;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .resultHeader .subtitle {
-  font-size: 1.125rem;
-  color: #666;
+  font-size: 0.875rem;
+  color: var(--color-medium);
   margin: 0;
 }
 
 .orderDetails {
-  background: #fafafa;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
   text-align: left;
 }
 
@@ -235,7 +233,7 @@ const goToHome = () => {
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .detailRow:last-child {
@@ -243,56 +241,62 @@ const goToHome = () => {
 }
 
 .detailLabel {
-  color: #666;
-  font-size: 0.95rem;
-  font-weight: 500;
+  color: var(--color-light);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .detailValue {
-  color: #222;
-  font-size: 1rem;
-  font-weight: 600;
+  color: var(--color-dark);
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .statusFailed {
-  color: #f44336;
+  color: var(--color-danger);
 }
 
 .infoMessage {
-  background: linear-gradient(135deg, rgba(244, 67, 54, 0.05), rgba(211, 47, 47, 0.05));
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
+  background: var(--color-bg);
+  border-radius: 0 4px 4px 0;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 0.75rem;
   text-align: left;
 }
 
+.infoMessage.error {
+  border-left: 2px solid var(--color-danger);
+}
+
 .infoMessage i {
-  font-size: 1.5rem;
-  color: #f44336;
+  font-size: 1rem;
+  color: var(--color-danger);
   flex-shrink: 0;
-  margin-top: 0.25rem;
+  margin-top: 0.125rem;
 }
 
 .infoMessage .infoTitle {
-  color: #222;
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 0 0 0.75rem 0;
+  color: var(--color-dark);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin: 0 0 0.5rem 0;
 }
 
 .infoMessage ul {
-  color: #666;
-  font-size: 0.95rem;
+  color: var(--color-medium);
+  font-size: 0.8125rem;
   margin: 0;
-  padding-left: 1.25rem;
+  padding-left: 1rem;
   line-height: 1.6;
 }
 
 .infoMessage li {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.25rem;
 }
 
 .infoMessage li:last-child {
@@ -302,61 +306,68 @@ const goToHome = () => {
 .actionButtons {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
   width: 100%;
 }
 
 .btnPrimary,
 .btnSecondary,
 .btnTertiary {
+  width: 100%;
   padding: 1rem 2rem;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
+  border-radius: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.1em;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: opacity 0.2s ease;
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .btnPrimary {
-  background: linear-gradient(135deg, #f06baa, #e85a9b);
-  color: white;
+  background-color: var(--color-dark);
+  color: var(--color-white);
 }
 
 .btnPrimary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(240, 107, 170, 0.3);
+  opacity: 0.9;
 }
 
 .btnSecondary {
   background: transparent;
-  border: 2px solid #f06baa;
-  color: #f06baa;
+  border: 1px solid var(--color-border);
+  color: var(--color-dark);
 }
 
 .btnSecondary:hover {
-  background: rgba(240, 107, 170, 0.05);
-  transform: translateY(-2px);
+  border-color: var(--color-dark);
 }
 
 .btnTertiary {
   background: transparent;
-  border: 2px solid #ddd;
-  color: #666;
+  border: 1px solid var(--color-border);
+  color: var(--color-medium);
 }
 
 .btnTertiary:hover {
-  background: #fafafa;
-  transform: translateY(-2px);
+  border-color: var(--color-medium);
+  color: var(--color-dark);
 }
 
 @media (min-width: 768px) {
+  .paymentResultSection {
+    padding: 3rem 2rem;
+  }
+
+  .resultContent {
+    padding: 3rem 2.5rem;
+  }
+
   .actionButtons {
     flex-direction: row;
     flex-wrap: wrap;
@@ -364,13 +375,22 @@ const goToHome = () => {
   }
 
   .btnPrimary {
-    flex: 0 0 100%;
+    width: 100%;
+    max-width: 280px;
   }
 
   .btnSecondary,
   .btnTertiary {
-    flex: 1;
-    max-width: 250px;
+    width: auto;
+    min-width: 160px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btnPrimary,
+  .btnSecondary,
+  .btnTertiary {
+    transition: none;
   }
 }
 </style>

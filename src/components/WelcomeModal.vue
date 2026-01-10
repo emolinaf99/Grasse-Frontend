@@ -28,20 +28,27 @@ watch(isLoggedIn, (newValue) => {
 })
 
 onMounted(() => {
-  // Solo mostrar el modal si:
-  // 1. No está logueado
-  // 2. No ha visto el modal en esta sesión (guardado en sessionStorage)
-  // 3. No está en la página de login o register
+  // Verificación rápida: si hay token en localStorage, el usuario está logueado
+  const hasAuthToken = localStorage.getItem('authToken')
   const hasSeenModal = sessionStorage.getItem('welcomeModalSeen')
   const currentPath = router.currentRoute.value.path
   const isAuthPage = currentPath === '/login' || currentPath === '/register'
 
-  if (!isLoggedIn.value && !hasSeenModal && !isAuthPage) {
-    // Mostrar el modal después de 3 segundos para no ser intrusivo
-    setTimeout(() => {
-      showModal.value = true
-    }, 3000)
+  // No programar el modal si ya hay sesión o ya lo vio
+  if (hasAuthToken || hasSeenModal || isAuthPage) {
+    return
   }
+
+  // Mostrar el modal después de 3 segundos, pero verificar de nuevo la sesión
+  setTimeout(() => {
+    // Verificar de nuevo antes de mostrar (la sesión pudo cargarse durante el timeout)
+    const stillNoAuth = !isLoggedIn.value && !localStorage.getItem('authToken')
+    const stillNotSeen = !sessionStorage.getItem('welcomeModalSeen')
+
+    if (stillNoAuth && stillNotSeen) {
+      showModal.value = true
+    }
+  }, 3000)
 })
 </script>
 

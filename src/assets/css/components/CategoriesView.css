@@ -1,6 +1,6 @@
 /* =============================================
-   CATEGORIES SECTION - Categorías Mejoradas
-   Diseño: Minimalista elegante
+   CATEGORIES SECTION - Categorias con efecto elegante
+   Diseño: Minimalista elegante (como el Banner)
    Layout: Mobile-first responsive
    ============================================= */
 
@@ -51,21 +51,7 @@
     margin: 0;
 }
 
-.imagesCategories {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 1.5rem;
-    width: 100%;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-}
-
-.imagesCategories::-webkit-scrollbar {
-    display: none;
-}
+/* ==================== SLIDER ==================== */
 
 .vitrinaSlide {
     display: flex;
@@ -91,82 +77,120 @@
     position: relative;
 }
 
+/* ==================== CATEGORY CARD - EFECTO ELEGANTE ==================== */
+
 .blockCategory {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
     flex-shrink: 0;
     scroll-snap-align: start;
-    padding: 0.5rem;
-    transition: transform 0.2s ease;
     cursor: pointer;
-    width: 120px;
+    width: 160px;
+    text-decoration: none;
 }
 
-.blockCategory:hover {
-    transform: translateY(-4px);
-}
-
-.blockCategory img,
-.blockCategory .categoryNoImage {
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 1px solid var(--color-border);
-    transition: border-color 0.2s ease;
-}
-
-.blockCategory .categoryNoImage {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+/* Image wrapper con aspect ratio y overflow */
+.categoryImageWrapper {
+    width: 100%;
+    height: 200px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 4px;
     background: var(--color-bg);
 }
 
-.blockCategory .categoryNoImage i {
-    font-size: 2rem;
-    color: var(--color-light);
+/* Imagen */
+.categoryImageWrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform 0.5s ease;
 }
 
-.blockCategory:hover img,
-.blockCategory:hover .categoryNoImage {
-    border-color: var(--color-accent);
-}
-
-.categoryImageWrapper {
-    width: 100px;
-    height: 100px;
-    flex-shrink: 0;
-}
-
-.categoryImageWrapper img,
+/* Placeholder sin imagen */
 .categoryImageWrapper .categoryNoImage {
     width: 100%;
     height: 100%;
-}
-
-.categoryName {
-    font-weight: 500;
-    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 0.8125rem;
-    color: var(--color-dark);
-    text-align: center;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin: 0;
-    width: 100%;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    hyphens: auto;
-    line-height: 1.3;
-    min-height: 2.6rem;
     display: flex;
     align-items: center;
     justify-content: center;
+    background: linear-gradient(
+        180deg,
+        rgba(165, 138, 121, 0.1) 0%,
+        rgba(165, 138, 121, 0.2) 100%
+    );
 }
+
+.categoryImageWrapper .categoryNoImage i {
+    font-size: 3rem;
+    color: var(--color-accent);
+    opacity: 0.6;
+}
+
+/* Overlay gradiente elegante (como el banner) */
+.categoryOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.1) 0%,
+        rgba(0, 0, 0, 0.5) 100%
+    );
+    z-index: 1;
+    transition: background 0.3s ease;
+}
+
+/* Contenido sobre la imagen */
+.categoryContent {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 1rem 0.75rem;
+    z-index: 2;
+    text-align: center;
+}
+
+/* Nombre de categoria con estilo elegante */
+.categoryName {
+    font-weight: 500;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.75rem;
+    color: var(--color-white);
+    text-align: center;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 0;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    line-height: 1.4;
+    transition: transform 0.3s ease;
+}
+
+/* ==================== HOVER EFFECTS ==================== */
+
+.blockCategory:hover .categoryImageWrapper img {
+    transform: scale(1.08);
+}
+
+.blockCategory:hover .categoryOverlay {
+    background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.15) 0%,
+        rgba(0, 0, 0, 0.6) 100%
+    );
+}
+
+.blockCategory:hover .categoryName {
+    transform: translateY(-4px);
+}
+
+/* ==================== NAVIGATION BUTTONS ==================== */
 
 .contenedorGeneralCategorias {
     width: 100%;
@@ -182,47 +206,51 @@
     flex-direction: row;
     justify-content: space-between;
     position: absolute;
-    top: 30%;
+    top: 40%;
+    transform: translateY(-50%);
     pointer-events: none;
+    padding: 0 0.5rem;
 }
 
 .navButton {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    background: var(--color-white);
+    background: rgba(255, 255, 255, 0.95);
     border: 1px solid var(--color-border);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     pointer-events: auto;
-    transition: all 0.2s ease;
+    transition: all 0.3s ease;
     padding: 0;
     outline: none;
     z-index: 100;
     position: relative;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .navButton:hover {
-    border-color: var(--color-dark);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    background: var(--color-white);
+    border-color: var(--color-accent);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    transform: scale(1.05);
 }
 
 .navButton i {
     font-size: 0.875rem;
-    color: var(--color-light);
-    transition: color 0.2s ease;
+    color: var(--color-medium);
+    transition: color 0.3s ease;
     display: block;
     line-height: 0;
 }
 
 .navButton:hover i {
-    color: var(--color-dark);
+    color: var(--color-accent);
 }
 
-/* ==================== RESPONSIVE ==================== */
+/* ==================== RESPONSIVE - TABLET ==================== */
 
 @media screen and (min-width: 768px) {
     .categoriesSection {
@@ -243,25 +271,28 @@
         width: 90%;
     }
 
-    .imagesCategories {
-        gap: 2rem;
+    .vitrinaSlide {
+        gap: 1.25rem;
     }
 
     .blockCategory {
-        width: 140px;
+        width: 200px;
     }
 
     .categoryImageWrapper {
-        width: 120px;
-        height: 120px;
+        height: 260px;
     }
 
-    .blockCategory .categoryNoImage i {
-        font-size: 2.5rem;
+    .categoryImageWrapper .categoryNoImage i {
+        font-size: 3.5rem;
     }
 
     .categoryName {
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
+    }
+
+    .categoryContent {
+        padding: 1.25rem 1rem;
     }
 
     .navButton {
@@ -272,7 +303,13 @@
     .navButton i {
         font-size: 1rem;
     }
+
+    .botonesSlideOutside {
+        padding: 0 1rem;
+    }
 }
+
+/* ==================== RESPONSIVE - DESKTOP ==================== */
 
 @media screen and (min-width: 1280px) {
     .categoriesSection {
@@ -288,30 +325,59 @@
         font-size: 1.125rem;
     }
 
+    .vitrinaSlide {
+        gap: 1.5rem;
+    }
+
     .blockCategory {
-        width: 170px;
+        width: 240px;
     }
 
     .categoryImageWrapper {
-        width: 150px;
-        height: 150px;
+        height: 320px;
+        border-radius: 6px;
     }
 
-    .blockCategory .categoryNoImage i {
-        font-size: 3rem;
+    .categoryImageWrapper .categoryNoImage i {
+        font-size: 4rem;
     }
 
     .categoryName {
-        font-size: 0.9375rem;
+        font-size: 0.875rem;
+        letter-spacing: 0.12em;
+    }
+
+    .categoryContent {
+        padding: 1.5rem 1.25rem;
+    }
+
+    .navButton {
+        width: 3.5rem;
+        height: 3.5rem;
+    }
+
+    .navButton i {
+        font-size: 1.125rem;
     }
 }
 
-/* Accesibilidad - Reducir movimiento */
+/* ==================== ACCESSIBILITY ==================== */
+
 @media (prefers-reduced-motion: reduce) {
+    .categoryImageWrapper img,
+    .categoryOverlay,
+    .categoryName,
     .blockCategory,
-    .blockCategory img,
     .navButton,
     .navButton i {
         transition: none;
+    }
+
+    .blockCategory:hover .categoryImageWrapper img {
+        transform: none;
+    }
+
+    .blockCategory:hover .categoryName {
+        transform: none;
     }
 }

@@ -56,6 +56,11 @@ const navItems = [
     path: '/admin/nosotros',
     label: 'Quienes Somos',
     icon: 'fa-info-circle'
+  },
+  {
+    path: '/admin/ventas',
+    label: 'Ventas',
+    icon: 'fa-chart-line'
   }
 ];
 

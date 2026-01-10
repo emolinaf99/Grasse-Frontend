@@ -148,6 +148,15 @@ const router = createRouter({
       }
     },
     {
+      path: '/cuentas-por-cobrar',
+      name: 'CuentasPorCobrar',
+      component: () => import('../views/CuentasPorCobrar.vue'),
+      meta: {
+        requiresAuth: true,
+        requiresRole: ['ventas', 'admin']
+      }
+    },
+    {
       path: '/admin',
       component: () => import('../views/AdminPanel.vue'),
       meta: {
@@ -198,6 +207,11 @@ const router = createRouter({
           path: 'nosotros',
           name: 'AdminAboutUs',
           component: () => import('../components/admin/AdminAboutUs.vue')
+        },
+        {
+          path: 'ventas',
+          name: 'AdminVentas',
+          component: () => import('../components/admin/AdminVentas.vue')
         }
       ]
     },

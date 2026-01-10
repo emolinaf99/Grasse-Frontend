@@ -3,15 +3,18 @@ import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useApi } from '@/js/composables/useFetch.js'
 import { useUserStore } from '@/js/stores/userLogged.js'
+import { useCart } from '@/js/composables/useCart.js'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const { clearCart } = useCart()
 
 const orderId = ref(null)
 const orderNumber = ref(null)
 const loading = ref(true)
 const paymentDetails = ref(null)
+const cartCleared = ref(false)
 
 const isAuthenticated = computed(() => userStore.isLoggedIn)
 
@@ -21,7 +24,7 @@ onMounted(async () => {
 
   if (!orderId.value) {
     console.error('No se proporcionó order_id')
-    router.push('/orders')
+    router.push('/')
     return
   }
 
@@ -39,6 +42,19 @@ onMounted(async () => {
     console.error('Error:', err)
   } finally {
     loading.value = false
+
+    // Limpiar el carrito ahora que el usuario llegó a la página de éxito
+    // MercadoPago solo redirige aquí si el pago fue aprobado
+    if (!cartCleared.value) {
+      try {
+        await clearCart()
+        cartCleared.value = true
+        console.log('🛒 [PAYMENT SUCCESS] Carrito limpiado después de pago exitoso')
+      } catch (cartError) {
+        console.error('Error limpiando carrito:', cartError)
+        // No interrumpir el flujo si falla limpiar el carrito
+      }
+    }
   }
 })
 
@@ -67,23 +83,23 @@ const goToHome = () => {
           <div class="iconCircle success">
             <i class="fas fa-check"></i>
           </div>
-          <h1>¡Pago Exitoso!</h1>
+          <h1>Pago Exitoso</h1>
           <p class="subtitle">Tu compra se ha procesado correctamente</p>
         </div>
 
         <!-- Detalles de la orden -->
-        <div class="orderDetails">
+        <div class="orderDetails" v-if="orderNumber">
           <div class="detailRow">
-            <span class="detailLabel">Número de orden:</span>
+            <span class="detailLabel">Número de orden</span>
             <span class="detailValue">{{ orderNumber }}</span>
           </div>
-          <div class="detailRow" v-if="paymentDetails?.paymentDetails">
-            <span class="detailLabel">Método de pago:</span>
-            <span class="detailValue">{{ paymentDetails.paymentDetails.payment_method_id }}</span>
+          <div class="detailRow" v-if="paymentDetails?.total">
+            <span class="detailLabel">Total</span>
+            <span class="detailValue">${{ Number(paymentDetails.total).toLocaleString('es-CO') }}</span>
           </div>
-          <div class="detailRow" v-if="paymentDetails?.paymentDetails">
-            <span class="detailLabel">Monto:</span>
-            <span class="detailValue">${{ paymentDetails.paymentDetails.transaction_amount?.toLocaleString('es-CO') }}</span>
+          <div class="detailRow" v-if="paymentDetails?.customerEmail">
+            <span class="detailLabel">Email</span>
+            <span class="detailValue">{{ paymentDetails.customerEmail }}</span>
           </div>
         </div>
 
@@ -96,11 +112,9 @@ const goToHome = () => {
         <!-- Botones de acción -->
         <div class="actionButtons">
           <button v-if="isAuthenticated" @click="goToOrders" class="btnPrimary">
-            <i class="fas fa-receipt"></i>
             Ver mis pedidos
           </button>
           <button @click="goToHome" :class="isAuthenticated ? 'btnSecondary' : 'btnPrimary'">
-            <i class="fas fa-home"></i>
             Volver al inicio
           </button>
         </div>
@@ -110,14 +124,24 @@ const goToHome = () => {
 </template>
 
 <style scoped>
+/* Design System - Paleta minimalista */
 .paymentResultSection {
+  --color-dark: #2C2C2C;
+  --color-medium: #6B6B6B;
+  --color-light: #9A9A9A;
+  --color-border: #E8E8E8;
+  --color-bg: #FAFAFA;
+  --color-white: #FFFFFF;
+  --color-accent: #A58A79;
+  --color-success: #6B9B6B;
+
   margin-top: 6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
-  background: linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
+  background-color: var(--color-bg);
   min-height: calc(100vh - 6rem);
   padding: 2rem 1rem;
 }
@@ -128,93 +152,81 @@ const goToHome = () => {
   align-items: center;
   justify-content: center;
   width: 100%;
-  max-width: 600px;
+  max-width: 500px;
 }
 
 .loadingState {
   text-align: center;
   padding: 4rem 2rem;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  background: var(--color-white);
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  width: 100%;
 }
 
 .loadingState i {
-  font-size: 3rem;
-  color: #f06baa;
-  margin-bottom: 1.5rem;
+  font-size: 2rem;
+  color: var(--color-light);
+  margin-bottom: 1rem;
 }
 
 .loadingState p {
-  font-size: 1.125rem;
-  color: #666;
+  font-size: 0.875rem;
+  color: var(--color-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .resultContent {
   text-align: center;
-  padding: 3rem 2rem;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  padding: 2.5rem 2rem;
+  background: var(--color-white);
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
   width: 100%;
 }
 
 .resultHeader {
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
 }
 
 .iconCircle {
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 2rem;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 1.5rem;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: scaleIn 0.5s ease-out;
-}
-
-.iconCircle.success {
-  background: linear-gradient(135deg, rgba(76, 175, 80, 0.1), rgba(56, 142, 60, 0.1));
+  border: 2px solid var(--color-success);
 }
 
 .iconCircle i {
-  font-size: 3.5rem;
-  color: #4caf50;
-}
-
-@keyframes scaleIn {
-  0% {
-    transform: scale(0);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.1);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
+  font-size: 2rem;
+  color: var(--color-success);
 }
 
 .resultHeader h1 {
-  font-size: 2rem;
-  color: #222;
+  font-size: 1.25rem;
+  color: var(--color-dark);
   margin: 0 0 0.5rem 0;
-  font-weight: 700;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .resultHeader .subtitle {
-  font-size: 1.125rem;
-  color: #666;
+  font-size: 0.875rem;
+  color: var(--color-medium);
   margin: 0;
 }
 
 .orderDetails {
-  background: #fafafa;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
   text-align: left;
 }
 
@@ -223,7 +235,7 @@ const goToHome = () => {
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .detailRow:last-child {
@@ -231,37 +243,41 @@ const goToHome = () => {
 }
 
 .detailLabel {
-  color: #666;
-  font-size: 0.95rem;
-  font-weight: 500;
+  color: var(--color-light);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .detailValue {
-  color: #222;
-  font-size: 1rem;
-  font-weight: 600;
+  color: var(--color-dark);
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .infoMessage {
-  background: linear-gradient(135deg, rgba(240, 107, 170, 0.05), rgba(232, 90, 155, 0.05));
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
+  background: var(--color-bg);
+  border-left: 2px solid var(--color-accent);
+  border-radius: 0 4px 4px 0;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  align-items: flex-start;
+  gap: 0.75rem;
   text-align: left;
 }
 
 .infoMessage i {
-  font-size: 1.5rem;
-  color: #f06baa;
+  font-size: 1rem;
+  color: var(--color-accent);
   flex-shrink: 0;
+  margin-top: 0.125rem;
 }
 
 .infoMessage p {
-  color: #666;
-  font-size: 0.95rem;
+  color: var(--color-medium);
+  font-size: 0.8125rem;
   margin: 0;
   line-height: 1.6;
 }
@@ -269,49 +285,56 @@ const goToHome = () => {
 .actionButtons {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
   width: 100%;
 }
 
 .btnPrimary,
 .btnSecondary {
+  width: 100%;
   padding: 1rem 2rem;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
+  border-radius: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.1em;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: opacity 0.2s ease;
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .btnPrimary {
-  background: linear-gradient(135deg, #f06baa, #e85a9b);
-  color: white;
+  background-color: var(--color-dark);
+  color: var(--color-white);
 }
 
 .btnPrimary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(240, 107, 170, 0.3);
+  opacity: 0.9;
 }
 
 .btnSecondary {
   background: transparent;
-  border: 2px solid #f06baa;
-  color: #f06baa;
+  border: 1px solid var(--color-border);
+  color: var(--color-dark);
 }
 
 .btnSecondary:hover {
-  background: rgba(240, 107, 170, 0.05);
-  transform: translateY(-2px);
+  border-color: var(--color-dark);
 }
 
 @media (min-width: 768px) {
+  .paymentResultSection {
+    padding: 3rem 2rem;
+  }
+
+  .resultContent {
+    padding: 3rem 2.5rem;
+  }
+
   .actionButtons {
     flex-direction: row;
     justify-content: center;
@@ -319,8 +342,15 @@ const goToHome = () => {
 
   .btnPrimary,
   .btnSecondary {
-    flex: 1;
-    max-width: 250px;
+    width: auto;
+    min-width: 180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btnPrimary,
+  .btnSecondary {
+    transition: none;
   }
 }
 </style>

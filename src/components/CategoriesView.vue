@@ -58,18 +58,22 @@
           >
             <div class="categoryImageWrapper">
               <div v-if="!category.image" class="categoryNoImage">
-                <i class="fa-solid fa-camera"></i>
+                <i class="fa-solid fa-spray-can-sparkles"></i>
               </div>
               <img
                 v-else
                 :src="`/uploads/categories/${category.image}`"
                 :alt="category.name"
               >
+              <!-- Overlay elegante como el banner -->
+              <div class="categoryOverlay"></div>
+              <!-- Nombre sobre la imagen -->
+              <div class="categoryContent">
+                <p class="categoryName">{{ category.name }}</p>
+              </div>
             </div>
-
-            <p class="categoryName">{{ category.name }}</p>
           </RouterLink>
-          
+
         </div>
       </div>
     </div>

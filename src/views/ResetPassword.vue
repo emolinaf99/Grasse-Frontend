@@ -432,17 +432,20 @@ const handleSubmit = async () => {
 
 /* Mensajes de error - borde lateral sutil */
 .error {
-    margin-top: 0.5rem;
+    margin-top: 0.25rem;
     width: 100%;
 }
 
 .error p {
     color: var(--color-danger);
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     margin: 0;
-    padding-left: 0.5rem;
+    padding: 0.375rem 0;
+    padding-left: 0.75rem;
+    background: transparent;
     border-left: 2px solid var(--color-danger);
-    font-weight: 300;
+    font-weight: 400;
+    letter-spacing: 0.02em;
 }
 
 /* Links de navegación - minimalista */
