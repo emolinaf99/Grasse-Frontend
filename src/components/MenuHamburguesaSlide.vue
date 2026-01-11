@@ -13,10 +13,10 @@
     const userStore = useUserStore();
     const userLogged = computed(() => userStore.userLogged);
 
-    // Detectar si es un usuario ERP (ventas, produccion, logistica)
+    // Detectar si es un usuario ERP (comercial, produccion, logistica)
     const isERPUser = computed(() => {
         const role = userLogged.value?.role;
-        return role === 'ventas' || role === 'produccion' || role === 'logistica';
+        return role === 'comercial' || role === 'produccion' || role === 'logistica';
     });
 
     // Detectar si es admin
@@ -37,7 +37,7 @@
     const erpMenuItems = computed(() => {
         const role = userLogged.value?.role;
 
-        if (role === 'ventas') {
+        if (role === 'comercial') {
             return [
                 {
                     path: '/ventas',
@@ -48,6 +48,11 @@
                     path: '/pedidos-erp',
                     label: 'Ver Pedidos',
                     icon: 'fa-box'
+                },
+                {
+                    path: '/cuentas-por-cobrar',
+                    label: 'Cuentas por Cobrar',
+                    icon: 'fa-file-invoice-dollar'
                 }
             ];
         }
@@ -147,7 +152,7 @@
             <div class="contenedorSiteHome">
                 <div class="contItem" style="background: #333; color: white; font-weight: bold; text-align: center;">
                     <p>{{
-                        userLogged?.role === 'ventas' ? 'Panel de Ventas' :
+                        userLogged?.role === 'comercial' ? 'Panel Comercial' :
                         userLogged?.role === 'produccion' ? 'Panel de Producción' :
                         'Panel de Logística'
                     }}</p>

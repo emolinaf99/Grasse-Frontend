@@ -49,7 +49,7 @@ onMounted(async () => {
     return;
   }
 
-  if (userStore.user.role !== 'ventas' && userStore.user.role !== 'admin') {
+  if (userStore.user.role !== 'comercial' && userStore.user.role !== 'admin') {
     mostrarNotificacion('No tienes permisos para acceder a esta sección', 0);
     router.push('/');
     return;
@@ -393,7 +393,7 @@ const getProgressPercentage = (order) => {
                   <strong>{{ formatPrice(payment.amount) }}</strong>
                   <span class="payment-date">{{ formatDate(payment.created_at) }}</span>
                   <div v-if="payment.registeredByUser" class="payment-user">
-                    Registrado por: {{ payment.registeredByUser.name }}
+                    Registrado por: {{ payment.registeredByUser.first_name }} {{ payment.registeredByUser.last_name }}
                   </div>
                   <div v-if="payment.notes" class="payment-notes">{{ payment.notes }}</div>
                 </div>
@@ -1211,7 +1211,7 @@ const getProgressPercentage = (order) => {
 @media screen and (max-width: 768px) {
   .cuentas-container {
     padding: 1rem;
-    margin-top: 6rem;
+    margin-top: 7.5rem;
   }
 
   .cuenta-header {

@@ -126,7 +126,7 @@ const router = createRouter({
       component: () => import('../views/VentasManual.vue'),
       meta: {
         requiresAuth: true,
-        requiresRole: ['ventas', 'admin']
+        requiresRole: ['comercial', 'admin']
       }
     },
     {
@@ -135,7 +135,7 @@ const router = createRouter({
       component: () => import('../views/PedidosERP.vue'),
       meta: {
         requiresAuth: true,
-        requiresRole: ['ventas', 'produccion', 'admin']
+        requiresRole: ['comercial', 'produccion', 'admin']
       }
     },
     {
@@ -153,7 +153,7 @@ const router = createRouter({
       component: () => import('../views/CuentasPorCobrar.vue'),
       meta: {
         requiresAuth: true,
-        requiresRole: ['ventas', 'admin']
+        requiresRole: ['comercial', 'admin']
       }
     },
     {

@@ -76,8 +76,8 @@
 
                 // Redirigir según el rol del usuario
                 const userRole = data.value.user?.role
-                if (userRole === 'ventas') {
-                    console.log('🏢 [LOGIN] Usuario de ventas detectado, redirigiendo a /ventas')
+                if (userRole === 'comercial') {
+                    console.log('🏢 [LOGIN] Usuario comercial detectado, redirigiendo a /ventas')
                     router.push('/ventas')
                 } else if (userRole === 'admin') {
                     console.log('🔑 [LOGIN] Administrador detectado, redirigiendo a /admin')

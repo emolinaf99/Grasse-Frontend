@@ -16,12 +16,12 @@ const filterStatus = ref('');
 
 // Computed
 const isProduccion = computed(() => userRole.value === 'produccion');
-const isVentas = computed(() => userRole.value === 'ventas');
+const isComercial = computed(() => userRole.value === 'comercial');
 const isAdmin = computed(() => userRole.value === 'admin');
 
 const pageTitle = computed(() => {
   if (isProduccion.value) return 'Todos los Pedidos - Producción';
-  if (isVentas.value) return 'Mis Ventas';
+  if (isComercial.value) return 'Mis Ventas';
   return 'Todos los Pedidos';
 });
 
@@ -37,7 +37,7 @@ const loadPedidos = async () => {
 
     // Determinar endpoint según rol
     let endpoint = '';
-    if (isVentas.value) {
+    if (isComercial.value) {
       endpoint = `/api/erp/ventas/mis-ventas?limit=${limit}&offset=${offset}`;
     } else {
       // produccion o admin

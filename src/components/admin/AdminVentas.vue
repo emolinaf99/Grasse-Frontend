@@ -552,7 +552,7 @@ onMounted(() => {
                   <strong>{{ formatPrice(payment.amount) }}</strong>
                   <span style="color: #999;"> - {{ formatDate(payment.created_at) }}</span>
                   <div v-if="payment.registeredByUser" style="font-size: 0.75rem; color: #666;">
-                    Registrado por: {{ payment.registeredByUser.name }}
+                    Registrado por: {{ payment.registeredByUser.first_name }} {{ payment.registeredByUser.last_name }}
                   </div>
                   <div v-if="payment.notes" style="font-size: 0.8rem; color: #666; margin-top: 0.25rem;">
                     {{ payment.notes }}

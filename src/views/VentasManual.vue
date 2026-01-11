@@ -65,7 +65,7 @@ onMounted(async () => {
     return
   }
 
-  if (userStore.user.role !== 'ventas' && userStore.user.role !== 'admin') {
+  if (userStore.user.role !== 'comercial' && userStore.user.role !== 'admin') {
     mostrarNotificacion('No tienes permisos para acceder a esta sección', 0)
     router.push('/')
     return

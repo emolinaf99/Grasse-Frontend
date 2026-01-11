@@ -78,7 +78,7 @@ export const useUserStore = defineStore('userLogged', {
             console.log('🔄 [SYNC] Iniciando sincronización de localStorage a backend...');
 
             // Solo sincronizar si el usuario tiene rol 'cliente'
-            // Para otros roles (admin, ventas, logistica, produccion, mayorista) mantener en localStorage
+            // Para otros roles (admin, comercial, logistica, produccion, mayorista) mantener en localStorage
             if (this.userLogged?.role !== 'cliente') {
                 console.log('🔄 [SYNC] ⏭️ Usuario con rol', this.userLogged?.role, '- No se sincroniza, datos permanecen en localStorage');
                 return;
