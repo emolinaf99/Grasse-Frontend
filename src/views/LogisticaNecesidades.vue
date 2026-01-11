@@ -104,6 +104,16 @@ const formatNumber = (num) => {
     return new Intl.NumberFormat('es-CO').format(validNum);
 };
 
+// Helper para obtener etiqueta de género
+const getGenderLabel = (gender) => {
+    switch (gender) {
+        case 'masculino': return '(M)';
+        case 'femenino': return '(F)';
+        case 'unisex': return '(U)';
+        default: return '';
+    }
+};
+
 // Computed para generar el mensaje de pedido
 const mensajePedido = computed(() => {
     if (filteredNecesidades.value.length === 0) {
@@ -113,8 +123,9 @@ const mensajePedido = computed(() => {
     const items = filteredNecesidades.value.map(item => {
         const fragranceName = (item.fragrance_name || '').trim();
         const houseName = (item.house_name || '').trim();
+        const genderLabel = getGenderLabel(item.gender);
         const gramos = formatNumber(item.total_gramos_fragancia);
-        return `- ${fragranceName} / ${houseName}: ${gramos} gramos`;
+        return `- ${fragranceName} ${genderLabel} / ${houseName}: ${gramos} gramos`;
     }).join('\n');
 
     return `Buenos dias como estas? para realizar el siguiente pedido por favor:\n\n${items}`;
@@ -481,6 +492,9 @@ onMounted(() => {
                             <span class="house-name">{{ item.house_name }}</span>
                             <span class="fragrance-divider">/</span>
                             <span class="fragrance-name">{{ item.fragrance_name }}</span>
+                            <span class="gender-badge" :class="item.gender">
+                                {{ item.gender === 'masculino' ? 'M' : item.gender === 'femenino' ? 'F' : 'U' }}
+                            </span>
                         </div>
                         <div class="fragrance-fecha" v-if="item.fecha_pedido_mas_antiguo">
                             <i class="fas fa-clock"></i>
@@ -656,12 +670,16 @@ onMounted(() => {
                         >
                             <input
                                 type="checkbox"
-                                :value="`${item.fragrance_name} / ${item.house_name}`"
-                                @change="toggleReferenciaAgotada(`${item.fragrance_name} / ${item.house_name}`)"
-                                :checked="referenciasAgotadas.includes(`${item.fragrance_name} / ${item.house_name}`)"
+                                :value="`${item.fragrance_name} (${item.gender === 'masculino' ? 'M' : item.gender === 'femenino' ? 'F' : 'U'}) / ${item.house_name}`"
+                                @change="toggleReferenciaAgotada(`${item.fragrance_name} (${item.gender === 'masculino' ? 'M' : item.gender === 'femenino' ? 'F' : 'U'}) / ${item.house_name}`)"
+                                :checked="referenciasAgotadas.includes(`${item.fragrance_name} (${item.gender === 'masculino' ? 'M' : item.gender === 'femenino' ? 'F' : 'U'}) / ${item.house_name}`)"
                             />
                             <span class="referencia-text">
-                                {{ item.fragrance_name }} / {{ item.house_name }}
+                                {{ item.fragrance_name }}
+                                <span class="gender-badge-small" :class="item.gender">
+                                    {{ item.gender === 'masculino' ? 'M' : item.gender === 'femenino' ? 'F' : 'U' }}
+                                </span>
+                                / {{ item.house_name }}
                             </span>
                         </label>
                     </div>
@@ -970,6 +988,32 @@ onMounted(() => {
     font-size: 1rem;
     font-weight: 400;
     color: var(--color-dark);
+}
+
+.gender-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    margin-left: 0.5rem;
+    flex-shrink: 0;
+}
+
+.gender-badge.masculino {
+    background: #5B4537;
+}
+
+.gender-badge.femenino {
+    background: #B68778;
+}
+
+.gender-badge.unisex {
+    background: #A58A79;
 }
 
 .fragrance-total {
@@ -1322,6 +1366,36 @@ onMounted(() => {
     font-size: 0.95rem;
     color: #2C2C2C;
     flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+}
+
+.gender-badge-small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    font-size: 0.625rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    margin: 0 0.25rem;
+    flex-shrink: 0;
+}
+
+.gender-badge-small.masculino {
+    background: #5B4537;
+}
+
+.gender-badge-small.femenino {
+    background: #B68778;
+}
+
+.gender-badge-small.unisex {
+    background: #A58A79;
 }
 
 .finalizar-button {

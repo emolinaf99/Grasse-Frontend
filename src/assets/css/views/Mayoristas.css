@@ -157,10 +157,72 @@
   margin: 0;
 }
 
+/* How It Works Section */
+.howItWorksSection {
+  padding: 4rem 0;
+  background: var(--color-bg);
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.stepCard {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 1.5rem;
+  text-align: center;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.stepCard:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.stepNumber {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-accent);
+  color: var(--color-white);
+  font-size: 1.25rem;
+  font-weight: 600;
+  border-radius: 50%;
+}
+
+.stepTitle {
+  font-size: 1rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+  margin: 0 0 0.75rem 0;
+}
+
+.stepDescription {
+  font-size: 0.875rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-medium);
+  margin: 0;
+}
+
 /* Requirements Section */
 .requirementsSection {
   padding: 4rem 0;
-  background: var(--color-bg);
+  background: var(--color-white);
 }
 
 .requirementsList {
@@ -437,6 +499,22 @@
     flex-direction: row;
   }
 
+  .stepsGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+
+  .stepCard {
+    padding: 2rem 1.5rem;
+  }
+
+  /* Centrar el último step en tablet */
+  .stepsGrid .stepCard:last-child {
+    grid-column: 1 / -1;
+    max-width: 50%;
+    margin: 0 auto;
+  }
+
   .ctaTitle {
     font-size: 1.75rem;
   }
@@ -499,6 +577,27 @@
     font-size: 0.9375rem;
   }
 
+  .stepsGrid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1.5rem;
+  }
+
+  .stepsGrid .stepCard:last-child {
+    grid-column: auto;
+    max-width: none;
+    margin: 0;
+  }
+
+  .stepCard {
+    padding: 2rem 1rem;
+  }
+
+  .stepNumber {
+    width: 56px;
+    height: 56px;
+    font-size: 1.5rem;
+  }
+
   .ctaTitle {
     font-size: 2rem;
   }
@@ -514,6 +613,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .benefitCard,
+  .stepCard,
   .submitBtn,
   .ctaBtn,
   .ctaBtn i {

@@ -4,13 +4,11 @@ import mensajeNotificacionFront from '@/js/mensajeNotificacionFront.js'
 
 // Form data
 const formData = ref({
-  company_name: '',
   contact_name: '',
   email: '',
   phone: '',
   city: '',
-  business_type: '',
-  estimated_volume: '',
+  social_media: '',
   message: ''
 })
 
@@ -26,8 +24,7 @@ const validateEmail = (email) => {
 // Handle form submission
 const handleSubmit = async () => {
   // Validation
-  if (!formData.value.company_name || !formData.value.contact_name ||
-      !formData.value.email || !formData.value.phone) {
+  if (!formData.value.contact_name || !formData.value.email || !formData.value.phone) {
     mensajeNotificacionFront('Por favor completa todos los campos obligatorios', 0)
     return
   }
@@ -55,13 +52,11 @@ const handleSubmit = async () => {
       submitted.value = true
       // Reset form
       formData.value = {
-        company_name: '',
         contact_name: '',
         email: '',
         phone: '',
         city: '',
-        business_type: '',
-        estimated_volume: '',
+        social_media: '',
         message: ''
       }
     } else {
@@ -83,37 +78,66 @@ const scrollToContact = () => {
   }
 }
 
-// Benefits data
+// Benefits data - Modelo de revendedor sin inventario
 const benefits = [
   {
-    icon: 'fa-tags',
-    title: 'Precios Especiales',
-    description: 'Descuentos exclusivos por volumen de compra para mayoristas'
+    icon: 'fa-box-open',
+    title: 'Sin Inventario',
+    description: 'Tú generas la venta, nosotros preparamos y enviamos directamente al cliente final'
   },
   {
-    icon: 'fa-boxes-stacked',
-    title: 'Pedidos Mínimos',
-    description: 'Cantidades mínimas accesibles para iniciar tu negocio'
+    icon: 'fa-percent',
+    title: 'Comisiones Atractivas',
+    description: 'Gana una comisión por cada venta al cumplir el mínimo mensual de 6 productos'
+  },
+  {
+    icon: 'fa-palette',
+    title: 'Kit de Mostrario',
+    description: 'Inicia con un kit de muestra para que tus clientes conozcan las fragancias'
   },
   {
     icon: 'fa-truck-fast',
-    title: 'Envíos Prioritarios',
-    description: 'Despachos rápidos a todo el país con seguimiento'
+    title: 'Envío Directo',
+    description: 'Enviamos a la dirección de tu cliente con tu nombre como remitente'
+  },
+  {
+    icon: 'fa-shield-check',
+    title: 'Sin Riesgo',
+    description: 'No necesitas invertir en stock, solo vendes y nosotros nos encargamos del resto'
   },
   {
     icon: 'fa-headset',
-    title: 'Asesoría Personalizada',
-    description: 'Acompañamiento constante para hacer crecer tu negocio'
+    title: 'Soporte Continuo',
+    description: 'Asesoría personalizada para ayudarte a crecer tus ventas'
+  }
+]
+
+// How it works steps
+const howItWorks = [
+  {
+    step: '1',
+    title: 'Adquiere tu Mostrario',
+    description: 'Compra el kit de muestra inicial para que tus clientes puedan oler las fragancias'
   },
   {
-    icon: 'fa-certificate',
-    title: 'Productos de Calidad',
-    description: 'Fragancias inspiradas en marcas premium con garantía'
+    step: '2',
+    title: 'Genera Ventas',
+    description: 'Promociona los productos y recibe pedidos de tus clientes'
   },
   {
-    icon: 'fa-handshake',
-    title: 'Alianza Comercial',
-    description: 'Construye un negocio rentable con nuestro respaldo'
+    step: '3',
+    title: 'Registra el Pedido',
+    description: 'Ingresa el pedido en nuestra plataforma con los datos de envío del cliente'
+  },
+  {
+    step: '4',
+    title: 'Nosotros Enviamos',
+    description: 'Preparamos el producto y lo enviamos directamente al cliente final'
+  },
+  {
+    step: '5',
+    title: 'Recibe tu Comisión',
+    description: 'Al final del mes, liquidamos tu comisión por todas las ventas realizadas'
   }
 ]
 </script>
@@ -123,9 +147,9 @@ const benefits = [
     <!-- Hero Section -->
     <section class="mayoristasHero" style="background: linear-gradient(135deg, #2C2C2C 0%, #6B6B6B 100%); padding: 5rem 2rem; min-height: 400px; display: flex; align-items: center; justify-content: center;">
       <div style="max-width: 800px; margin: 0 auto; text-align: center;">
-        <h1 style="color: white; font-size: 2.5rem; margin-bottom: 1.5rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.2;">VENTA AL POR MAYOR</h1>
+        <h1 style="color: white; font-size: 2.5rem; margin-bottom: 1.5rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.2;">SÉ REVENDEDOR GRASSE</h1>
         <p style="color: white; font-size: 1.125rem; line-height: 1.6; font-weight: 300; opacity: 0.95;">
-          Únete a nuestra red de distribuidores y haz crecer tu negocio con fragancias de calidad premium
+          Genera ingresos vendiendo fragancias premium sin necesidad de inventario. Tú vendes, nosotros enviamos.
         </p>
       </div>
     </section>
@@ -133,9 +157,9 @@ const benefits = [
     <!-- Benefits Grid -->
     <section class="benefitsSection">
       <div class="container">
-        <h2 class="sectionTitle">BENEFICIOS PARA MAYORISTAS</h2>
+        <h2 class="sectionTitle">BENEFICIOS PARA REVENDEDORES</h2>
         <p class="sectionSubtitle">
-          Descubre las ventajas de trabajar con Grasse
+          Descubre las ventajas de nuestro modelo sin inventario
         </p>
 
         <div class="benefitsGrid">
@@ -150,22 +174,40 @@ const benefits = [
       </div>
     </section>
 
+    <!-- How It Works Section -->
+    <section class="howItWorksSection">
+      <div class="container">
+        <h2 class="sectionTitle">¿CÓMO FUNCIONA?</h2>
+        <p class="sectionSubtitle">
+          Un proceso simple para que empieces a generar ingresos
+        </p>
+
+        <div class="stepsGrid">
+          <div v-for="(step, index) in howItWorks" :key="index" class="stepCard">
+            <div class="stepNumber">{{ step.step }}</div>
+            <h3 class="stepTitle">{{ step.title }}</h3>
+            <p class="stepDescription">{{ step.description }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Requirements Section -->
     <section class="requirementsSection">
       <div class="container">
         <h2 class="sectionTitle">REQUISITOS</h2>
         <p class="sectionSubtitle">
-          Condiciones para convertirte en distribuidor autorizado
+          Condiciones para convertirte en revendedor autorizado
         </p>
 
         <div class="requirementsList">
           <div class="requirementItem">
             <i class="fa-solid fa-check-circle"></i>
-            <span>Contar con establecimiento comercial o negocio establecido</span>
+            <span>Adquirir el kit de mostrario inicial para mostrar las fragancias</span>
           </div>
           <div class="requirementItem">
             <i class="fa-solid fa-check-circle"></i>
-            <span>Capacidad de compra mínima mensual</span>
+            <span>Venta mínima de 6 productos al mes para recibir comisión</span>
           </div>
           <div class="requirementItem">
             <i class="fa-solid fa-check-circle"></i>
@@ -190,18 +232,7 @@ const benefits = [
         <form @submit.prevent="handleSubmit" class="contactForm">
           <div class="formRow">
             <div class="formGroup">
-              <label for="company_name">Nombre de la Empresa *</label>
-              <input
-                id="company_name"
-                v-model="formData.company_name"
-                type="text"
-                placeholder="Nombre de tu empresa o negocio"
-                required
-              />
-            </div>
-
-            <div class="formGroup">
-              <label for="contact_name">Nombre del Contacto *</label>
+              <label for="contact_name">Nombre Completo *</label>
               <input
                 id="contact_name"
                 v-model="formData.contact_name"
@@ -210,9 +241,7 @@ const benefits = [
                 required
               />
             </div>
-          </div>
 
-          <div class="formRow">
             <div class="formGroup">
               <label for="email">Correo Electrónico *</label>
               <input
@@ -223,9 +252,11 @@ const benefits = [
                 required
               />
             </div>
+          </div>
 
+          <div class="formRow">
             <div class="formGroup">
-              <label for="phone">Teléfono *</label>
+              <label for="phone">Teléfono / WhatsApp *</label>
               <input
                 id="phone"
                 v-model="formData.phone"
@@ -234,42 +265,27 @@ const benefits = [
                 required
               />
             </div>
-          </div>
 
-          <div class="formRow">
             <div class="formGroup">
               <label for="city">Ciudad</label>
               <input
                 id="city"
                 v-model="formData.city"
                 type="text"
-                placeholder="Ciudad donde opera tu negocio"
+                placeholder="Ciudad donde resides"
               />
-            </div>
-
-            <div class="formGroup">
-              <label for="business_type">Tipo de Negocio</label>
-              <select id="business_type" v-model="formData.business_type">
-                <option value="">Selecciona una opción</option>
-                <option value="Tienda física">Tienda física</option>
-                <option value="Tienda online">Tienda online</option>
-                <option value="Distribuidor">Distribuidor</option>
-                <option value="Boutique">Boutique</option>
-                <option value="Otro">Otro</option>
-              </select>
             </div>
           </div>
 
           <div class="formRow">
             <div class="formGroup">
-              <label for="estimated_volume">Volumen Estimado de Compra Mensual</label>
-              <select id="estimated_volume" v-model="formData.estimated_volume">
-                <option value="">Selecciona un rango</option>
-                <option value="10-50 unidades">10-50 unidades</option>
-                <option value="50-100 unidades">50-100 unidades</option>
-                <option value="100-200 unidades">100-200 unidades</option>
-                <option value="Más de 200 unidades">Más de 200 unidades</option>
-              </select>
+              <label for="social_media">Instagram / TikTok / Facebook (opcional)</label>
+              <input
+                id="social_media"
+                v-model="formData.social_media"
+                type="text"
+                placeholder="@tu_usuario o enlace a tu perfil"
+              />
             </div>
           </div>
 
@@ -303,10 +319,10 @@ const benefits = [
       <div class="container">
         <h2 class="ctaTitle">¿LISTO PARA EMPEZAR?</h2>
         <p class="ctaText">
-          Únete a nuestra red de distribuidores y lleva fragancias de calidad premium a tus clientes
+          Comienza a generar ingresos vendiendo fragancias premium sin preocuparte por inventarios ni envíos
         </p>
         <button class="ctaBtn" @click="scrollToContact">
-          Solicitar Información
+          Quiero ser Revendedor
           <i class="fa-solid fa-arrow-right"></i>
         </button>
       </div>

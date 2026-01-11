@@ -85,7 +85,9 @@ onMounted(async () => {
           <h3 class="productName">{{ product.name }}</h3>
           <p v-if="product.category" class="productCategory">
             {{ product.category.name }}
-            <span v-if="product.volume?.name"> - {{ product.volume.name }}</span>
+          </p>
+          <p v-if="product.volume && product.category?.typeSize?.abbreviation" class="productSize">
+            {{ product.volume }} {{ product.category.typeSize.abbreviation }}
           </p>
           <div class="productPrice">
             <span v-if="product.discount_percentage > 0" class="originalPrice">

@@ -584,7 +584,7 @@
                         <p>{{ errors.email }}</p>
                     </div>
                     <div class="checkCO">
-                        <input class="none" type="checkbox" v-model="checkoutForm.newsletter" id="newsletter" name="newsletter">
+                        <input type="checkbox" v-model="checkoutForm.newsletter" id="newsletter" name="newsletter">
                         <label for="newsletter"></label>
                         <p>Enviarme novedades y ofertas por correo electrónico</p>
                     </div>
@@ -665,7 +665,7 @@
                         <p>{{ errors.phone }}</p>
                     </div>
                     <div class="checkCO">
-                        <input class="none" type="checkbox" v-model="checkoutForm.saveInfo" id="saveInfo" name="saveInfo">
+                        <input type="checkbox" v-model="checkoutForm.saveInfo" id="saveInfo" name="saveInfo">
                         <label for="saveInfo"></label>
                         <p>Guardar mi información y consultar más rápidamente la próxima vez</p>
                     </div>
@@ -840,3 +840,195 @@
         
     </section>
 </template>
+
+<style>
+/* ========================================
+   CHECKBOXES - Override global styles from main.css
+   ======================================== */
+
+.checkCO {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 0.75rem !important;
+  margin: 0.5rem 0 !important;
+}
+
+/* Ocultar el checkbox nativo */
+.checkCO input[type="checkbox"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  pointer-events: none !important;
+  display: block !important;
+}
+
+/* Label como checkbox visual - RESET de estilos globales */
+.checkCO input[type="checkbox"] + label {
+  display: inline-block !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  max-width: 20px !important;
+  max-height: 20px !important;
+  padding: 0 !important;
+  padding-left: 0 !important;
+  margin: 0 !important;
+  border: 2px solid #E8E8E8 !important;
+  border-radius: 3px !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  position: relative !important;
+  background: #FFFFFF !important;
+  transition: all 0.2s ease !important;
+  box-sizing: border-box !important;
+  line-height: normal !important;
+}
+
+/* Eliminar pseudo-elementos globales */
+.checkCO input[type="checkbox"] + label::before {
+  display: none !important;
+  content: none !important;
+}
+
+.checkCO input[type="checkbox"] + label:hover {
+  border-color: #2C2C2C !important;
+}
+
+/* Checkbox marcado - fondo negro */
+.checkCO input[type="checkbox"]:checked + label {
+  background: #2C2C2C !important;
+  border-color: #2C2C2C !important;
+}
+
+.checkCO input[type="checkbox"]:checked + label::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Checkmark blanco */
+.checkCO input[type="checkbox"]:checked + label::after {
+  content: '' !important;
+  display: block !important;
+  position: absolute !important;
+  top: 2px !important;
+  left: 5px !important;
+  width: 5px !important;
+  height: 10px !important;
+  border: solid #FFFFFF !important;
+  border-width: 0 2px 2px 0 !important;
+  transform: rotate(45deg) !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+.checkCO p {
+  font-size: 0.8125rem !important;
+  color: #6B6B6B !important;
+  margin: 0 !important;
+  line-height: 1.5 !important;
+  flex: 1 !important;
+  padding-top: 1px !important;
+  padding-left: 0 !important;
+}
+
+/* ========================================
+   RADIO BUTTON OPTIONS - Override global styles from main.css
+   ======================================== */
+
+.blockIntoButton {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.75rem !important;
+}
+
+/* Ocultar el radio nativo */
+.blockIntoButton input[type="radio"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  pointer-events: none !important;
+  display: block !important;
+}
+
+/* Label como radio visual - RESET de estilos globales */
+.blockIntoButton input[type="radio"] + label {
+  display: inline-block !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  max-width: 20px !important;
+  max-height: 20px !important;
+  padding: 0 !important;
+  padding-left: 0 !important;
+  margin: 0 !important;
+  border: 2px solid #E8E8E8 !important;
+  border-radius: 50% !important;
+  cursor: pointer !important;
+  position: relative !important;
+  background: #FFFFFF !important;
+  transition: all 0.2s ease !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  line-height: normal !important;
+}
+
+/* Eliminar pseudo-elementos globales */
+.blockIntoButton input[type="radio"] + label::before {
+  display: none !important;
+  content: none !important;
+}
+
+.blockIntoButton input[type="radio"] + label:hover {
+  border-color: #2C2C2C !important;
+}
+
+/* Radio marcado - borde negro con fondo blanco */
+.blockIntoButton input[type="radio"]:checked + label {
+  border-color: #2C2C2C !important;
+  background: #FFFFFF !important;
+}
+
+.blockIntoButton input[type="radio"]:checked + label::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Círculo negro interior cuando está seleccionado */
+.blockIntoButton input[type="radio"]:checked + label::after {
+  content: '' !important;
+  display: block !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  background: #2C2C2C !important;
+  border: none !important;
+}
+
+.blockIntoButton p {
+  font-size: 0.875rem !important;
+  color: #2C2C2C !important;
+  margin: 0 !important;
+  font-weight: 400 !important;
+  padding-left: 0 !important;
+  line-height: 1.4 !important;
+}
+
+.blockIntoButton i {
+  font-size: 1.125rem;
+  color: #A58A79;
+}
+
+.blockIntoButton img {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+</style>

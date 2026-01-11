@@ -123,7 +123,7 @@ select.inputCheckout {
 }
 
 /* ========================================
-   CHECKBOXES
+   CHECKBOXES - Custom styled
    ======================================== */
 
 .checkCO {
@@ -133,37 +133,54 @@ select.inputCheckout {
   margin: 0.5rem 0;
 }
 
+/* Ocultar el checkbox nativo */
 .checkCO input[type="checkbox"] {
-  display: none;
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 
+/* Label como checkbox visual */
 .checkCO input[type="checkbox"] + label {
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--color-border);
-  border-radius: 2px;
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  border: 2px solid var(--color-border);
+  border-radius: 3px;
   cursor: pointer;
   flex-shrink: 0;
   position: relative;
   background: var(--color-white);
   transition: all 0.2s ease;
-  margin-top: 0.125rem;
+  margin-top: 0;
+  box-sizing: border-box;
 }
 
+.checkCO input[type="checkbox"] + label:hover {
+  border-color: var(--color-dark);
+}
+
+/* Checkbox marcado - fondo negro */
 .checkCO input[type="checkbox"]:checked + label {
   background: var(--color-dark);
   border-color: var(--color-dark);
 }
 
+/* Checkmark blanco */
 .checkCO input[type="checkbox"]:checked + label::after {
-  content: '✓';
+  content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: var(--color-white);
-  font-size: 0.75rem;
-  font-weight: 600;
+  top: 3px;
+  left: 6px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--color-white);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .checkCO p {
@@ -172,10 +189,11 @@ select.inputCheckout {
   margin: 0;
   line-height: 1.5;
   flex: 1;
+  padding-top: 1px;
 }
 
 /* ========================================
-   RADIO BUTTON OPTIONS
+   RADIO BUTTON OPTIONS - Custom styled
    ======================================== */
 
 .buttonCO {
@@ -215,26 +233,43 @@ select.inputCheckout {
   gap: 0.75rem;
 }
 
+/* Ocultar el radio nativo */
 .blockIntoButton input[type="radio"] {
-  display: none;
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 
+/* Label como radio visual */
 .blockIntoButton input[type="radio"] + label {
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--color-border);
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  border: 2px solid var(--color-border);
   border-radius: 50%;
   cursor: pointer;
   position: relative;
   background: var(--color-white);
   transition: all 0.2s ease;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-.blockIntoButton input[type="radio"]:checked + label {
+.blockIntoButton input[type="radio"] + label:hover {
   border-color: var(--color-dark);
 }
 
+/* Radio marcado - borde negro */
+.blockIntoButton input[type="radio"]:checked + label {
+  border-color: var(--color-dark);
+  background: var(--color-white);
+}
+
+/* Círculo negro interior cuando está seleccionado */
 .blockIntoButton input[type="radio"]:checked + label::after {
   content: '';
   position: absolute;

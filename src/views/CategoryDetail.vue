@@ -106,6 +106,9 @@
               <div class="product-card__info">
                 <p class="product-card__category">{{ product.category?.name }}</p>
                 <h3 class="product-card__name">{{ product.name }}</h3>
+                <p v-if="product.volume && product.category?.typeSize?.abbreviation" class="product-card__size">
+                  {{ product.volume }} {{ product.category.typeSize.abbreviation }}
+                </p>
                 <div class="product-card__price">
                   <span v-if="product.discount_percentage > 0" class="price-original">
                     {{ formatPrice(product.price) }}
@@ -345,11 +348,11 @@ const loadCategoryData = async () => {
       category.value = {
         id: 'top',
         name: 'Lo Más Elegido',
-        description: 'Los productos más elegidos por nuestros clientes',
+        description: 'Los productos más vendidos por nuestros clientes',
         image: null,
         type_size_id: null
       };
-      apiUrl = '/api/products/nuevo';
+      apiUrl = '/api/products/mas-vendidos?limit=4';
     } else if (categoryId === 'discount' || categoryId === 'rebajas' || categoryId === 'sale') {
       // Asignar categoría ficticia para "Descuentos"
       category.value = {
@@ -587,8 +590,16 @@ watch(() => props.id, () => {
   font-size: 0.875rem;
   font-weight: 400;
   color: var(--color-dark);
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 0.375rem 0;
   line-height: 1.4;
+}
+
+.product-card__size {
+  font-size: 0.75rem;
+  color: var(--color-accent);
+  margin: 0 0 0.5rem 0;
+  font-weight: 400;
+  letter-spacing: 0.03em;
 }
 
 .product-card__price {

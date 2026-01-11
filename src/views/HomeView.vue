@@ -49,9 +49,9 @@
   bottom: 0;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(255, 255, 255, 0.88) 50%,
-    rgba(255, 255, 255, 0.92) 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.82) 50%,
+    rgba(255, 255, 255, 0.88) 100%
   );
   pointer-events: none;
   z-index: 0;
@@ -68,9 +68,9 @@
   .trustCategoriesWrapper::before {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.90) 0%,
-      rgba(255, 255, 255, 0.85) 50%,
-      rgba(255, 255, 255, 0.90) 100%
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(255, 255, 255, 0.78) 50%,
+      rgba(255, 255, 255, 0.85) 100%
     );
   }
 }
@@ -80,9 +80,9 @@
   .trustCategoriesWrapper::before {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.88) 0%,
-      rgba(255, 255, 255, 0.82) 50%,
-      rgba(255, 255, 255, 0.88) 100%
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 255, 255, 0.75) 50%,
+      rgba(255, 255, 255, 0.82) 100%
     );
   }
 }

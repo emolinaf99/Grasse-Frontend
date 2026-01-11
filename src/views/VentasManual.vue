@@ -15,8 +15,10 @@ const form = reactive({
   category: '',
   product: '',
   house: '',
+  gender_filter: '', // Filtro de género para fragancias
   fragrance: '',
   discount: 0,
+  final_price_input: '', // Precio final editable
   quantity: 1,
   customer_email: '',
   customer_name: '',
@@ -43,6 +45,11 @@ const loadingData = ref(false)
 // Información seleccionada
 const selectedProduct = ref(null)
 const selectedFragrance = ref(null)
+
+// Autocompletado de nombres de clientes
+const nombreSugerencias = ref([])
+const showNombreSugerencias = ref(false)
+const loadingNombres = ref(false)
 
 // URL base del microservicio ERP
 // En desarrollo: pasa por el proxy de Vite (/api/erp → localhost:3002/api/erp)
@@ -163,8 +170,9 @@ watch(() => form.product, (newProductId) => {
 watch(() => form.house, async (newHouse) => {
   console.log('📦 [VENTAS] Casa seleccionada:', newHouse)
 
-  // Reset selección de fragancia
+  // Reset selección de fragancia y género
   form.fragrance = ''
+  form.gender_filter = ''
   fragrances.value = []
   selectedFragrance.value = null
 
@@ -214,6 +222,12 @@ watch(() => form.fragrance, (newFragranceId) => {
   }
 })
 
+// Watch: cuando cambia el filtro de género, resetear fragancia seleccionada
+watch(() => form.gender_filter, () => {
+  form.fragrance = ''
+  selectedFragrance.value = null
+})
+
 // Computeds
 const availableStock = computed(() => {
   // El stock viene del producto, no de variante
@@ -232,6 +246,46 @@ const discountAmount = computed(() => {
 
 const finalPrice = computed(() => {
   return basePrice.value - discountAmount.value
+})
+
+// Calcular descuento desde precio final ingresado
+const calcularDescuentoDesdePrecioFinal = (precioFinal) => {
+  if (!precioFinal || precioFinal === '' || basePrice.value <= 0) {
+    return
+  }
+
+  const precioFinalNum = parseFloat(precioFinal)
+
+  if (isNaN(precioFinalNum) || precioFinalNum < 0) {
+    return
+  }
+
+  // Si el precio final es mayor o igual al precio base, descuento es 0
+  if (precioFinalNum >= basePrice.value) {
+    form.discount = 0
+    return
+  }
+
+  // Calcular el porcentaje de descuento: ((precioBase - precioFinal) / precioBase) * 100
+  const descuento = ((basePrice.value - precioFinalNum) / basePrice.value) * 100
+
+  // Redondear a 2 decimales
+  form.discount = Math.round(descuento * 100) / 100
+}
+
+// Actualizar campo de precio final cuando cambia el descuento
+const actualizarPrecioFinalInput = () => {
+  if (basePrice.value > 0) {
+    form.final_price_input = finalPrice.value
+  }
+}
+
+// Fragancias filtradas por género
+const filteredFragrances = computed(() => {
+  if (!form.gender_filter || form.gender_filter === '') {
+    return fragrances.value
+  }
+  return fragrances.value.filter(f => f.gender === form.gender_filter)
 })
 
 const subtotal = computed(() => {
@@ -288,6 +342,7 @@ const addToCart = () => {
   // Resetear solo fragancia para poder agregar otro del mismo tipo
   form.fragrance = ''
   form.discount = 0
+  form.final_price_input = ''
   form.quantity = 1
   selectedFragrance.value = null
 }
@@ -373,8 +428,10 @@ const createSale = async () => {
       form.category = ''
       form.product = ''
       form.house = ''
+      form.gender_filter = ''
       form.fragrance = ''
       form.discount = 0
+      form.final_price_input = ''
       form.quantity = 1
       form.customer_email = ''
       form.customer_name = ''
@@ -395,6 +452,56 @@ const createSale = async () => {
   } finally {
     loading.value = false
   }
+}
+
+// Buscar nombres de clientes para autocompletado
+let nombreSearchTimeout = null
+const buscarNombresClientes = async (query) => {
+  // Cancelar búsqueda anterior
+  if (nombreSearchTimeout) {
+    clearTimeout(nombreSearchTimeout)
+  }
+
+  if (!query || query.length < 2) {
+    nombreSugerencias.value = []
+    showNombreSugerencias.value = false
+    return
+  }
+
+  // Debounce de 300ms
+  nombreSearchTimeout = setTimeout(async () => {
+    loadingNombres.value = true
+    try {
+      const response = await fetch(`${ERP_API_URL}/ventas/nombres-clientes?q=${encodeURIComponent(query)}`, {
+        credentials: 'include'
+      })
+      const data = await response.json()
+
+      if (data.success) {
+        nombreSugerencias.value = data.data.nombres
+        showNombreSugerencias.value = nombreSugerencias.value.length > 0
+      }
+    } catch (error) {
+      console.error('Error buscando nombres:', error)
+    } finally {
+      loadingNombres.value = false
+    }
+  }, 300)
+}
+
+// Seleccionar nombre de la lista
+const seleccionarNombre = (nombre) => {
+  form.customer_name = nombre
+  showNombreSugerencias.value = false
+  nombreSugerencias.value = []
+}
+
+// Ocultar sugerencias al hacer click fuera
+const ocultarSugerencias = () => {
+  // Pequeño delay para permitir el click en la sugerencia
+  setTimeout(() => {
+    showNombreSugerencias.value = false
+  }, 200)
 }
 </script>
 
@@ -445,14 +552,24 @@ const createSale = async () => {
           </div>
 
           <div class="form-group" v-if="form.house">
+            <label>Género</label>
+            <select v-model="form.gender_filter">
+              <option value="">Todos los géneros</option>
+              <option value="masculino">Masculino</option>
+              <option value="femenino">Femenino</option>
+              <option value="unisex">Unisex</option>
+            </select>
+          </div>
+
+          <div class="form-group" v-if="form.house">
             <label>Referencia/Fragancia</label>
-            <select v-model="form.fragrance" :disabled="loadingData || fragrances.length === 0">
+            <select v-model="form.fragrance" :disabled="loadingData || filteredFragrances.length === 0">
               <option value="">
                 {{ loadingData ? 'Cargando fragancias...' :
-                   fragrances.length === 0 ? 'No hay fragancias disponibles' :
+                   filteredFragrances.length === 0 ? 'No hay fragancias disponibles' :
                    '-- Selecciona una fragancia --' }}
               </option>
-              <option v-for="frag in fragrances" :key="frag.id" :value="frag.id">
+              <option v-for="frag in filteredFragrances" :key="frag.id" :value="frag.id">
                 {{ frag.name }} ({{ frag.gender }})
               </option>
             </select>
@@ -492,9 +609,23 @@ const createSale = async () => {
               <input
                 type="number"
                 v-model="form.discount"
+                @input="actualizarPrecioFinalInput"
                 min="0"
                 max="100"
                 step="0.1"
+              >
+            </div>
+
+            <div class="form-group">
+              <label>Precio Final ($)</label>
+              <input
+                type="number"
+                v-model="form.final_price_input"
+                @input="calcularDescuentoDesdePrecioFinal(form.final_price_input)"
+                min="0"
+                :max="basePrice"
+                step="100"
+                placeholder="Ingresa precio final"
               >
             </div>
 
@@ -511,7 +642,7 @@ const createSale = async () => {
             <div class="price-summary">
               <div class="price-row" v-if="form.discount > 0">
                 <span>Descuento:</span>
-                <span>-${{ new Intl.NumberFormat('es-CO').format(discountAmount) }}</span>
+                <span>-${{ new Intl.NumberFormat('es-CO').format(discountAmount) }} ({{ form.discount }}%)</span>
               </div>
               <div class="price-row final">
                 <span>Precio final:</span>
@@ -553,7 +684,7 @@ const createSale = async () => {
               <p class="item-price">
                 {{ item.quantity }}x ${{ new Intl.NumberFormat('es-CO').format(item.unit_price) }}
                 <span v-if="item.discount_percentage > 0" class="discount-badge">
-                  -{{ item.discount_percentage }}%
+                  -{{ Math.round(item.discount_percentage) }}%
                 </span>
               </p>
             </div>
@@ -579,9 +710,32 @@ const createSale = async () => {
               <label>Email</label>
               <input type="email" v-model="form.customer_email" placeholder="cliente@ejemplo.com">
             </div>
-            <div class="form-group">
+            <div class="form-group nombre-autocomplete">
               <label>Nombre *</label>
-              <input type="text" v-model="form.customer_name" placeholder="Nombre del cliente" required>
+              <input
+                type="text"
+                v-model="form.customer_name"
+                @input="buscarNombresClientes(form.customer_name)"
+                @focus="buscarNombresClientes(form.customer_name)"
+                @blur="ocultarSugerencias"
+                placeholder="Nombre del cliente"
+                autocomplete="off"
+                required
+              >
+              <div v-if="showNombreSugerencias" class="nombre-sugerencias-dropdown">
+                <div v-if="loadingNombres" class="sugerencia-loading">
+                  Buscando...
+                </div>
+                <div
+                  v-else
+                  v-for="nombre in nombreSugerencias"
+                  :key="nombre"
+                  class="sugerencia-item"
+                  @mousedown.prevent="seleccionarNombre(nombre)"
+                >
+                  {{ nombre }}
+                </div>
+              </div>
             </div>
             <div class="form-group">
               <label>Teléfono *</label>
@@ -1015,6 +1169,52 @@ const createSale = async () => {
   font-weight: 500;
   margin: 0 0 1rem 0;
   color: #333;
+}
+
+/* Autocomplete de nombres */
+.nombre-autocomplete {
+  position: relative;
+}
+
+.nombre-sugerencias-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.sugerencia-item {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--color-dark);
+  transition: background 0.15s ease;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sugerencia-item:last-child {
+  border-bottom: none;
+}
+
+.sugerencia-item:hover {
+  background: var(--color-bg);
+  color: var(--color-accent);
+}
+
+.sugerencia-loading {
+  padding: 0.75rem 1rem;
+  text-align: center;
+  color: var(--color-light);
+  font-size: 0.875rem;
+  font-style: italic;
 }
 
 .btn-create-sale {
