@@ -1,9 +1,8 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
-import * as XLSX from 'xlsx';
-
-const API_BASE = import.meta.env.VITE_API_ERP_URL || 'http://localhost:3002/api/erp';
+import { erpFetch } from '@/js/utils/erpApi.js';
+// XLSX se importa dinámicamente solo cuando se necesita exportar
 
 // State
 const loading = ref(false);
@@ -135,13 +134,7 @@ const loadTodasVentas = async () => {
     if (fechaInicio.value) params.append('fecha_inicio', fechaInicio.value);
     if (fechaFin.value) params.append('fecha_fin', fechaFin.value);
 
-    const response = await fetch(`${API_BASE}/ventas/todas-ventas?${params.toString()}`, {
-      credentials: 'include'
-    });
-
-    if (!response.ok) throw new Error('Error al cargar ventas');
-
-    const data = await response.json();
+    const data = await erpFetch(`/ventas/todas-ventas?${params.toString()}`);
 
     if (data.success) {
       ventas.value = data.data.ventas;
@@ -159,13 +152,7 @@ const loadTodasVentas = async () => {
 const loadCuentasPorCobrar = async () => {
   loading.value = true;
   try {
-    const response = await fetch(`${API_BASE}/ventas/cuentas-por-cobrar`, {
-      credentials: 'include'
-    });
-
-    if (!response.ok) throw new Error('Error al cargar cuentas por cobrar');
-
-    const data = await response.json();
+    const data = await erpFetch('/ventas/cuentas-por-cobrar');
 
     if (data.success) {
       cuentasPorCobrar.value = data.data.cuentas;
@@ -226,6 +213,9 @@ const exportToExcel = async () => {
   exportingExcel.value = true;
 
   try {
+    // Importar xlsx dinámicamente solo cuando se necesita
+    const XLSX = await import('xlsx');
+
     // Construir parámetros con los filtros actuales
     const params = new URLSearchParams();
     params.append('limit', '10000'); // Obtener todas las ventas
@@ -236,13 +226,7 @@ const exportToExcel = async () => {
     if (fechaInicio.value) params.append('fecha_inicio', fechaInicio.value);
     if (fechaFin.value) params.append('fecha_fin', fechaFin.value);
 
-    const response = await fetch(`${API_BASE}/ventas/todas-ventas?${params.toString()}`, {
-      credentials: 'include'
-    });
-
-    if (!response.ok) throw new Error('Error al obtener ventas para exportar');
-
-    const data = await response.json();
+    const data = await erpFetch(`/ventas/todas-ventas?${params.toString()}`);
 
     if (!data.success || !data.data.ventas.length) {
       mostrarNotificacion('No hay ventas para exportar', 0);
@@ -271,6 +255,7 @@ const exportToExcel = async () => {
     // Crear workbook y worksheet
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(ventasParaExcel);
+    XLSX.utils.book_append_sheet(wb, ws, 'Ventas');
 
     // Ajustar ancho de columnas
     const colWidths = [
@@ -290,8 +275,6 @@ const exportToExcel = async () => {
     ];
     ws['!cols'] = colWidths;
 
-    XLSX.utils.book_append_sheet(wb, ws, 'Ventas');
-
     // Generar nombre del archivo con fecha
     const fecha = new Date().toISOString().split('T')[0];
     let nombreArchivo = `ventas_${fecha}`;
@@ -302,8 +285,17 @@ const exportToExcel = async () => {
       nombreArchivo += '_filtrado';
     }
 
-    // Descargar archivo
-    XLSX.writeFile(wb, `${nombreArchivo}.xlsx`);
+    // Descargar archivo usando Blob (evita solicitud de acceso a red local)
+    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${nombreArchivo}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 
     mostrarNotificacion(`${data.data.ventas.length} ventas exportadas correctamente`, 1);
   } catch (error) {
