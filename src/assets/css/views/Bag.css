@@ -10,11 +10,42 @@
   --color-white: #FFFFFF;
   --color-accent: #A58A79;
 
+  position: relative;
   margin-top: 7rem;
   min-height: calc(100vh - 6rem);
-  background-color: var(--color-bg);
   padding: 2rem 1rem;
   font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Fondo con imagen */
+  background-image: url('/img/Fondo.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Overlay elegante para suavizar el fondo */
+.bagSection::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.82) 50%,
+    rgba(255, 255, 255, 0.88) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Asegurar que los contenidos estén por encima del overlay */
+.bagSection > * {
+  position: relative;
+  z-index: 1;
 }
 
 .bagContainer {

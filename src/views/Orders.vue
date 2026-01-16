@@ -30,9 +30,19 @@ const formatPrice = (price) => {
   }).format(numericPrice)
 }
 
-// Función para formatear fecha
+// Función para formatear fecha (convierte UTC del servidor a hora local del navegador)
 const formatDate = (dateString) => {
-  const date = new Date(dateString)
+  if (!dateString) return ''
+
+  let date = new Date(dateString)
+
+  // Si la fecha no tiene zona horaria, interpretarla como UTC
+  if (typeof dateString === 'string' && !dateString.endsWith('Z') && !dateString.includes('+')) {
+    date = new Date(dateString + 'Z')
+  }
+
+  if (isNaN(date.getTime())) return ''
+
   return date.toLocaleDateString('es-CO', {
     year: 'numeric',
     month: 'long',
@@ -41,7 +51,17 @@ const formatDate = (dateString) => {
 }
 
 const formatTime = (dateString) => {
-  const date = new Date(dateString)
+  if (!dateString) return ''
+
+  let date = new Date(dateString)
+
+  // Si la fecha no tiene zona horaria, interpretarla como UTC
+  if (typeof dateString === 'string' && !dateString.endsWith('Z') && !dateString.includes('+')) {
+    date = new Date(dateString + 'Z')
+  }
+
+  if (isNaN(date.getTime())) return ''
+
   return date.toLocaleTimeString('es-CO', {
     hour: '2-digit',
     minute: '2-digit'
@@ -253,6 +273,7 @@ onMounted(async () => {
   --color-accent: #A58A79;
   --color-accent-hover: #8B7366;
 
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -262,8 +283,38 @@ onMounted(async () => {
   font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--color-dark);
   padding: 2rem 1rem;
-  background-color: var(--color-bg);
   min-height: calc(100vh - 6rem);
+
+  /* Fondo con imagen */
+  background-image: url('/img/Fondo.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Overlay elegante para suavizar el fondo */
+.ordersSection::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.82) 50%,
+    rgba(255, 255, 255, 0.88) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Asegurar que los contenidos estén por encima del overlay */
+.ordersSection > * {
+  position: relative;
+  z-index: 1;
 }
 
 .ordersContainer {

@@ -70,7 +70,7 @@ const fragranceValidationRules = {
   },
   gender: {
     required: true,
-    in: ['masculino', 'femenino', 'unisex']
+    in: ['masculino', 'femenino', 'unisex', 'todos']
   }
 };
 
@@ -277,6 +277,7 @@ onMounted(() => {
           <option value="masculino">Masculino</option>
           <option value="femenino">Femenino</option>
           <option value="unisex">Unisex</option>
+          <option value="todos">Todos (cualquier fragancia)</option>
         </select>
 
         <select v-model="selectedStatus" @change="searchFragrances" class="filterSelect">
@@ -443,6 +444,7 @@ onMounted(() => {
                 <option value="masculino">Masculino</option>
                 <option value="femenino">Femenino</option>
                 <option value="unisex">Unisex</option>
+                <option value="todos">Todos (cualquier fragancia)</option>
               </select>
               <span v-if="formErrors.gender" class="errorMessage">{{ formErrors.gender }}</span>
             </div>

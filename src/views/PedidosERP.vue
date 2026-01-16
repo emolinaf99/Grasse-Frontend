@@ -1,8 +1,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useUserStore } from '@/js/stores/userLogged.js';
+import { useRouter } from 'vue-router';
 
 const userStore = useUserStore();
+const router = useRouter();
 const userRole = computed(() => userStore.getUserRole);
 
 // Estado
@@ -13,6 +15,17 @@ const total = ref(0);
 const currentPage = ref(1);
 const limit = 20;
 const filterStatus = ref('');
+const filterDateRange = ref('1month'); // Por defecto: último mes
+
+// Opciones de rango de fechas
+const dateRangeOptions = [
+  { value: '7days', label: 'Últimos 7 días' },
+  { value: '1month', label: 'Último mes' },
+  { value: '3months', label: 'Últimos 3 meses' },
+  { value: '6months', label: 'Últimos 6 meses' },
+  { value: '1year', label: 'Último año' },
+  { value: 'all', label: 'Todo el historial' }
+];
 
 // Computed
 const isProduccion = computed(() => userRole.value === 'produccion');
@@ -35,16 +48,29 @@ const loadPedidos = async () => {
   try {
     const offset = (currentPage.value - 1) * limit;
 
+    // Construir parámetros de query
+    const params = new URLSearchParams({
+      limit: limit.toString(),
+      offset: offset.toString()
+    });
+
+    // Agregar filtro de fecha (solo para comercial y admin, no para producción)
+    if (filterDateRange.value && !isProduccion.value) {
+      params.append('dateRange', filterDateRange.value);
+    }
+
+    // Agregar filtro de estado
+    if (filterStatus.value) {
+      params.append('status', filterStatus.value);
+    }
+
     // Determinar endpoint según rol
     let endpoint = '';
     if (isComercial.value) {
-      endpoint = `/api/erp/ventas/mis-ventas?limit=${limit}&offset=${offset}`;
+      endpoint = `/api/erp/ventas/mis-ventas?${params.toString()}`;
     } else {
       // produccion o admin
-      endpoint = `/api/erp/ventas/todos-pedidos?limit=${limit}&offset=${offset}`;
-      if (filterStatus.value) {
-        endpoint += `&status=${filterStatus.value}`;
-      }
+      endpoint = `/api/erp/ventas/todos-pedidos?${params.toString()}`;
     }
 
     const token = localStorage.getItem('authToken');
@@ -115,22 +141,29 @@ const getPaymentMethodLabel = (method) => {
   return labels[method] || method;
 };
 
+// Formatear fecha (convierte UTC del servidor a hora local del navegador)
 const formatDate = (dateString) => {
   if (!dateString) return 'Fecha no disponible';
 
-  const date = new Date(dateString);
+  let date = new Date(dateString);
 
-  // Verificar si la fecha es válida
+  // Si la fecha no tiene zona horaria, interpretarla como UTC
+  if (typeof dateString === 'string' && !dateString.endsWith('Z') && !dateString.includes('+')) {
+    date = new Date(dateString + 'Z');
+  }
+
   if (isNaN(date.getTime())) {
     return 'Fecha inválida';
   }
 
-  return date.toLocaleDateString('es-CO', {
+  // toLocaleString convierte automáticamente a la zona horaria del navegador
+  return date.toLocaleString('es-CO', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    hour12: true
   });
 };
 
@@ -155,6 +188,57 @@ const prevPage = () => {
     loadPedidos();
   }
 };
+
+const goToPage = (page) => {
+  if (page >= 1 && page <= totalPages.value) {
+    currentPage.value = page;
+    loadPedidos();
+  }
+};
+
+// Computed para páginas visibles en la paginación
+const visiblePages = computed(() => {
+  const pages = [];
+  const total = totalPages.value;
+  const current = currentPage.value;
+  const maxVisible = 5;
+
+  if (total <= maxVisible) {
+    // Mostrar todas las páginas
+    for (let i = 1; i <= total; i++) {
+      pages.push(i);
+    }
+  } else {
+    // Mostrar páginas alrededor de la actual
+    let start = Math.max(1, current - 2);
+    let end = Math.min(total, start + maxVisible - 1);
+
+    // Ajustar si estamos cerca del final
+    if (end - start < maxVisible - 1) {
+      start = Math.max(1, end - maxVisible + 1);
+    }
+
+    // Primera página siempre visible
+    if (start > 1) {
+      pages.push(1);
+      if (start > 2) pages.push('...');
+    }
+
+    for (let i = start; i <= end; i++) {
+      if (i !== 1 && i !== total) {
+        pages.push(i);
+      }
+    }
+
+    // Última página siempre visible
+    if (end < total) {
+      if (end < total - 1) pages.push('...');
+      pages.push(total);
+    }
+  }
+
+  return pages;
+});
 
 const applyFilter = () => {
   currentPage.value = 1;
@@ -212,6 +296,44 @@ const marcarComoFinalizado = async (pedido) => {
   }
 };
 
+const marcarComoEntregado = async (pedido) => {
+  if (!confirm(`¿Confirmar que el pedido ${pedido.order_number} fue entregado al cliente?`)) {
+    return;
+  }
+
+  try {
+    const token = localStorage.getItem('authToken');
+    const response = await fetch(`/api/erp/ventas/pedido/${pedido.id}/estado`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        nuevo_estado: 'delivered'
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const errorMessage = data.message || 'Error al cambiar el estado del pedido';
+      alert(`⚠️ ${errorMessage}`);
+      return;
+    }
+
+    if (data.success) {
+      alert(`✅ Pedido ${pedido.order_number} marcado como entregado`);
+      await loadPedidos();
+    } else {
+      alert(`⚠️ ${data.message || 'Error desconocido'}`);
+    }
+  } catch (err) {
+    console.error('Error:', err);
+    alert('Error al marcar el pedido como entregado: ' + err.message);
+  }
+};
+
 onMounted(() => {
   loadPedidos();
 });
@@ -229,8 +351,19 @@ onMounted(() => {
       </p>
     </div>
 
-    <!-- Filtros (solo para producción y admin) -->
-    <div class="filters" v-if="!isVentas">
+    <!-- Filtros -->
+    <div class="filters">
+      <!-- Filtro de fecha (para comercial y admin, NO para producción) -->
+      <div class="filter-group" v-if="!isProduccion">
+        <label for="date-filter">Período:</label>
+        <select id="date-filter" v-model="filterDateRange" @change="applyFilter">
+          <option v-for="option in dateRangeOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Filtro de estado (para todos los roles) -->
       <div class="filter-group">
         <label for="status-filter">Estado:</label>
         <select id="status-filter" v-model="filterStatus" @change="applyFilter">
@@ -240,6 +373,16 @@ onMounted(() => {
             <option value="confirmed">Confirmado</option>
             <option value="processing">En Proceso</option>
             <option value="finished">Finalizado</option>
+          </template>
+          <!-- Opciones para Comercial: todos los estados -->
+          <template v-else-if="isComercial">
+            <option value="pending">Pendiente</option>
+            <option value="confirmed">Confirmado</option>
+            <option value="processing">En Proceso</option>
+            <option value="finished">Finalizado</option>
+            <option value="shipped">Enviado</option>
+            <option value="delivered">Entregado</option>
+            <option value="cancelled">Cancelado</option>
           </template>
           <!-- Opciones para Admin: todos los estados -->
           <template v-else-if="isAdmin">
@@ -252,6 +395,11 @@ onMounted(() => {
             <option value="cancelled">Cancelado</option>
           </template>
         </select>
+      </div>
+
+      <!-- Resumen de resultados -->
+      <div class="filter-summary">
+        <span class="total-count">{{ total }} pedido{{ total !== 1 ? 's' : '' }}</span>
       </div>
     </div>
 
@@ -361,6 +509,17 @@ onMounted(() => {
             <p>{{ pedido.notes }}</p>
           </div>
 
+          <!-- Acciones de Edición (comercial y admin) -->
+          <div class="acciones-edicion" v-if="(isComercial || isAdmin) && ['confirmed', 'processing'].includes(pedido.status)">
+            <button @click="router.push(`/editar-orden/${pedido.id}`)" class="btn-editar">
+              <i class="fas fa-pen"></i>
+              Editar Orden
+            </button>
+            <p class="accion-descripcion">
+              Puedes cambiar fragancias o productos (si el precio es igual)
+            </p>
+          </div>
+
           <!-- Acciones de Producción -->
           <div class="acciones-produccion" v-if="isProduccion && pedido.status === 'processing'">
             <button @click="marcarComoFinalizado(pedido)" class="btn-finalizar">
@@ -371,18 +530,46 @@ onMounted(() => {
               Marca este pedido como finalizado cuando la producción esté completa
             </p>
           </div>
+
+          <!-- Acciones de Entrega (comercial y admin) -->
+          <div class="acciones-entrega" v-if="(isComercial || isAdmin) && pedido.status === 'shipped'">
+            <button @click="marcarComoEntregado(pedido)" class="btn-entregado">
+              <i class="fas fa-box-open"></i>
+              Marcar como Entregado
+            </button>
+            <p class="accion-descripcion">
+              Confirma que el cliente recibió el pedido
+            </p>
+          </div>
         </div>
       </div>
 
-      <!-- Paginación -->
+      <!-- Paginación mejorada -->
       <div class="pagination" v-if="totalPages > 1">
-        <button @click="prevPage" :disabled="currentPage === 1" class="btn-page">
-          <i class="fas fa-chevron-left"></i> Anterior
+        <button @click="prevPage" :disabled="currentPage === 1" class="btn-page btn-nav">
+          <i class="fas fa-chevron-left"></i>
         </button>
-        <span class="page-info">Página {{ currentPage }} de {{ totalPages }}</span>
-        <button @click="nextPage" :disabled="currentPage === totalPages" class="btn-page">
-          Siguiente <i class="fas fa-chevron-right"></i>
+
+        <div class="page-numbers">
+          <template v-for="page in visiblePages" :key="page">
+            <span v-if="page === '...'" class="page-ellipsis">...</span>
+            <button
+              v-else
+              @click="goToPage(page)"
+              :class="['btn-page-number', { active: page === currentPage }]"
+            >
+              {{ page }}
+            </button>
+          </template>
+        </div>
+
+        <button @click="nextPage" :disabled="currentPage === totalPages" class="btn-page btn-nav">
+          <i class="fas fa-chevron-right"></i>
         </button>
+
+        <span class="page-info-text">
+          {{ (currentPage - 1) * limit + 1 }}-{{ Math.min(currentPage * limit, total) }} de {{ total }}
+        </span>
       </div>
     </div>
 
@@ -456,44 +643,62 @@ onMounted(() => {
 
 .filters {
   background: var(--color-white);
-  padding: 1.5rem;
+  padding: 1.25rem 1.5rem;
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   border: 1px solid var(--color-border);
   margin-bottom: 2rem;
   animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards;
   opacity: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
 }
 
 .filter-group {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .filter-group label {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-medium);
+  color: var(--color-light);
 }
 
 .filter-group select {
-  padding: 0.625rem 1rem;
+  padding: 0.5rem 2rem 0.5rem 0.875rem;
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--color-dark);
   background: var(--color-white);
   cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B6B6B' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
 }
 
 .filter-group select:focus {
   outline: none;
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px rgba(165, 138, 121, 0.1);
+}
+
+.filter-summary {
+  margin-left: auto;
+}
+
+.total-count {
+  font-size: 0.8125rem;
+  color: var(--color-medium);
+  font-weight: 400;
 }
 
 .loading {
@@ -949,47 +1154,191 @@ onMounted(() => {
   font-style: italic;
 }
 
+/* Acciones de Edición */
+.acciones-edicion {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: rgba(165, 138, 121, 0.05);
+  border: 1px solid rgba(165, 138, 121, 0.2);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-editar {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem 2rem;
+  background: var(--color-accent);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-editar:hover {
+  background: var(--color-accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(165, 138, 121, 0.3);
+}
+
+.btn-editar:active {
+  transform: translateY(0);
+}
+
+.btn-editar i {
+  font-size: 1rem;
+}
+
+.acciones-edicion .accion-descripcion {
+  color: var(--color-accent);
+}
+
+/* Acciones de Entrega */
+.acciones-entrega {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: rgba(56, 142, 60, 0.05);
+  border: 1px solid rgba(56, 142, 60, 0.2);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-entregado {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem 2rem;
+  background: #388e3c;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-entregado:hover {
+  background: #2e7d32;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(56, 142, 60, 0.3);
+}
+
+.btn-entregado:active {
+  transform: translateY(0);
+}
+
+.btn-entregado i {
+  font-size: 1.25rem;
+}
+
+.acciones-entrega .accion-descripcion {
+  color: #388e3c;
+}
+
 .pagination {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 1.5rem;
-  margin-top: 3rem;
-  padding: 2rem;
+  gap: 0.5rem;
+  margin-top: 2.5rem;
+  padding: 1.5rem;
+  background: var(--color-white);
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
 }
 
-.btn-page {
-  padding: 0.625rem 1.5rem;
-  background: var(--color-dark);
-  color: var(--color-white);
-  border: none;
+.btn-page.btn-nav {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-medium);
   border-radius: 6px;
   cursor: pointer;
-  font-weight: 400;
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  transition: opacity 0.2s ease;
+  justify-content: center;
+  transition: all 0.2s ease;
 }
 
-.btn-page:hover:not(:disabled) {
-  opacity: 0.9;
+.btn-page.btn-nav:hover:not(:disabled) {
+  border-color: var(--color-dark);
+  color: var(--color-dark);
 }
 
-.btn-page:disabled {
-  background: var(--color-border);
+.btn-page.btn-nav:disabled {
+  background: var(--color-bg);
+  border-color: var(--color-border);
   color: var(--color-light);
   cursor: not-allowed;
-  opacity: 1;
 }
 
-.page-info {
+.page-numbers {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0.5rem;
+}
+
+.btn-page-number {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 0.5rem;
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--color-medium);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8125rem;
   font-weight: 400;
-  font-size: 0.875rem;
+  transition: all 0.2s ease;
+}
+
+.btn-page-number:hover:not(.active) {
+  background: var(--color-bg);
+  border-color: var(--color-border);
+}
+
+.btn-page-number.active {
+  background: var(--color-dark);
+  color: var(--color-white);
+  border-color: var(--color-dark);
+}
+
+.page-ellipsis {
+  padding: 0 0.25rem;
+  color: var(--color-light);
+  font-size: 0.8125rem;
+}
+
+.page-info-text {
+  margin-left: 1rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-light);
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
 }
 
@@ -1023,6 +1372,59 @@ onMounted(() => {
 @media (max-width: 768px) {
   .pedidos-erp-container {
     padding: 1rem;
+    margin-top: 5rem;
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .filter-group {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .filter-group select {
+    width: 100%;
+  }
+
+  .filter-summary {
+    margin-left: 0;
+    text-align: center;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+
+  .page-numbers {
+    order: 1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .btn-page.btn-nav {
+    order: 2;
+  }
+
+  .page-info-text {
+    order: 3;
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    padding-left: 0;
+    padding-top: 0.75rem;
+    margin-top: 0.5rem;
+    border-left: none;
+    border-top: 1px solid var(--color-border);
   }
 
   .details-grid {

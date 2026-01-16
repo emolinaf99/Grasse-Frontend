@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
+import * as XLSX from 'xlsx';
 
 const API_BASE = import.meta.env.VITE_API_ERP_URL || 'http://localhost:3002/api/erp';
 
@@ -42,14 +43,26 @@ const formatPrice = (price) => {
   }).format(price);
 };
 
+// Formatear fecha (convierte UTC del servidor a hora local del navegador)
 const formatDate = (date) => {
   if (!date) return '-';
-  return new Date(date).toLocaleDateString('es-CO', {
+
+  let d = new Date(date);
+
+  // Si la fecha no tiene zona horaria, interpretarla como UTC
+  if (typeof date === 'string' && !date.endsWith('Z') && !date.includes('+')) {
+    d = new Date(date + 'Z');
+  }
+
+  if (isNaN(d.getTime())) return '-';
+
+  return d.toLocaleString('es-CO', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    hour12: true
   });
 };
 
@@ -206,6 +219,123 @@ const getCustomerPhone = (order) => {
   return order.shipping_address?.phone || '-';
 };
 
+// Exportar a Excel
+const exportingExcel = ref(false);
+
+const exportToExcel = async () => {
+  exportingExcel.value = true;
+
+  try {
+    // Construir parámetros con los filtros actuales
+    const params = new URLSearchParams();
+    params.append('limit', '10000'); // Obtener todas las ventas
+
+    if (filtroStatus.value !== 'all') params.append('status', filtroStatus.value);
+    if (filtroPaymentStatus.value !== 'all') params.append('payment_status', filtroPaymentStatus.value);
+    if (filtroPaymentMethod.value !== 'all') params.append('payment_method', filtroPaymentMethod.value);
+    if (fechaInicio.value) params.append('fecha_inicio', fechaInicio.value);
+    if (fechaFin.value) params.append('fecha_fin', fechaFin.value);
+
+    const response = await fetch(`${API_BASE}/ventas/todas-ventas?${params.toString()}`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) throw new Error('Error al obtener ventas para exportar');
+
+    const data = await response.json();
+
+    if (!data.success || !data.data.ventas.length) {
+      mostrarNotificacion('No hay ventas para exportar', 0);
+      return;
+    }
+
+    // Preparar datos para Excel
+    const ventasParaExcel = data.data.ventas.map(venta => ({
+      'N° Orden': venta.order_number,
+      'Fecha': formatDateForExcel(venta.createdAt),
+      'Cliente': getCustomerName(venta),
+      'Teléfono': getCustomerPhone(venta),
+      'Dirección': venta.shipping_address?.address || '-',
+      'Total': parseFloat(venta.total),
+      'Pagado': parseFloat(venta.amount_paid || 0),
+      'Pendiente': parseFloat(venta.total) - parseFloat(venta.amount_paid || 0),
+      'Estado': getStatusLabel(venta.status),
+      'Estado Pago': getPaymentStatusLabel(venta.payment_status),
+      'Método Pago': getPaymentMethodLabel(venta.payment_method),
+      'Responsable': venta.payment_responsible || '-',
+      'Productos': venta.items?.map(item =>
+        `${item.fragrance_name} (${item.volume}) x${item.quantity}`
+      ).join('; ') || '-'
+    }));
+
+    // Crear workbook y worksheet
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(ventasParaExcel);
+
+    // Ajustar ancho de columnas
+    const colWidths = [
+      { wch: 18 },  // N° Orden
+      { wch: 18 },  // Fecha
+      { wch: 25 },  // Cliente
+      { wch: 15 },  // Teléfono
+      { wch: 35 },  // Dirección
+      { wch: 12 },  // Total
+      { wch: 12 },  // Pagado
+      { wch: 12 },  // Pendiente
+      { wch: 12 },  // Estado
+      { wch: 12 },  // Estado Pago
+      { wch: 15 },  // Método Pago
+      { wch: 12 },  // Responsable
+      { wch: 50 },  // Productos
+    ];
+    ws['!cols'] = colWidths;
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Ventas');
+
+    // Generar nombre del archivo con fecha
+    const fecha = new Date().toISOString().split('T')[0];
+    let nombreArchivo = `ventas_${fecha}`;
+
+    // Agregar indicador de filtros si hay alguno activo
+    if (filtroStatus.value !== 'all' || filtroPaymentStatus.value !== 'all' ||
+        filtroPaymentMethod.value !== 'all' || fechaInicio.value || fechaFin.value) {
+      nombreArchivo += '_filtrado';
+    }
+
+    // Descargar archivo
+    XLSX.writeFile(wb, `${nombreArchivo}.xlsx`);
+
+    mostrarNotificacion(`${data.data.ventas.length} ventas exportadas correctamente`, 1);
+  } catch (error) {
+    console.error('Error exportando a Excel:', error);
+    mostrarNotificacion('Error al exportar las ventas', 0);
+  } finally {
+    exportingExcel.value = false;
+  }
+};
+
+// Formatear fecha para Excel (sin conversión de zona horaria)
+const formatDateForExcel = (date) => {
+  if (!date) return '-';
+
+  let d = new Date(date);
+
+  if (typeof date === 'string' && !date.endsWith('Z') && !date.includes('+')) {
+    d = new Date(date + 'Z');
+  }
+
+  if (isNaN(d.getTime())) return '-';
+
+  return d.toLocaleString('es-CO', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+};
+
 // Lifecycle
 onMounted(() => {
   loadTodasVentas();
@@ -310,6 +440,15 @@ onMounted(() => {
           <i class="fas fa-undo"></i>
           Limpiar
         </button>
+
+        <button
+          @click="exportToExcel"
+          :disabled="exportingExcel || loading"
+          class="adminBtn adminBtnPrimary exportBtn"
+        >
+          <i :class="exportingExcel ? 'fas fa-spinner fa-spin' : 'fas fa-file-excel'"></i>
+          {{ exportingExcel ? 'Exportando...' : 'Exportar Excel' }}
+        </button>
       </div>
     </div>
 
@@ -340,7 +479,7 @@ onMounted(() => {
               <td>
                 <strong>{{ venta.order_number }}</strong>
               </td>
-              <td>{{ formatDate(venta.created_at) }}</td>
+              <td>{{ formatDate(venta.createdAt) }}</td>
               <td>
                 <div>{{ getCustomerName(venta) }}</div>
                 <small style="color: #999;">{{ getCustomerPhone(venta) }}</small>
@@ -418,7 +557,7 @@ onMounted(() => {
               <td>
                 <strong>{{ cuenta.order_number }}</strong>
               </td>
-              <td>{{ formatDate(cuenta.created_at) }}</td>
+              <td>{{ formatDate(cuenta.createdAt) }}</td>
               <td>
                 <div>{{ getCustomerName(cuenta) }}</div>
                 <small style="color: #999;">{{ getCustomerPhone(cuenta) }}</small>
@@ -482,7 +621,7 @@ onMounted(() => {
             </div>
             <div class="orderInfoItem">
               <label>Fecha</label>
-              <p>{{ formatDate(selectedOrder.created_at) }}</p>
+              <p>{{ formatDate(selectedOrder.createdAt) }}</p>
             </div>
             <div class="orderInfoItem">
               <label>Estado</label>
@@ -550,7 +689,7 @@ onMounted(() => {
               <div v-for="payment in selectedOrder.paymentRecords" :key="payment.id" class="paymentItem">
                 <div class="paymentInfo">
                   <strong>{{ formatPrice(payment.amount) }}</strong>
-                  <span style="color: #999;"> - {{ formatDate(payment.created_at) }}</span>
+                  <span style="color: #999;"> - {{ formatDate(payment.createdAt) }}</span>
                   <div v-if="payment.registeredByUser" style="font-size: 0.75rem; color: #666;">
                     Registrado por: {{ payment.registeredByUser.first_name }} {{ payment.registeredByUser.last_name }}
                   </div>
@@ -716,6 +855,26 @@ onMounted(() => {
   border-bottom: none;
 }
 
+.exportBtn {
+  margin-left: auto;
+  background: #217346 !important;
+  border-color: #217346 !important;
+}
+
+.exportBtn:hover:not(:disabled) {
+  background: #1a5c38 !important;
+  border-color: #1a5c38 !important;
+}
+
+.exportBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.exportBtn i {
+  margin-right: 0.5rem;
+}
+
 @media screen and (max-width: 768px) {
   .ventasTabs {
     flex-direction: column;
@@ -723,6 +882,12 @@ onMounted(() => {
 
   .orderInfoGrid {
     grid-template-columns: 1fr;
+  }
+
+  .exportBtn {
+    margin-left: 0;
+    width: 100%;
+    margin-top: 0.5rem;
   }
 }
 </style>

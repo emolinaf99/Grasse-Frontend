@@ -51,6 +51,12 @@ const nombreSugerencias = ref([])
 const showNombreSugerencias = ref(false)
 const loadingNombres = ref(false)
 
+// Searchable selects para Casa y Fragancia
+const houseSearch = ref('')
+const fragranceSearch = ref('')
+const showHouseDropdown = ref(false)
+const showFragranceDropdown = ref(false)
+
 // URL base del microservicio ERP
 // En desarrollo: pasa por el proxy de Vite (/api/erp → localhost:3002/api/erp)
 // En producción: URL relativa que el servidor web redirige al ERP
@@ -175,6 +181,7 @@ watch(() => form.house, async (newHouse) => {
   form.gender_filter = ''
   fragrances.value = []
   selectedFragrance.value = null
+  fragranceSearch.value = ''
 
   if (!newHouse) {
     console.log('📦 [VENTAS] No hay casa seleccionada, omitiendo carga de fragancias')
@@ -225,6 +232,7 @@ watch(() => form.fragrance, (newFragranceId) => {
 // Watch: cuando cambia el filtro de género, resetear fragancia seleccionada
 watch(() => form.gender_filter, () => {
   form.fragrance = ''
+  fragranceSearch.value = ''
   selectedFragrance.value = null
 })
 
@@ -288,6 +296,25 @@ const filteredFragrances = computed(() => {
   return fragrances.value.filter(f => f.gender === form.gender_filter)
 })
 
+// Casas filtradas por búsqueda
+const filteredHouses = computed(() => {
+  if (!houseSearch.value || houseSearch.value.trim() === '') {
+    return houses.value
+  }
+  const search = houseSearch.value.toLowerCase().trim()
+  return houses.value.filter(h => h.name.toLowerCase().includes(search))
+})
+
+// Fragancias filtradas por búsqueda (además del filtro de género)
+const searchFilteredFragrances = computed(() => {
+  let result = filteredFragrances.value
+  if (fragranceSearch.value && fragranceSearch.value.trim() !== '') {
+    const search = fragranceSearch.value.toLowerCase().trim()
+    result = result.filter(f => f.name.toLowerCase().includes(search))
+  }
+  return result
+})
+
 const subtotal = computed(() => {
   return cartItems.value.reduce((sum, item) => sum + item.total_price, 0)
 })
@@ -296,8 +323,16 @@ const totalItems = computed(() => {
   return cartItems.value.reduce((sum, item) => sum + item.quantity, 0)
 })
 
+// Protección contra doble click
+const addingToCart = ref(false)
+
 // Agregar al carrito
-const addToCart = () => {
+const addToCart = async () => {
+  // Prevenir doble click
+  if (addingToCart.value) {
+    return
+  }
+
   // Validaciones
   if (!selectedProduct.value) {
     mostrarNotificacion('Selecciona un producto', 0)
@@ -314,37 +349,63 @@ const addToCart = () => {
     return
   }
 
-  // Obtener información completa
-  const category = categories.value.find(c => c.id == form.category)
-  const house = houses.value.find(h => h.id == form.house)
+  addingToCart.value = true
 
-  // Crear item del carrito (sin variant_id, ya que no usamos product_variants)
-  const item = {
-    product_id: selectedProduct.value.id,
-    fragrance_id: selectedFragrance.value.id,
-    category_id: category.id,
-    category_name: category.name,
-    product_name: selectedProduct.value.name,
-    volume: `${selectedProduct.value.volume} ${category.TypeVolume?.abbreviation || ''}`,
-    house_id: house.id,
-    house_name: house.name,
-    fragrance_name: selectedFragrance.value.name,
-    gender: selectedFragrance.value.gender,
-    discount_percentage: parseFloat(form.discount || 0),
-    quantity: form.quantity,
-    unit_price: finalPrice.value,
-    total_price: finalPrice.value * form.quantity
+  try {
+    // Obtener información completa
+    const category = categories.value.find(c => c.id == form.category)
+    const house = houses.value.find(h => h.id == form.house)
+
+    // Verificar si ya existe un item con la misma combinación (product_id + fragrance_id)
+    // Esto asegura que items con mismo nombre pero diferente género sean tratados como diferentes
+    const existingIndex = cartItems.value.findIndex(item =>
+      item.product_id === selectedProduct.value.id &&
+      item.fragrance_id === selectedFragrance.value.id &&
+      item.discount_percentage === parseFloat(form.discount || 0)
+    )
+
+    if (existingIndex !== -1) {
+      // Si ya existe, incrementar la cantidad
+      const existingItem = cartItems.value[existingIndex]
+      existingItem.quantity += form.quantity
+      existingItem.total_price = existingItem.unit_price * existingItem.quantity
+      mostrarNotificacion(`Cantidad actualizada: ${existingItem.fragrance_name} (${existingItem.gender}) x${existingItem.quantity}`, 1)
+    } else {
+      // Crear item del carrito (sin variant_id, ya que no usamos product_variants)
+      const item = {
+        product_id: selectedProduct.value.id,
+        fragrance_id: selectedFragrance.value.id,
+        category_id: category.id,
+        category_name: category.name,
+        product_name: selectedProduct.value.name,
+        volume: `${selectedProduct.value.volume} ${category.TypeVolume?.abbreviation || ''}`,
+        house_id: house.id,
+        house_name: house.name,
+        fragrance_name: selectedFragrance.value.name,
+        gender: selectedFragrance.value.gender,
+        discount_percentage: parseFloat(form.discount || 0),
+        quantity: form.quantity,
+        unit_price: finalPrice.value,
+        total_price: finalPrice.value * form.quantity
+      }
+
+      cartItems.value.push(item)
+      mostrarNotificacion(`Agregado: ${item.fragrance_name} (${item.gender})`, 1)
+    }
+
+    // Resetear solo fragancia para poder agregar otro del mismo tipo
+    form.fragrance = ''
+    fragranceSearch.value = ''
+    form.discount = 0
+    form.final_price_input = ''
+    form.quantity = 1
+    selectedFragrance.value = null
+  } finally {
+    // Pequeño delay antes de permitir otro click
+    setTimeout(() => {
+      addingToCart.value = false
+    }, 300)
   }
-
-  cartItems.value.push(item)
-  mostrarNotificacion('Producto agregado a la bolsa', 1)
-
-  // Resetear solo fragancia para poder agregar otro del mismo tipo
-  form.fragrance = ''
-  form.discount = 0
-  form.final_price_input = ''
-  form.quantity = 1
-  selectedFragrance.value = null
 }
 
 // Quitar del carrito
@@ -441,6 +502,10 @@ const createSale = async () => {
       form.payment_responsible = ''
       form.notes = ''
 
+      // Reset campos de búsqueda
+      houseSearch.value = ''
+      fragranceSearch.value = ''
+
       selectedProduct.value = null
       selectedFragrance.value = null
     } else {
@@ -503,6 +568,56 @@ const ocultarSugerencias = () => {
     showNombreSugerencias.value = false
   }, 200)
 }
+
+// Seleccionar casa desde dropdown
+const selectHouse = (house) => {
+  form.house = house.id
+  houseSearch.value = house.name
+  showHouseDropdown.value = false
+}
+
+// Seleccionar fragancia desde dropdown
+const selectFragrance = (fragrance) => {
+  form.fragrance = fragrance.id
+  fragranceSearch.value = `${fragrance.name} (${fragrance.gender})`
+  showFragranceDropdown.value = false
+}
+
+// Limpiar selección de casa
+const clearHouseSelection = () => {
+  form.house = ''
+  houseSearch.value = ''
+  showHouseDropdown.value = false
+}
+
+// Limpiar selección de fragancia
+const clearFragranceSelection = () => {
+  form.fragrance = ''
+  fragranceSearch.value = ''
+  showFragranceDropdown.value = false
+}
+
+// Ocultar dropdown de casa
+const hideHouseDropdown = () => {
+  setTimeout(() => {
+    showHouseDropdown.value = false
+    // Si no hay selección válida, limpiar el input
+    if (!form.house) {
+      houseSearch.value = ''
+    }
+  }, 200)
+}
+
+// Ocultar dropdown de fragancia
+const hideFragranceDropdown = () => {
+  setTimeout(() => {
+    showFragranceDropdown.value = false
+    // Si no hay selección válida, limpiar el input
+    if (!form.fragrance) {
+      fragranceSearch.value = ''
+    }
+  }, 200)
+}
 </script>
 
 <template>
@@ -541,14 +656,40 @@ const ocultarSugerencias = () => {
 
         <div class="selection-section">
           <h2>2. Seleccionar Fragancia</h2>
-          <div class="form-group">
+          <div class="form-group searchable-select">
             <label>Casa/Marca</label>
-            <select v-model="form.house" :disabled="loadingData">
-              <option value="">-- Selecciona una casa --</option>
-              <option v-for="house in houses" :key="house.id" :value="house.id">
+            <div class="searchable-input-wrapper">
+              <input
+                type="text"
+                v-model="houseSearch"
+                @focus="showHouseDropdown = true"
+                @blur="hideHouseDropdown"
+                @input="form.house = ''; showHouseDropdown = true"
+                :disabled="loadingData"
+                placeholder="Escribe para buscar una casa..."
+                autocomplete="off"
+              >
+              <button
+                v-if="form.house"
+                type="button"
+                class="clear-selection"
+                @mousedown.prevent="clearHouseSelection"
+              >×</button>
+            </div>
+            <div v-if="showHouseDropdown && filteredHouses.length > 0" class="searchable-dropdown">
+              <div
+                v-for="house in filteredHouses"
+                :key="house.id"
+                class="dropdown-item"
+                :class="{ selected: form.house === house.id }"
+                @mousedown.prevent="selectHouse(house)"
+              >
                 {{ house.name }}
-              </option>
-            </select>
+              </div>
+            </div>
+            <div v-if="showHouseDropdown && houseSearch && filteredHouses.length === 0" class="searchable-dropdown">
+              <div class="dropdown-empty">No se encontraron casas</div>
+            </div>
           </div>
 
           <div class="form-group" v-if="form.house">
@@ -558,21 +699,46 @@ const ocultarSugerencias = () => {
               <option value="masculino">Masculino</option>
               <option value="femenino">Femenino</option>
               <option value="unisex">Unisex</option>
+              <option value="todos">Todos (cualquier fragancia)</option>
             </select>
           </div>
 
-          <div class="form-group" v-if="form.house">
+          <div class="form-group searchable-select" v-if="form.house">
             <label>Referencia/Fragancia</label>
-            <select v-model="form.fragrance" :disabled="loadingData || filteredFragrances.length === 0">
-              <option value="">
-                {{ loadingData ? 'Cargando fragancias...' :
+            <div class="searchable-input-wrapper">
+              <input
+                type="text"
+                v-model="fragranceSearch"
+                @focus="showFragranceDropdown = true"
+                @blur="hideFragranceDropdown"
+                @input="form.fragrance = ''; showFragranceDropdown = true"
+                :disabled="loadingData || filteredFragrances.length === 0"
+                :placeholder="loadingData ? 'Cargando fragancias...' :
                    filteredFragrances.length === 0 ? 'No hay fragancias disponibles' :
-                   '-- Selecciona una fragancia --' }}
-              </option>
-              <option v-for="frag in filteredFragrances" :key="frag.id" :value="frag.id">
-                {{ frag.name }} ({{ frag.gender }})
-              </option>
-            </select>
+                   'Escribe para buscar una fragancia...'"
+                autocomplete="off"
+              >
+              <button
+                v-if="form.fragrance"
+                type="button"
+                class="clear-selection"
+                @mousedown.prevent="clearFragranceSelection"
+              >×</button>
+            </div>
+            <div v-if="showFragranceDropdown && searchFilteredFragrances.length > 0" class="searchable-dropdown">
+              <div
+                v-for="frag in searchFilteredFragrances"
+                :key="frag.id"
+                class="dropdown-item"
+                :class="{ selected: form.fragrance === frag.id }"
+                @mousedown.prevent="selectFragrance(frag)"
+              >
+                {{ frag.name }} <span class="gender-tag">({{ frag.gender }})</span>
+              </div>
+            </div>
+            <div v-if="showFragranceDropdown && fragranceSearch && searchFilteredFragrances.length === 0" class="searchable-dropdown">
+              <div class="dropdown-empty">No se encontraron fragancias</div>
+            </div>
           </div>
         </div>
 
@@ -654,8 +820,8 @@ const ocultarSugerencias = () => {
               </div>
             </div>
 
-            <button @click="addToCart" class="btn-add-to-cart">
-              Agregar a la Bolsa
+            <button @click="addToCart" :disabled="addingToCart" class="btn-add-to-cart">
+              {{ addingToCart ? 'Agregando...' : 'Agregar a la Bolsa' }}
             </button>
           </div>
         </div>
@@ -1211,6 +1377,103 @@ const ocultarSugerencias = () => {
 
 .sugerencia-loading {
   padding: 0.75rem 1rem;
+  text-align: center;
+  color: var(--color-light);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+/* Searchable Select Styles */
+.searchable-select {
+  position: relative;
+}
+
+.searchable-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchable-input-wrapper input {
+  width: 100%;
+  padding-right: 2.5rem;
+}
+
+.clear-selection {
+  position: absolute;
+  right: 0.5rem;
+  width: 24px;
+  height: 24px;
+  background: var(--color-border);
+  border: none;
+  border-radius: 50%;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--color-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.clear-selection:hover {
+  background: var(--color-accent);
+  color: var(--color-white);
+}
+
+.searchable-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  max-height: 250px;
+  overflow-y: auto;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.dropdown-item {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--color-dark);
+  transition: background 0.15s ease;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dropdown-item:last-child {
+  border-bottom: none;
+}
+
+.dropdown-item:hover {
+  background: var(--color-bg);
+}
+
+.dropdown-item.selected {
+  background: var(--color-accent);
+  color: var(--color-white);
+}
+
+.dropdown-item.selected:hover {
+  background: var(--color-accent-hover);
+}
+
+.dropdown-item .gender-tag {
+  color: var(--color-light);
+  font-size: 0.8125rem;
+}
+
+.dropdown-item.selected .gender-tag {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.dropdown-empty {
+  padding: 1rem;
   text-align: center;
   color: var(--color-light);
   font-size: 0.875rem;

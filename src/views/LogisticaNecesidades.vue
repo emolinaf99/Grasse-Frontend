@@ -110,6 +110,7 @@ const getGenderLabel = (gender) => {
         case 'masculino': return '(M)';
         case 'femenino': return '(F)';
         case 'unisex': return '(U)';
+        case 'todos': return '(T)';
         default: return '';
     }
 };
@@ -131,10 +132,19 @@ const mensajePedido = computed(() => {
     return `Buenos dias como estas? para realizar el siguiente pedido por favor:\n\n${items}`;
 });
 
-// Función para formatear la fecha
+// Función para formatear la fecha (convierte UTC del servidor a hora local del navegador)
 const formatDate = (dateString) => {
     if (!dateString) return '';
-    const date = new Date(dateString);
+
+    let date = new Date(dateString);
+
+    // Si la fecha no tiene zona horaria, interpretarla como UTC
+    if (typeof dateString === 'string' && !dateString.endsWith('Z') && !dateString.includes('+')) {
+        date = new Date(dateString + 'Z');
+    }
+
+    if (isNaN(date.getTime())) return '';
+
     return date.toLocaleDateString('es-CO', {
         day: '2-digit',
         month: 'short',

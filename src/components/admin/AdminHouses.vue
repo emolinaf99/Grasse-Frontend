@@ -263,8 +263,24 @@ const handleDelete = async () => {
   }
 };
 
+// Formatear fecha (convierte UTC del servidor a hora local del navegador)
 const formatDate = (date) => {
-  return new Date(date).toLocaleDateString('es-ES');
+  if (!date) return '-';
+
+  let d = new Date(date);
+
+  // Si la fecha no tiene zona horaria, interpretarla como UTC
+  if (typeof date === 'string' && !date.endsWith('Z') && !date.includes('+')) {
+    d = new Date(date + 'Z');
+  }
+
+  if (isNaN(d.getTime())) return '-';
+
+  return d.toLocaleDateString('es-CO', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  });
 };
 
 // Lifecycle

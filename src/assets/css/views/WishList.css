@@ -10,6 +10,7 @@
     --color-white: #FFFFFF;
     --color-accent: #A58A79;
 
+    position: relative;
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -19,8 +20,38 @@
     font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
     color: var(--color-dark);
     padding: 2rem 1rem;
-    background-color: var(--color-bg);
     min-height: calc(100vh - 6rem);
+
+    /* Fondo con imagen */
+    background-image: url('/img/Fondo.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* Overlay elegante para suavizar el fondo */
+.contenedorGeneralDeseos::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(255, 255, 255, 0.82) 50%,
+        rgba(255, 255, 255, 0.88) 100%
+    );
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Asegurar que los contenidos estén por encima del overlay */
+.contenedorGeneralDeseos > * {
+    position: relative;
+    z-index: 1;
 }
 
 .contenedorDeseos {

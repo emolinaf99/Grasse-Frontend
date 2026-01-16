@@ -27,7 +27,7 @@
 
 /* Hero Section */
 .mayoristasView .mayoristasHero {
-  background: linear-gradient(135deg, var(--color-dark) 0%, var(--color-medium) 100%);
+  background: linear-gradient(135deg, #8B7355 0%, #C4A484 100%);
   padding: 5rem 1rem 4rem 1rem;
   text-align: center;
   min-height: 300px;

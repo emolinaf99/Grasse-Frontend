@@ -145,7 +145,7 @@ const howItWorks = [
 <template>
   <div class="mayoristasView" style="margin-top: 6rem; width: 100%;">
     <!-- Hero Section -->
-    <section class="mayoristasHero" style="background: linear-gradient(135deg, #2C2C2C 0%, #6B6B6B 100%); padding: 5rem 2rem; min-height: 400px; display: flex; align-items: center; justify-content: center;">
+    <section class="mayoristasHero" style="background: linear-gradient(135deg, #8B7355 0%, #C4A484 100%); padding: 5rem 2rem; min-height: 400px; display: flex; align-items: center; justify-content: center;">
       <div style="max-width: 800px; margin: 0 auto; text-align: center;">
         <h1 style="color: white; font-size: 2.5rem; margin-bottom: 1.5rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.2;">SÉ REVENDEDOR GRASSE</h1>
         <p style="color: white; font-size: 1.125rem; line-height: 1.6; font-weight: 300; opacity: 0.95;">

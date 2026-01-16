@@ -1,6 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { ref } from 'vue'
 import HomeView from '../views/HomeView.vue'
 
+// Estado global de carga para transiciones de ruta
+export const isRouteLoading = ref(false)
+let loadingTimeout = null
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -157,6 +161,16 @@ const router = createRouter({
       }
     },
     {
+      path: '/editar-orden/:orderId',
+      name: 'EditarOrden',
+      component: () => import('../views/EditarOrden.vue'),
+      props: true,
+      meta: {
+        requiresAuth: true,
+        requiresRole: ['comercial', 'admin']
+      }
+    },
+    {
       path: '/admin',
       component: () => import('../views/AdminPanel.vue'),
       meta: {
@@ -230,6 +244,16 @@ function scrollToTop() {
 
 // Guardia global beforeEach para autenticación y autorización
 router.beforeEach((to, from) => {
+  // Limpiar timeout previo si existe
+  if (loadingTimeout) {
+    clearTimeout(loadingTimeout);
+  }
+
+  // Activar loader después de 150ms (evita flash en navegaciones rápidas)
+  loadingTimeout = setTimeout(() => {
+    isRouteLoading.value = true;
+  }, 150);
+
   console.log(`🔐 [ROUTER GUARD] Navegando de ${from.path} a ${to.path}`);
 
   // Verificar si la ruta requiere ser cliente o invitado
@@ -311,6 +335,13 @@ router.beforeEach((to, from) => {
 
 // Guardia global afterEach para ejecutar scrollToTop en cada cambio de ruta
 router.afterEach(() => {
+  // Limpiar timeout y desactivar loader
+  if (loadingTimeout) {
+    clearTimeout(loadingTimeout);
+    loadingTimeout = null;
+  }
+  isRouteLoading.value = false;
+
   scrollToTop();
 });
 

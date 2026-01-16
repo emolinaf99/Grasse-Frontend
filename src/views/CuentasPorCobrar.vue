@@ -15,6 +15,10 @@ const loadingPago = ref(false);
 const cuentasPorCobrar = ref([]);
 const totalPendienteCobrar = ref(0);
 
+// Paginación
+const currentPage = ref(1);
+const itemsPerPage = ref(10);
+
 // Modal state
 const showModal = ref(false);
 const showPaymentModal = ref(false);
@@ -34,6 +38,49 @@ const saldoPendienteSeleccionado = computed(() => {
   if (!selectedOrder.value) return 0;
   return parseFloat(selectedOrder.value.total) - parseFloat(selectedOrder.value.amount_paid || 0);
 });
+
+// Paginación computed
+const totalPages = computed(() => {
+  return Math.ceil(cuentasPorCobrar.value.length / itemsPerPage.value);
+});
+
+const paginatedCuentas = computed(() => {
+  const start = (currentPage.value - 1) * itemsPerPage.value;
+  const end = start + itemsPerPage.value;
+  return cuentasPorCobrar.value.slice(start, end);
+});
+
+const startIndex = computed(() => {
+  if (cuentasPorCobrar.value.length === 0) return 0;
+  return (currentPage.value - 1) * itemsPerPage.value + 1;
+});
+
+const endIndex = computed(() => {
+  const end = currentPage.value * itemsPerPage.value;
+  return Math.min(end, cuentasPorCobrar.value.length);
+});
+
+// Paginación methods
+const goToPage = (page) => {
+  if (page >= 1 && page <= totalPages.value) {
+    currentPage.value = page;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+const prevPage = () => {
+  if (currentPage.value > 1) {
+    currentPage.value--;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+const nextPage = () => {
+  if (currentPage.value < totalPages.value) {
+    currentPage.value++;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
 
 // Verificar autenticación
 onMounted(async () => {
@@ -67,14 +114,26 @@ const formatPrice = (price) => {
   }).format(price);
 };
 
+// Formatear fecha (convierte UTC del servidor a hora local del navegador)
 const formatDate = (date) => {
   if (!date) return '-';
-  return new Date(date).toLocaleDateString('es-CO', {
+
+  let d = new Date(date);
+
+  // Si la fecha no tiene zona horaria, interpretarla como UTC
+  if (typeof date === 'string' && !date.endsWith('Z') && !date.includes('+')) {
+    d = new Date(date + 'Z');
+  }
+
+  if (isNaN(d.getTime())) return '-';
+
+  return d.toLocaleString('es-CO', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    hour12: true
   });
 };
 
@@ -100,6 +159,7 @@ const loadCuentasPorCobrar = async () => {
     if (data.success) {
       cuentasPorCobrar.value = data.data.cuentas;
       totalPendienteCobrar.value = data.data.total_pendiente_cobrar;
+      currentPage.value = 1; // Reset a la primera página
     }
   } catch (error) {
     console.error('Error cargando cuentas por cobrar:', error);
@@ -268,7 +328,7 @@ const getProgressPercentage = (order) => {
 
     <!-- Lista de cuentas -->
     <div v-else-if="cuentasPorCobrar.length > 0" class="cuentas-list">
-      <div v-for="cuenta in cuentasPorCobrar" :key="cuenta.id" class="cuenta-card">
+      <div v-for="cuenta in paginatedCuentas" :key="cuenta.id" class="cuenta-card">
         <div class="cuenta-header">
           <div class="cuenta-order">
             <strong>{{ cuenta.order_number }}</strong>
@@ -314,6 +374,44 @@ const getProgressPercentage = (order) => {
           </span>
         </div>
       </div>
+
+      <!-- Paginación -->
+      <div v-if="totalPages > 1" class="pagination-container">
+        <div class="pagination-info">
+          Mostrando {{ startIndex }} - {{ endIndex }} de {{ cuentasPorCobrar.length }} cuentas
+        </div>
+        <div class="pagination-controls">
+          <button
+            @click="prevPage"
+            :disabled="currentPage === 1"
+            class="pagination-btn"
+          >
+            <i class="fas fa-chevron-left"></i>
+          </button>
+
+          <template v-for="page in totalPages" :key="page">
+            <button
+              v-if="page === 1 || page === totalPages || (page >= currentPage - 1 && page <= currentPage + 1)"
+              @click="goToPage(page)"
+              :class="['pagination-btn', { active: page === currentPage }]"
+            >
+              {{ page }}
+            </button>
+            <span
+              v-else-if="page === currentPage - 2 || page === currentPage + 2"
+              class="pagination-ellipsis"
+            >...</span>
+          </template>
+
+          <button
+            @click="nextPage"
+            :disabled="currentPage === totalPages"
+            class="pagination-btn"
+          >
+            <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Empty state -->
@@ -324,8 +422,9 @@ const getProgressPercentage = (order) => {
     </div>
 
     <!-- Modal de detalles -->
-    <div v-if="showModal && selectedOrder" class="modal-overlay" @click.self="closeModal">
-      <div class="modal-content">
+    <Teleport to="body">
+      <div v-if="showModal && selectedOrder" class="modal-overlay" @click.self="closeModal">
+        <div class="modal-content">
         <div class="modal-header">
           <h3>
             <i class="fas fa-file-invoice" style="margin-right: 0.5rem;"></i>
@@ -415,10 +514,12 @@ const getProgressPercentage = (order) => {
         </div>
       </div>
     </div>
+    </Teleport>
 
     <!-- Modal de pago -->
-    <div v-if="showPaymentModal && selectedOrder" class="modal-overlay" @click.self="closePaymentModal">
-      <div class="modal-content">
+    <Teleport to="body">
+      <div v-if="showPaymentModal && selectedOrder" class="modal-overlay" @click.self="closePaymentModal">
+        <div class="modal-content">
         <div class="modal-header">
           <h3>
             <i class="fas fa-dollar-sign" style="margin-right: 0.5rem;"></i>
@@ -522,6 +623,7 @@ const getProgressPercentage = (order) => {
         </div>
       </div>
     </div>
+    </Teleport>
   </div>
 </template>
 
@@ -817,8 +919,67 @@ const getProgressPercentage = (order) => {
   font-size: 0.75rem;
 }
 
-/* Modal */
-.modal-overlay {
+/* Pagination */
+.pagination-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.pagination-info {
+  font-size: 0.8rem;
+  color: var(--color-medium);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pagination-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0.5rem;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--color-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.pagination-btn:hover:not(:disabled):not(.active) {
+  border-color: var(--color-dark);
+  background: var(--color-bg);
+}
+
+.pagination-btn.active {
+  background: var(--color-dark);
+  color: white;
+  border-color: var(--color-dark);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pagination-ellipsis {
+  padding: 0 0.5rem;
+  color: var(--color-light);
+}
+
+/* Modal - usando :global() para que funcione con Teleport */
+:global(.modal-overlay) {
   position: fixed;
   top: 0;
   left: 0;
@@ -833,7 +994,7 @@ const getProgressPercentage = (order) => {
   padding: 1rem;
 }
 
-.modal-content {
+:global(.modal-content) {
   background: white;
   border-radius: 8px;
   max-width: 600px;
@@ -843,268 +1004,268 @@ const getProgressPercentage = (order) => {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
 }
 
-.modal-header {
+:global(.modal-header) {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 1.5rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid #E8E8E8;
 }
 
-.modal-header h3 {
+:global(.modal-header h3) {
   margin: 0;
   font-size: 1rem;
   font-weight: 400;
-  color: var(--color-dark);
+  color: #2C2C2C;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
-.modal-close {
+:global(.modal-close) {
   background: none;
   border: none;
   font-size: 1.25rem;
-  color: var(--color-light);
+  color: #9A9A9A;
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 50%;
   transition: all 0.2s ease;
 }
 
-.modal-close:hover {
-  color: var(--color-dark);
-  background: var(--color-bg);
+:global(.modal-close:hover) {
+  color: #2C2C2C;
+  background: #FAFAFA;
 }
 
-.modal-body {
+:global(.modal-body) {
   padding: 1.5rem;
 }
 
-.modal-footer {
+:global(.modal-footer) {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 1.5rem;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid #E8E8E8;
 }
 
-/* Order details */
-.order-info-grid {
+/* Order details - Global para Teleport */
+:global(.order-info-grid) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
   padding: 1rem;
-  background: var(--color-bg);
+  background: #FAFAFA;
   border-radius: 6px;
   margin-bottom: 1.5rem;
 }
 
-.order-info-item label {
+:global(.order-info-item label) {
   display: block;
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-light);
+  color: #9A9A9A;
   margin-bottom: 0.25rem;
 }
 
-.order-info-item p {
+:global(.order-info-item p) {
   margin: 0;
-  color: var(--color-dark);
+  color: #2C2C2C;
   font-size: 0.875rem;
 }
 
-.section-title {
+:global(.section-title) {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--color-medium);
+  color: #6B6B6B;
   margin: 0 0 0.75rem 0;
   font-weight: 400;
 }
 
-.order-items {
-  border: 1px solid var(--color-border);
+:global(.order-items) {
+  border: 1px solid #E8E8E8;
   border-radius: 6px;
   overflow: hidden;
   margin-bottom: 1rem;
 }
 
-.order-item {
+:global(.order-item) {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid #E8E8E8;
 }
 
-.order-item:last-child {
+:global(.order-item:last-child) {
   border-bottom: none;
 }
 
-.item-house {
-  color: var(--color-light);
+:global(.item-house) {
+  color: #9A9A9A;
 }
 
-.item-details {
+:global(.item-details) {
   font-size: 0.75rem;
-  color: var(--color-medium);
+  color: #6B6B6B;
   margin-top: 0.25rem;
 }
 
-.item-price {
+:global(.item-price) {
   font-weight: 600;
   white-space: nowrap;
 }
 
-.order-totals {
-  background: var(--color-bg);
+:global(.order-totals) {
+  background: #FAFAFA;
   border-radius: 6px;
   padding: 1rem;
   margin-bottom: 1.5rem;
 }
 
-.total-row {
+:global(.total-row) {
   display: flex;
   justify-content: space-between;
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid #E8E8E8;
 }
 
-.total-row:last-child {
+:global(.total-row:last-child) {
   border-bottom: none;
 }
 
-.total-row.success span:last-child {
-  color: var(--color-success);
+:global(.total-row.success span:last-child) {
+  color: #6B9B6B;
 }
 
-.total-row.danger span:last-child {
-  color: var(--color-danger);
+:global(.total-row.danger span:last-child) {
+  color: #B56B6B;
   font-weight: 600;
 }
 
-.total-value {
+:global(.total-value) {
   font-weight: 600;
 }
 
-.pending-amount {
+:global(.pending-amount) {
   font-size: 1.1rem;
 }
 
 /* Payments list */
-.payments-list {
-  border: 1px solid var(--color-border);
+:global(.payments-list) {
+  border: 1px solid #E8E8E8;
   border-radius: 6px;
   overflow: hidden;
 }
 
-.payment-item {
+:global(.payment-item) {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid #E8E8E8;
 }
 
-.payment-item:last-child {
+:global(.payment-item:last-child) {
   border-bottom: none;
 }
 
-.payment-date {
-  color: var(--color-light);
+:global(.payment-date) {
+  color: #9A9A9A;
   margin-left: 0.5rem;
 }
 
-.payment-user {
+:global(.payment-user) {
   font-size: 0.7rem;
-  color: var(--color-medium);
+  color: #6B6B6B;
   margin-top: 0.25rem;
 }
 
-.payment-notes {
+:global(.payment-notes) {
   font-size: 0.8rem;
-  color: var(--color-medium);
+  color: #6B6B6B;
   font-style: italic;
   margin-top: 0.25rem;
 }
 
 /* Payment form */
-.payment-summary {
-  background: var(--color-bg);
+:global(.payment-summary) {
+  background: #FAFAFA;
   border-radius: 6px;
   padding: 1rem;
   margin-bottom: 1.5rem;
 }
 
-.summary-row {
+:global(.summary-row) {
   display: flex;
   justify-content: space-between;
   padding: 0.4rem 0;
 }
 
-.summary-row.highlight {
+:global(.summary-row.highlight) {
   padding-top: 0.75rem;
   margin-top: 0.5rem;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid #E8E8E8;
 }
 
-.text-success {
-  color: var(--color-success);
+:global(.text-success) {
+  color: #6B9B6B;
 }
 
-.text-danger {
-  color: var(--color-danger);
+:global(.text-danger) {
+  color: #B56B6B;
 }
 
-.form-group {
+:global(.form-group) {
   margin-bottom: 1.25rem;
 }
 
-.form-group label {
+:global(.form-group label) {
   display: block;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-medium);
+  color: #6B6B6B;
   margin-bottom: 0.5rem;
 }
 
-.form-group input,
-.form-group textarea {
+:global(.form-group input),
+:global(.form-group textarea) {
   width: 100%;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid #E8E8E8;
   border-radius: 6px;
   font-size: 0.875rem;
-  color: var(--color-dark);
+  color: #2C2C2C;
   transition: border-color 0.2s ease;
 }
 
-.form-group input:focus,
-.form-group textarea:focus {
+:global(.form-group input:focus),
+:global(.form-group textarea:focus) {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: #A58A79;
 }
 
-.amount-input-wrapper {
+:global(.amount-input-wrapper) {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.currency-prefix {
+:global(.currency-prefix) {
   font-size: 1.25rem;
-  color: var(--color-medium);
+  color: #6B6B6B;
 }
 
-.amount-input-wrapper input {
+:global(.amount-input-wrapper input) {
   flex: 1;
 }
 
-.fill-amount-btn {
+:global(.fill-amount-btn) {
   padding: 0.5rem 1rem;
-  background: var(--color-success);
+  background: #6B9B6B;
   color: white;
   border: none;
   border-radius: 4px;
@@ -1114,89 +1275,89 @@ const getProgressPercentage = (order) => {
   transition: opacity 0.2s ease;
 }
 
-.fill-amount-btn:hover {
+:global(.fill-amount-btn:hover) {
   opacity: 0.9;
 }
 
 /* File upload */
-.file-upload-area {
+:global(.file-upload-area) {
   position: relative;
 }
 
-.file-input {
+:global(.file-input) {
   display: none;
 }
 
-.file-label {
+:global(.file-label) {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  border: 2px dashed var(--color-border);
+  border: 2px dashed #E8E8E8;
   border-radius: 8px;
   cursor: pointer;
   text-align: center;
   transition: all 0.2s ease;
 }
 
-.file-label:hover {
-  border-color: var(--color-accent);
+:global(.file-label:hover) {
+  border-color: #A58A79;
   background: rgba(165, 138, 121, 0.05);
 }
 
-.file-label i {
+:global(.file-label i) {
   font-size: 2rem;
-  color: var(--color-accent);
+  color: #A58A79;
   margin-bottom: 0.75rem;
 }
 
-.file-label span {
+:global(.file-label span) {
   font-weight: 500;
-  color: var(--color-dark);
+  color: #2C2C2C;
   margin-bottom: 0.25rem;
 }
 
-.file-label small {
+:global(.file-label small) {
   font-size: 0.7rem;
-  color: var(--color-light);
+  color: #9A9A9A;
 }
 
-.file-preview {
+:global(.file-preview) {
   position: relative;
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: 1rem;
-  background: var(--color-bg);
+  background: #FAFAFA;
   border-radius: 8px;
 }
 
-.preview-image {
+:global(.preview-image) {
   width: 100px;
   height: 100px;
   object-fit: cover;
   border-radius: 6px;
 }
 
-.pdf-preview {
+:global(.pdf-preview) {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-.pdf-preview i {
+:global(.pdf-preview i) {
   font-size: 2rem;
-  color: var(--color-danger);
+  color: #B56B6B;
 }
 
-.remove-file-btn {
+:global(.remove-file-btn) {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
   width: 24px;
   height: 24px;
-  background: var(--color-danger);
+  background: #B56B6B;
   color: white;
   border: none;
   border-radius: 50%;
@@ -1238,27 +1399,42 @@ const getProgressPercentage = (order) => {
     justify-content: center;
   }
 
-  .order-info-grid {
+  :global(.order-info-grid) {
     grid-template-columns: 1fr;
   }
 
-  .modal-footer {
+  :global(.modal-footer) {
     flex-direction: column;
   }
 
-  .modal-footer .btn {
+  :global(.modal-footer .btn) {
     width: 100%;
     justify-content: center;
   }
 
-  .amount-input-wrapper {
+  :global(.amount-input-wrapper) {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .fill-amount-btn {
+  :global(.fill-amount-btn) {
     width: 100%;
     margin-top: 0.5rem;
+  }
+
+  .pagination-container {
+    gap: 0.75rem;
+  }
+
+  .pagination-info {
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .pagination-btn {
+    min-width: 32px;
+    height: 32px;
+    font-size: 0.8rem;
   }
 }
 </style>
