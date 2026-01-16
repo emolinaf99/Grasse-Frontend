@@ -2,7 +2,6 @@
 import { ref, onMounted, computed } from 'vue';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { erpFetch } from '@/js/utils/erpApi.js';
-// XLSX se importa dinámicamente solo cuando se necesita exportar
 
 // State
 const loading = ref(false);
@@ -209,16 +208,24 @@ const getCustomerPhone = (order) => {
 // Exportar a Excel
 const exportingExcel = ref(false);
 
+// Función para escapar valores CSV
+const escapeCSV = (value) => {
+  if (value === null || value === undefined) return '';
+  const str = String(value);
+  // Si contiene coma, comillas o salto de línea, envolver en comillas
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
 const exportToExcel = async () => {
   exportingExcel.value = true;
 
   try {
-    // Importar xlsx dinámicamente solo cuando se necesita
-    const XLSX = await import('xlsx');
-
     // Construir parámetros con los filtros actuales
     const params = new URLSearchParams();
-    params.append('limit', '10000'); // Obtener todas las ventas
+    params.append('limit', '10000');
 
     if (filtroStatus.value !== 'all') params.append('status', filtroStatus.value);
     if (filtroPaymentStatus.value !== 'all') params.append('payment_status', filtroPaymentStatus.value);
@@ -233,65 +240,57 @@ const exportToExcel = async () => {
       return;
     }
 
-    // Preparar datos para Excel
-    const ventasParaExcel = data.data.ventas.map(venta => ({
-      'N° Orden': venta.order_number,
-      'Fecha': formatDateForExcel(venta.createdAt),
-      'Cliente': getCustomerName(venta),
-      'Teléfono': getCustomerPhone(venta),
-      'Dirección': venta.shipping_address?.address || '-',
-      'Total': parseFloat(venta.total),
-      'Pagado': parseFloat(venta.amount_paid || 0),
-      'Pendiente': parseFloat(venta.total) - parseFloat(venta.amount_paid || 0),
-      'Estado': getStatusLabel(venta.status),
-      'Estado Pago': getPaymentStatusLabel(venta.payment_status),
-      'Método Pago': getPaymentMethodLabel(venta.payment_method),
-      'Responsable': venta.payment_responsible || '-',
-      'Productos': venta.items?.map(item =>
+    // Encabezados CSV
+    const headers = [
+      'N° Orden', 'Fecha', 'Cliente', 'Teléfono', 'Dirección',
+      'Total', 'Pagado', 'Pendiente', 'Estado', 'Estado Pago',
+      'Método Pago', 'Responsable', 'Productos'
+    ];
+
+    // Filas de datos
+    const rows = data.data.ventas.map(venta => [
+      venta.order_number,
+      formatDateForExcel(venta.createdAt),
+      getCustomerName(venta),
+      getCustomerPhone(venta),
+      venta.shipping_address?.address || '-',
+      parseFloat(venta.total),
+      parseFloat(venta.amount_paid || 0),
+      parseFloat(venta.total) - parseFloat(venta.amount_paid || 0),
+      getStatusLabel(venta.status),
+      getPaymentStatusLabel(venta.payment_status),
+      getPaymentMethodLabel(venta.payment_method),
+      venta.payment_responsible || '-',
+      venta.items?.map(item =>
         `${item.fragrance_name} (${item.volume}) x${item.quantity}`
       ).join('; ') || '-'
-    }));
+    ]);
 
-    // Crear workbook y worksheet
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(ventasParaExcel);
-    XLSX.utils.book_append_sheet(wb, ws, 'Ventas');
+    // Construir CSV
+    const csvContent = [
+      headers.map(escapeCSV).join(','),
+      ...rows.map(row => row.map(escapeCSV).join(','))
+    ].join('\n');
 
-    // Ajustar ancho de columnas
-    const colWidths = [
-      { wch: 18 },  // N° Orden
-      { wch: 18 },  // Fecha
-      { wch: 25 },  // Cliente
-      { wch: 15 },  // Teléfono
-      { wch: 35 },  // Dirección
-      { wch: 12 },  // Total
-      { wch: 12 },  // Pagado
-      { wch: 12 },  // Pendiente
-      { wch: 12 },  // Estado
-      { wch: 12 },  // Estado Pago
-      { wch: 15 },  // Método Pago
-      { wch: 12 },  // Responsable
-      { wch: 50 },  // Productos
-    ];
-    ws['!cols'] = colWidths;
+    // Agregar BOM para que Excel reconozca UTF-8
+    const BOM = '\uFEFF';
+    const csvWithBOM = BOM + csvContent;
 
-    // Generar nombre del archivo con fecha
+    // Generar nombre del archivo
     const fecha = new Date().toISOString().split('T')[0];
     let nombreArchivo = `ventas_${fecha}`;
 
-    // Agregar indicador de filtros si hay alguno activo
     if (filtroStatus.value !== 'all' || filtroPaymentStatus.value !== 'all' ||
         filtroPaymentMethod.value !== 'all' || fechaInicio.value || fechaFin.value) {
       nombreArchivo += '_filtrado';
     }
 
-    // Descargar archivo usando Blob (evita solicitud de acceso a red local)
-    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-    const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    // Descargar archivo CSV
+    const blob = new Blob([csvWithBOM], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${nombreArchivo}.xlsx`;
+    link.download = `${nombreArchivo}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -299,7 +298,7 @@ const exportToExcel = async () => {
 
     mostrarNotificacion(`${data.data.ventas.length} ventas exportadas correctamente`, 1);
   } catch (error) {
-    console.error('Error exportando a Excel:', error);
+    console.error('Error exportando ventas:', error);
     mostrarNotificacion('Error al exportar las ventas', 0);
   } finally {
     exportingExcel.value = false;
@@ -438,8 +437,8 @@ onMounted(() => {
           :disabled="exportingExcel || loading"
           class="adminBtn adminBtnPrimary exportBtn"
         >
-          <i :class="exportingExcel ? 'fas fa-spinner fa-spin' : 'fas fa-file-excel'"></i>
-          {{ exportingExcel ? 'Exportando...' : 'Exportar Excel' }}
+          <i :class="exportingExcel ? 'fas fa-spinner fa-spin' : 'fas fa-file-csv'"></i>
+          {{ exportingExcel ? 'Exportando...' : 'Exportar CSV' }}
         </button>
       </div>
     </div>
