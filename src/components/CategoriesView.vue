@@ -33,7 +33,7 @@
 <template>
   <section class="categoriesSection">
     <div class="categoriesHeader">
-      <h2 class="categoriesTitle">NUESTRA LÍNEA DE PRODUCTOS</h2>
+      <h2 v-lines="{ scroll: true }" class="categoriesTitle">NUESTRA LÍNEA DE PRODUCTOS</h2>
       <p class="categoriesSubtitle">Descubre perfumes y cremas corporales inspiradas en fragancias de lujo</p>
     </div>
 
@@ -49,7 +49,7 @@
       
       <div class="sectionSlide">
         
-        <div class="vitrinaSlide">
+        <div v-reveal="{ children: '.blockCategory', y: 50, stagger: 0.1 }" class="vitrinaSlide">
           <RouterLink
             v-for="category in categories"
             :to="`/category/${category.id}`"

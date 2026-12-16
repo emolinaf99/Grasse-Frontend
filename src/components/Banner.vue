@@ -63,6 +63,7 @@ onMounted(() => {
         v-if="bannerUrl"
         :src="bannerUrl"
         alt="Banner principal"
+        v-parallax="{ amount: 8 }"
         class="heroImage"
         @error="handleImageError"
         @load="handleImageLoad"
@@ -73,9 +74,9 @@ onMounted(() => {
 
       <!-- Hero content -->
       <div class="heroContent" :class="{ 'visible': showContent }">
-        <h1 class="heroTitle">FRAGANCIAS INSPIRADAS EN LAS GRANDES MARCAS</h1>
+        <h1 v-if="showContent" v-lines="{ delay: 0.15 }" class="heroTitle">FRAGANCIAS INSPIRADAS EN LAS GRANDES MARCAS</h1>
         <!-- <p class="heroSubtitle">Perfumes y cremas corporales de alta calidad</p> -->
-        <button @click="goToCatalog" class="heroCta">
+        <button v-magnetic @click="goToCatalog" class="heroCta">
           Ver Catálogo
           <i class="fa-solid fa-arrow-right"></i>
         </button>

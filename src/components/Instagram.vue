@@ -15,7 +15,7 @@ onMounted(() => {
 <template>
   <section class="instagramSection">
     <div class="instagramHeader">
-      <h2 class="instagramTitle">SÍGUENOS EN INSTAGRAM</h2>
+      <h2 v-lines="{ scroll: true }" class="instagramTitle">SÍGUENOS EN INSTAGRAM</h2>
       <p class="instagramSubtitle">@perfumesgrassecol</p>
     </div>
 

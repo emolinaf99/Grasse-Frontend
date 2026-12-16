@@ -56,7 +56,7 @@ const handleSubscribe = async () => {
   <section class="newsletter">
     <div class="newsletterContainer">
       <div class="newsletterContent">
-        <h2 class="newsletterTitle">ÚNETE A NUESTRA COMUNIDAD</h2>
+        <h2 v-lines="{ scroll: true }" class="newsletterTitle">ÚNETE A NUESTRA COMUNIDAD</h2>
         <p class="newsletterSubtitle">
           Recibe noticias sobre nuevas fragancias y ofertas exclusivas
         </p>

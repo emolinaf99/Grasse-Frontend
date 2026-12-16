@@ -58,7 +58,7 @@ onMounted(async () => {
 <template>
   <section v-if="shouldShowSection" class="rebajasSection">
     <div class="rebajasHeader">
-      <h2 class="rebajasTitle">OFERTAS ESPECIALES</h2>
+      <h2 v-lines="{ scroll: true }" class="rebajasTitle">OFERTAS ESPECIALES</h2>
       <RouterLink to="/category/discount" class="rebajasViewAll">
         Ver todos
         <i class="fa-solid fa-arrow-right"></i>
