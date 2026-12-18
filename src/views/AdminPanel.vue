@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useUserStore } from '@/js/stores/userLogged.js';
 
@@ -9,60 +9,48 @@ const userStore = useUserStore();
 
 // State
 const sidebarVisible = ref(false);
+const burgerRef = ref(null);
+const closeRef = ref(null);
 
 // Check if user is admin
 const isAdmin = computed(() => {
   return userStore.isLoggedIn && userStore.getUserRole === 'admin';
 });
 
-// Sidebar navigation items
-const navItems = [
-  {
-    path: '/admin/dashboard',
-    label: 'Dashboard',
-    icon: 'fa-tachometer-alt'
-  },
-  {
-    path: '/admin/productos',
-    label: 'Productos',
-    icon: 'fa-box'
-  },
-  {
-    path: '/admin/categorias',
-    label: 'Categorías',
-    icon: 'fa-tags'
-  },
-  {
-    path: '/admin/casas',
-    label: 'Marcas',
-    icon: 'fa-building'
-  },
-  {
-    path: '/admin/fragancias',
-    label: 'Fragancias',
-    icon: 'fa-spray-can'
-  },
-  {
-    path: '/admin/usuarios',
-    label: 'Usuarios',
-    icon: 'fa-users'
-  },
-  {
-    path: '/admin/banner',
-    label: 'Banner Principal',
-    icon: 'fa-image'
-  },
-  {
-    path: '/admin/nosotros',
-    label: 'Quienes Somos',
-    icon: 'fa-info-circle'
-  },
-  {
-    path: '/admin/ventas',
-    label: 'Ventas',
-    icon: 'fa-chart-line'
-  }
+// Navegación agrupada del menú lateral
+const navGroups = [
+  { label: '', items: [
+    { path: '/admin/dashboard', label: 'Dashboard', icon: 'fa-tachometer-alt' }
+  ] },
+  { label: 'Catálogo', items: [
+    { path: '/admin/productos', label: 'Productos', icon: 'fa-box' },
+    { path: '/admin/categorias', label: 'Categorías', icon: 'fa-tags' },
+    { path: '/admin/casas', label: 'Marcas', icon: 'fa-building' },
+    { path: '/admin/fragancias', label: 'Fragancias', icon: 'fa-spray-can' }
+  ] },
+  { label: 'Ventas', items: [
+    { path: '/admin/ventas', label: 'Ventas', icon: 'fa-chart-line' }
+  ] },
+  { label: 'Sitio web', items: [
+    { path: '/admin/banner', label: 'Banner principal', icon: 'fa-image' },
+    { path: '/admin/nosotros', label: 'Quiénes somos', icon: 'fa-info-circle' }
+  ] },
+  { label: 'Administración', items: [
+    { path: '/admin/usuarios', label: 'Usuarios', icon: 'fa-users' }
+  ] }
 ];
+const navItems = navGroups.flatMap(group => group.items);
+
+// Usuario en el pie del menú
+const userName = computed(() => {
+  const user = userStore.getUserInfo;
+  return `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || 'Administrador';
+});
+
+const userInitials = computed(() => {
+  const user = userStore.getUserInfo;
+  return ((user?.first_name?.[0] || '') + (user?.last_name?.[0] || '')).toUpperCase() || 'A';
+});
 
 // Computed para obtener el label de la sección actual
 const currentSectionLabel = computed(() => {
@@ -70,56 +58,53 @@ const currentSectionLabel = computed(() => {
   return currentItem?.label || 'Panel de Administración';
 });
 
-// Método para manejar eventos externos del header
-const handleSidebarToggle = () => {
-  const newState = !sidebarVisible.value;
-  sidebarVisible.value = newState;
-  
-  // Controlar el fondo de opacity cuando se abre/cierra el sidebar
-  const opacity = document.querySelector('.opacity');
-  if (opacity) {
-    if (newState) {
-      opacity.style.display = 'flex';
-      // Agregar event listener para cerrar el sidebar al hacer clic en opacity
-      opacity.addEventListener('click', closeSidebar);
-    } else {
-      opacity.style.display = 'none';
-      opacity.removeEventListener('click', closeSidebar);
-    }
-  }
+// El menú es fijo en escritorio; en tablet y celular se abre y se cierra
+const toggleSidebar = () => {
+  sidebarVisible.value = !sidebarVisible.value;
 };
 
-// Función para cerrar sidebar
-const closeSidebar = (event) => {
-  if (event) {
-    event.stopPropagation();
-    event.preventDefault();
-  }
-
+const closeSidebar = () => {
   sidebarVisible.value = false;
-  const opacity = document.querySelector('.opacity');
-  if (opacity) {
-    opacity.style.display = 'none';
-    opacity.removeEventListener('click', closeSidebar);
-  }
 };
 
-// Exponer métodos para uso externo
-window.adminPanelToggleSidebar = handleSidebarToggle;
+// Foco del teclado: al abrir va al botón de cerrar; al cerrar vuelve al botón de menú
+watch(sidebarVisible, async (open) => {
+  if (open) {
+    await nextTick();
+    closeRef.value?.focus();
+  } else {
+    burgerRef.value?.focus();
+  }
+});
+
+const onKeydown = (e) => {
+  if (e.key === 'Escape' && sidebarVisible.value) closeSidebar();
+};
+
+// Exponer para el botón de menú de la cabecera de la tienda
+window.adminPanelToggleSidebar = toggleSidebar;
 
 const logout = () => {
   userStore.logout();
   router.push('/login');
 };
 
+// El panel reemplaza el marco de la tienda (cabecera, pie y botones flotantes):
+// se marca en <body> para ocultarlo por CSS solo cuando hay un administrador
+watch(isAdmin, (admin) => {
+  if (admin) document.body.setAttribute('data-admin-shell', '');
+  else document.body.removeAttribute('data-admin-shell');
+}, { immediate: true });
+
 // Check authentication on mount
 onMounted(() => {
   if (!isAdmin.value) {
     router.push('/');
   }
-  
+
   // Añadir data-route al body para CSS condicional
   document.body.setAttribute('data-route', '/admin');
+  document.addEventListener('keydown', onKeydown);
 });
 
 // Watch for authentication changes
@@ -130,66 +115,95 @@ const stopWatching = userStore.$subscribe(() => {
 });
 
 // Clean up watcher and exposed methods
-import { onBeforeUnmount } from 'vue';
 onBeforeUnmount(() => {
   stopWatching();
+  document.removeEventListener('keydown', onKeydown);
   delete window.adminPanelToggleSidebar;
-  
-  // Limpiar event listeners de opacity
-  const opacity = document.querySelector('.opacity');
-  if (opacity) {
-    opacity.removeEventListener('click', closeSidebar);
-    opacity.style.display = 'none';
-  }
-  
-  // Limpiar data-route del body al salir
+
+  // Limpiar los atributos del body al salir
   document.body.removeAttribute('data-route');
+  document.body.removeAttribute('data-admin-shell');
 });
 </script>
 
 <template>
   <div class="adminPanel" v-if="isAdmin" :class="{ 'sidebar-open': sidebarVisible }">
 
-    <!-- Sidebar -->
-    <aside class="adminSidebar" :class="{ show: sidebarVisible }">
-      <i class="fa-solid fa-xmark equis" @click.stop="closeSidebar"></i>
-      <div class="adminSidebarHeader">
-        <h2>Admin Panel</h2>
-        <p style="color: #666; margin: 0.5rem 0 0; font-size: 0.9rem;">
-          {{ userStore.getUserInfo?.first_name }} {{ userStore.getUserInfo?.last_name }}
-        </p>
-      </div>
-      
-      <nav class="adminSidebarNav">
-        <RouterLink
-          v-for="item in navItems"
-          :key="item.path"
-          :to="item.path"
-          class="adminSidebarItem"
-          active-class="active"
-          @click="closeSidebar"
-        >
-          <i class="fas" :class="item.icon"></i>
-          {{ item.label }}
-        </RouterLink>
+    <!-- Barra superior (tablet y celular). No es <header>: Header.css da posición fija a cualquier <header> -->
+    <div class="adminTopbar">
+      <button
+        ref="burgerRef"
+        type="button"
+        class="adminTopbar__btn"
+        aria-label="Abrir menú"
+        aria-controls="admin-nav"
+        :aria-expanded="sidebarVisible"
+        @click="toggleSidebar"
+      >
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+      </button>
+      <RouterLink to="/admin/dashboard" class="adminTopbar__brand" aria-label="Grasse, panel de administración">
+        <img class="adminLogo" src="/img/logo-grasse-header.svg" alt="Grasse">
+      </RouterLink>
+      <RouterLink to="/" class="adminTopbar__btn" aria-label="Ver tienda" title="Ver tienda">
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+      </RouterLink>
+    </div>
 
-        <button @click="logout" class="adminSidebarItem" style="margin-top: 2rem; color: #dc3545;">
-          <i class="fas fa-sign-out-alt"></i>
-          Cerrar Sesión
+    <div class="adminOverlay" :class="{ show: sidebarVisible }" @click="closeSidebar"></div>
+
+    <!-- Menú lateral -->
+    <aside id="admin-nav" class="adminSidebar" :class="{ show: sidebarVisible }" aria-label="Administración">
+      <div class="adminSidebar__brand">
+        <RouterLink to="/admin/dashboard" class="adminSidebar__logo" aria-label="Grasse, panel de administración" @click="closeSidebar">
+          <img class="adminLogo" src="/img/logo-grasse-header.svg" alt="Grasse">
+        </RouterLink>
+        <button ref="closeRef" type="button" class="adminSidebar__close" aria-label="Cerrar menú" @click="closeSidebar">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
+      </div>
+      <p class="adminSidebar__tag">Panel de administración</p>
+
+      <nav class="adminNav" aria-label="Secciones">
+        <template v-for="group in navGroups" :key="group.label || 'inicio'">
+          <p v-if="group.label" class="adminNav__label">{{ group.label }}</p>
+          <RouterLink
+            v-for="item in group.items"
+            :key="item.path"
+            :to="item.path"
+            class="adminNav__item"
+            active-class="active"
+            @click="closeSidebar"
+          >
+            <i class="fas" :class="item.icon" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+          </RouterLink>
+        </template>
       </nav>
+
+      <div class="adminSidebar__foot">
+        <div class="adminUser">
+          <span class="adminUser__avatar" aria-hidden="true">{{ userInitials }}</span>
+          <div class="adminUser__text">
+            <strong>{{ userName }}</strong>
+            <small>Administrador</small>
+          </div>
+        </div>
+        <RouterLink to="/" class="adminFootLink" @click="closeSidebar">
+          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          Ver tienda
+        </RouterLink>
+        <button type="button" class="adminFootLink" @click="logout">
+          <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+          Cerrar sesión
+        </button>
+      </div>
     </aside>
 
     <!-- Main Content -->
     <main class="adminContent">
       <div class="adminContentHeader">
-        <h1>
-          {{ currentSectionLabel }}
-        </h1>
-        <button @click="logout" class="adminBtn adminBtnSecondary" style="display: none;">
-          <i class="fas fa-sign-out-alt"></i>
-          Cerrar Sesión
-        </button>
+        <h1>{{ currentSectionLabel }}</h1>
       </div>
 
       <!-- Router View - Renderiza los componentes hijos -->
@@ -220,14 +234,4 @@ onBeforeUnmount(() => {
 
 <style>
 @import '@/assets/css/views/AdminPanel.css';
-
-@media screen and (max-width: 1024px) {
-  .adminPanelMobileHeader {
-    display: flex !important;
-  }
-  
-  .adminContentHeader button {
-    display: none !important;
-  }
-}
 </style>
