@@ -12,64 +12,47 @@
       <!-- Layout principal -->
       <div class="category-detail__layout">
         <!-- Sidebar de filtros (Desktop) -->
-        <aside class="filters-sidebar" v-if="!loading">
+        <aside class="filters-sidebar" v-if="!loading && hasFilters" aria-label="Filtros">
           <div class="filters-sidebar__header">
             <span class="filters-sidebar__title">Filtrar</span>
-            <button @click="clearFilters" class="filters-sidebar__clear" v-if="activeFiltersCount > 0">
-              Limpiar
+            <button v-if="activeFiltersCount > 0" type="button" @click="clearFilters" class="filters-sidebar__clear">
+              Limpiar todo
             </button>
           </div>
 
-          <div class="filters-sidebar__content">
-            <!-- Filtro de Género -->
-            <div class="filter-group">
-              <label class="filter-group__label">Género</label>
-              <div class="filter-options">
-                <button
-                  v-for="option in genderOptions"
-                  :key="option.value"
-                  @click="selectedGender = selectedGender === option.value ? '' : option.value"
-                  :class="['filter-chip', { active: selectedGender === option.value }]"
-                >
-                  {{ option.label }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Filtro de Precio -->
-            <div class="filter-group">
-              <label class="filter-group__label">Precio</label>
-              <div class="filter-options filter-options--vertical">
-                <button
-                  v-for="option in priceOptions"
-                  :key="option.value"
-                  @click="selectedPriceRange = selectedPriceRange === option.value ? '' : option.value"
-                  :class="['filter-chip filter-chip--full', { active: selectedPriceRange === option.value }]"
-                >
-                  {{ option.label }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Ordenar por -->
-            <div class="filter-group">
-              <label class="filter-group__label">Ordenar</label>
-              <select v-model="sortBy" class="filter-select">
-                <option value="name-asc">Nombre A-Z</option>
-                <option value="name-desc">Nombre Z-A</option>
-                <option value="price-asc">Menor precio</option>
-                <option value="price-desc">Mayor precio</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="filters-sidebar__footer">
-            <span class="results-count">{{ filteredProducts.length }} productos</span>
-          </div>
+          <CategoryFilters :groups="filterGroups" :selected="selected" id-prefix="side" @select="onSelect" />
         </aside>
 
         <!-- Contenido principal -->
         <main class="category-detail__main">
+          <!-- Barra de resultados: conteo, orden y filtros activos -->
+          <div v-if="!loading && !error && products.length > 0" class="results-bar">
+            <div class="results-bar__row">
+              <p class="results-bar__count" aria-live="polite">
+                <strong>{{ filteredProducts.length }}</strong> {{ filteredProducts.length === 1 ? 'producto' : 'productos' }}
+              </p>
+              <div class="results-bar__sort">
+                <label for="orden-productos" class="results-bar__sortlabel">Ordenar por</label>
+                <select id="orden-productos" v-model="sortBy" class="filter-select">
+                  <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+            </div>
+            <div v-if="activeChips.length" class="results-bar__chips">
+              <button
+                v-for="c in activeChips"
+                :key="c.key"
+                type="button"
+                class="chip-active"
+                :aria-label="`Quitar filtro ${c.label}`"
+                @click="onSelect(c.key, '')"
+              >
+                {{ c.label }} <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="chip-clear" @click="clearFilters">Limpiar todo</button>
+            </div>
+          </div>
+
           <!-- Loading -->
           <div v-if="loading" class="category-detail__loading">
             <div class="spinner"></div>
@@ -123,9 +106,12 @@
 
       <!-- Botón flotante de filtros (Mobile/Tablet) -->
       <button
+        ref="triggerRef"
         class="filters-trigger"
         @click="openFiltersSheet"
-        v-if="!loading"
+        v-if="!loading && hasFilters"
+        aria-haspopup="dialog"
+        :aria-expanded="isFiltersOpen"
       >
         <i class="fa-solid fa-sliders"></i>
         <span>Filtrar</span>
@@ -140,65 +126,33 @@
       ></div>
 
       <!-- Bottom Sheet de filtros (Mobile/Tablet) -->
-      <div class="filters-bottom-sheet" v-if="!loading" :class="{ active: isFiltersOpen }">
+      <div
+        v-if="!loading && hasFilters"
+        class="filters-bottom-sheet"
+        :class="{ active: isFiltersOpen }"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="filtros-titulo"
+      >
         <div class="filters-sheet-handle"></div>
 
         <div class="filters-sheet__header">
-          <span class="filters-sheet__title">Filtrar</span>
-          <button @click="closeFiltersSheet" class="filters-sheet__close">
-            <i class="fa-solid fa-xmark"></i>
+          <span id="filtros-titulo" class="filters-sheet__title">Filtrar</span>
+          <button ref="closeBtnRef" type="button" @click="closeFiltersSheet" class="filters-sheet__close" aria-label="Cerrar filtros">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
 
         <div class="filters-sheet__content">
-          <!-- Filtro de Género -->
-          <div class="filter-group">
-            <label class="filter-group__label">Género</label>
-            <div class="filter-options">
-              <button
-                v-for="option in genderOptions"
-                :key="option.value"
-                @click="selectedGender = selectedGender === option.value ? '' : option.value"
-                :class="['filter-chip', { active: selectedGender === option.value }]"
-              >
-                {{ option.label }}
-              </button>
-            </div>
-          </div>
-
-          <!-- Filtro de Precio -->
-          <div class="filter-group">
-            <label class="filter-group__label">Precio</label>
-            <div class="filter-options filter-options--vertical">
-              <button
-                v-for="option in priceOptions"
-                :key="option.value"
-                @click="selectedPriceRange = selectedPriceRange === option.value ? '' : option.value"
-                :class="['filter-chip filter-chip--full', { active: selectedPriceRange === option.value }]"
-              >
-                {{ option.label }}
-              </button>
-            </div>
-          </div>
-
-          <!-- Ordenar por -->
-          <div class="filter-group">
-            <label class="filter-group__label">Ordenar</label>
-            <select v-model="sortBy" class="filter-select">
-              <option value="name-asc">Nombre A-Z</option>
-              <option value="name-desc">Nombre Z-A</option>
-              <option value="price-asc">Menor precio</option>
-              <option value="price-desc">Mayor precio</option>
-            </select>
-          </div>
+          <CategoryFilters :groups="filterGroups" :selected="selected" id-prefix="sheet" size="lg" @select="onSelect" />
         </div>
 
         <div class="filters-sheet__footer">
-          <button @click="clearFilters" class="btn-secondary">
+          <button type="button" @click="clearFilters" class="btn-secondary" :disabled="activeFiltersCount === 0">
             Limpiar
           </button>
-          <button @click="closeFiltersSheet" class="btn-primary">
-            Ver {{ filteredProducts.length }} productos
+          <button type="button" @click="closeFiltersSheet" class="btn-primary">
+            Ver {{ filteredProducts.length }} {{ filteredProducts.length === 1 ? 'producto' : 'productos' }}
           </button>
         </div>
       </div>
@@ -207,7 +161,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, onUnmounted } from 'vue';
+import { ref, computed, onMounted, watch, onUnmounted, nextTick } from 'vue';
+import CategoryFilters from '@/components/CategoryFilters.vue';
 import { RouterLink } from 'vue-router';
 import { useApi } from '@/js/composables/useFetch.js';
 
@@ -228,6 +183,9 @@ const selectedGender = ref('');
 const selectedPriceRange = ref('');
 const sortBy = ref('name-asc');
 
+const triggerRef = ref(null);
+const closeBtnRef = ref(null);
+
 // Opciones de filtros
 const genderOptions = [
   { value: 'masculino', label: 'Masculino' },
@@ -235,13 +193,84 @@ const genderOptions = [
   { value: 'unisex', label: 'Unisex' }
 ];
 
+// Precios con el mismo formato que las tarjetas (punto de miles)
 const priceOptions = [
-  { value: '0-50000', label: 'Hasta $50,000' },
-  { value: '50000-100000', label: '$50,000 - $100,000' },
-  { value: '100000-200000', label: '$100,000 - $200,000' },
-  { value: '200000-500000', label: '$200,000 - $500,000' },
-  { value: '500000-999999999', label: 'Más de $500,000' }
+  { value: '0-50000', label: 'Hasta $50.000' },
+  { value: '50000-100000', label: '$50.000 – $100.000' },
+  { value: '100000-200000', label: '$100.000 – $200.000' },
+  { value: '200000-500000', label: '$200.000 – $500.000' },
+  { value: '500000-999999999', label: 'Más de $500.000' }
 ];
+
+const sortOptions = [
+  { value: 'name-asc', label: 'Nombre A-Z' },
+  { value: 'name-desc', label: 'Nombre Z-A' },
+  { value: 'price-asc', label: 'Menor precio' },
+  { value: 'price-desc', label: 'Mayor precio' }
+];
+
+const enRango = (p, value) => {
+  const [min, max] = value.split('-').map(Number);
+  const price = parseFloat(p.final_price || p.price);
+  return price >= min && price <= max;
+};
+
+// Conteos: cada grupo cuenta contra el otro filtro activo, así nunca se llega a cero resultados
+const genderCounts = computed(() => {
+  const base = products.value.filter(p => !selectedPriceRange.value || enRango(p, selectedPriceRange.value));
+  const c = { '': base.length };
+  genderOptions.forEach(o => { c[o.value] = base.filter(p => p.gender === o.value).length; });
+  return c;
+});
+
+const priceCounts = computed(() => {
+  const base = products.value.filter(p => !selectedGender.value || p.gender === selectedGender.value);
+  const c = { '': base.length };
+  priceOptions.forEach(o => { c[o.value] = base.filter(p => enRango(p, o.value)).length; });
+  return c;
+});
+
+// Un grupo solo aparece si sirve para filtrar: al menos 2 opciones con productos en toda la categoría
+const filterGroups = computed(() => {
+  const groups = [];
+  const g = genderOptions.filter(o => products.value.some(p => p.gender === o.value));
+  if (g.length >= 2) {
+    groups.push({
+      key: 'gender',
+      label: 'Género',
+      options: [{ value: '', label: 'Todos', count: genderCounts.value[''] }, ...g.map(o => ({ ...o, count: genderCounts.value[o.value] }))]
+    });
+  }
+  const pr = priceOptions.filter(o => products.value.some(p => enRango(p, o.value)));
+  if (pr.length >= 2) {
+    groups.push({
+      key: 'price',
+      label: 'Precio',
+      options: [{ value: '', label: 'Todos los precios', count: priceCounts.value[''] }, ...pr.map(o => ({ ...o, count: priceCounts.value[o.value] }))]
+    });
+  }
+  return groups;
+});
+
+const hasFilters = computed(() => filterGroups.value.length > 0);
+const selected = computed(() => ({ gender: selectedGender.value, price: selectedPriceRange.value }));
+
+const onSelect = (key, value) => {
+  if (key === 'gender') selectedGender.value = value;
+  else selectedPriceRange.value = value;
+};
+
+// Filtros activos, como etiquetas que se pueden quitar una a una
+const activeChips = computed(() => {
+  const chips = [];
+  if (selectedGender.value) {
+    chips.push({ key: 'gender', label: genderOptions.find(o => o.value === selectedGender.value)?.label || selectedGender.value });
+  }
+  if (selectedPriceRange.value) {
+    chips.push({ key: 'price', label: priceOptions.find(o => o.value === selectedPriceRange.value)?.label || '' });
+  }
+  return chips;
+});
 
 // Contador de filtros activos
 const activeFiltersCount = computed(() => {
@@ -271,11 +300,7 @@ const filteredProducts = computed(() => {
   }
 
   if (selectedPriceRange.value) {
-    const [min, max] = selectedPriceRange.value.split('-').map(Number);
-    result = result.filter(p => {
-      const price = parseFloat(p.final_price || p.price);
-      return price >= min && price <= max;
-    });
+    result = result.filter(p => enRango(p, selectedPriceRange.value));
   }
 
   return result;
@@ -316,22 +341,24 @@ const getMainImage = (product) => {
   return '/img/placeholder.jpg';
 };
 
-// Limpiar filtros
+// Limpiar filtros (el orden no es un filtro: se conserva)
 const clearFilters = () => {
   selectedGender.value = '';
   selectedPriceRange.value = '';
-  sortBy.value = 'name-asc';
 };
 
 // Abrir/cerrar bottom sheet
 const openFiltersSheet = () => {
   isFiltersOpen.value = true;
   document.body.style.overflow = 'hidden';
+  // Los botones flotantes (WhatsApp y subir) taparían "Ver N productos"
+  document.body.classList.add('filters-open');
 };
 
 const closeFiltersSheet = () => {
   isFiltersOpen.value = false;
   document.body.style.overflow = '';
+  document.body.classList.remove('filters-open');
 };
 
 // Cargar datos de la categoría
@@ -394,12 +421,30 @@ const loadCategoryData = async () => {
   }
 };
 
+// Escape cierra el panel de filtros
+const onKeydown = (e) => {
+  if (e.key === 'Escape' && isFiltersOpen.value) closeFiltersSheet();
+};
+
+// Foco: al abrir va al botón de cerrar; al cerrar vuelve al botón "Filtrar"
+watch(isFiltersOpen, async (open) => {
+  if (open) {
+    await nextTick();
+    closeBtnRef.value?.focus();
+  } else {
+    triggerRef.value?.focus();
+  }
+});
+
 // Limpiar overflow al desmontar
 onUnmounted(() => {
   document.body.style.overflow = '';
+  document.body.classList.remove('filters-open');
+  document.removeEventListener('keydown', onKeydown);
 });
 
 onMounted(() => {
+  document.addEventListener('keydown', onKeydown);
   loadCategoryData();
 });
 
@@ -412,6 +457,7 @@ watch(() => props.id, () => {
     category.value = null;
     products.value = [];
     clearFilters();
+    sortBy.value = 'name-asc';
     closeFiltersSheet();
     loadCategoryData();
   }
@@ -686,13 +732,16 @@ watch(() => props.id, () => {
   max-height: 80vh;
   z-index: 201;
   transform: translateY(100%);
-  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  visibility: hidden;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.35s;
   display: flex;
   flex-direction: column;
 }
 
 .filters-bottom-sheet.active {
   transform: translateY(0);
+  visibility: visible;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s;
 }
 
 .filters-sheet-handle {
@@ -722,8 +771,9 @@ watch(() => props.id, () => {
 }
 
 .filters-sheet__close {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
+  margin-right: -0.5rem;
   border-radius: 50%;
   border: none;
   background: transparent;
@@ -740,7 +790,7 @@ watch(() => props.id, () => {
 }
 
 .filters-sheet__content {
-  padding: 1.5rem;
+  padding: 1rem 1.5rem 1.25rem;
   overflow-y: auto;
   flex: 1;
 }
@@ -754,62 +804,7 @@ watch(() => props.id, () => {
   flex-shrink: 0;
 }
 
-/* Filter components */
-.filter-group {
-  margin-bottom: 1.75rem;
-}
-
-.filter-group:last-child {
-  margin-bottom: 0;
-}
-
-.filter-group__label {
-  display: block;
-  font-size: 0.6875rem;
-  font-weight: 400;
-  color: var(--color-light);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  margin-bottom: 0.875rem;
-}
-
-.filter-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.filter-options--vertical {
-  flex-direction: column;
-}
-
-.filter-chip {
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-white);
-  color: var(--color-medium);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.filter-chip:hover {
-  border-color: var(--color-dark);
-  color: var(--color-dark);
-}
-
-.filter-chip.active {
-  background: var(--color-dark);
-  border-color: var(--color-dark);
-  color: var(--color-white);
-}
-
-.filter-chip--full {
-  width: 100%;
-  text-align: left;
-}
-
+/* Select de orden */
 .filter-select {
   width: 100%;
   padding: 0.625rem 2rem 0.625rem 0.75rem;
@@ -939,27 +934,11 @@ watch(() => props.id, () => {
   .filters-sidebar__clear {
     background: none;
     border: none;
-    color: var(--color-accent);
+    color: var(--color-dark);
     font-size: 0.75rem;
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 2px;
-  }
-
-  .filters-sidebar__content {
-    flex: 1;
-    overflow-y: auto;
-  }
-
-  .filters-sidebar__footer {
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--color-border);
-    margin-top: 1.5rem;
-  }
-
-  .results-count {
-    font-size: 0.75rem;
-    color: var(--color-light);
   }
 
   /* Ocultar botón flotante y bottom sheet en desktop */
@@ -980,6 +959,131 @@ watch(() => props.id, () => {
 @media (min-width: 1536px) {
   .category-detail__grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Barra de resultados: conteo, orden y filtros activos */
+.results-bar {
+  margin-bottom: 1.5rem;
+}
+
+.results-bar__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.results-bar__count {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-medium);
+}
+
+.results-bar__count strong {
+  color: var(--color-dark);
+  font-weight: 500;
+}
+
+.results-bar__sort {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.results-bar__sortlabel {
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-medium);
+  white-space: nowrap;
+}
+
+.results-bar .filter-select {
+  width: auto;
+  min-width: 10.5rem;
+}
+
+.results-bar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.chip-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-dark);
+  background: var(--color-white);
+  color: var(--color-dark);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.chip-active i {
+  font-size: 0.6875rem;
+}
+
+.chip-active:hover,
+.chip-active:focus-visible {
+  background: var(--color-dark);
+  color: var(--color-white);
+}
+
+.chip-clear {
+  background: none;
+  border: none;
+  padding: 0.375rem 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--color-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.btn-secondary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn-secondary:disabled:hover {
+  border-color: var(--color-border);
+}
+
+/* main.css quita el outline de botones y enlaces: se devuelve un foco visible al teclado */
+.filters-sidebar__clear:focus-visible,
+.chip-clear:focus-visible,
+.chip-active:focus-visible,
+.filters-trigger:focus-visible,
+.filters-sheet__close:focus-visible,
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-text:focus-visible,
+.filter-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .results-bar__sortlabel {
+    display: none;
+  }
+
+  .results-bar .filter-select {
+    min-width: 9.5rem;
+  }
+}
+
+/* En pantallas bajas los filtros no se quedan fijos: se ven completos al hacer scroll */
+@media (min-width: 1280px) and (max-height: 640px) {
+  .filters-sidebar {
+    position: static;
+    max-height: none;
   }
 }
 

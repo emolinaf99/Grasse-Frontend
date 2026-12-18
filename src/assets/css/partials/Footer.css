@@ -324,3 +324,9 @@ footer {
         transform: none;
     }
 }
+
+/* Con un panel abierto (filtros en celular) los botones flotantes taparian "Ver N productos" */
+body.filters-open .wpp,
+body.filters-open .btnUpScroll {
+    visibility: hidden;
+}
