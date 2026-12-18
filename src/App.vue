@@ -1,27 +1,16 @@
 <script setup>
   import {reactive, ref, onMounted} from 'vue'
-  import { RouterLink, RouterView, useRoute} from 'vue-router'
+  import { RouterLink, RouterView } from 'vue-router'
   import HeaderPartial from './components/Header.vue'
   import FooterPartial from './components/Footer.vue'
   import WelcomeModal from './components/WelcomeModal.vue'
   import { useUserStore } from '@/js/stores/userLogged.js'
   import { isRouteLoading } from '@/router/index.js'
   import { useHeaderMotion } from '@/js/motion/useHeaderMotion.js'
-  import { gsap, reducedMotion, EASE } from '@/js/motion/gsap.js'
-  import { watch, nextTick } from 'vue'
 
-  const route = useRoute()
   const userStore = useUserStore()
 
   useHeaderMotion()
-
-  // Entrada suave del contenido en cada cambio de ruta (solo opacidad: no
-  // rompe elementos fixed dentro de <main>)
-  watch(() => route.path, async () => {
-    if (reducedMotion()) return
-    await nextTick()
-    gsap.fromTo('main', { opacity: 0 }, { opacity: 1, duration: 0.9, ease: EASE.soft, clearProps: 'opacity' })
-  })
 
   // Cargar usuario al iniciar la aplicación
   onMounted(() => {
