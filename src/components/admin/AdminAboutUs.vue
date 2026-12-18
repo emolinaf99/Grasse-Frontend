@@ -142,7 +142,7 @@ onMounted(() => {
           <i class="fas fa-info-circle" style="margin-right: 0.5rem;"></i>
           Gestión de "Quienes Somos"
         </h3>
-        <p style="color: #666; font-size: 0.9rem; margin: 0.5rem 0 0;">
+        <p class="adminLead">
           Administra el título y contenido de la sección "Quienes Somos" que aparece en la página principal.
         </p>
       </div>
@@ -164,7 +164,7 @@ onMounted(() => {
               <label><strong>Contenido:</strong></label>
               <div class="currentContent">
                 <p v-if="currentContent.content" v-html="currentContent.content.replace(/\n/g, '<br>')"></p>
-                <p v-else style="color: #666; font-style: italic;">Sin contenido configurado</p>
+                <p v-else class="adminMuted" style="font-style: italic;">Sin contenido configurado</p>
               </div>
             </div>
           </div>
@@ -178,16 +178,16 @@ onMounted(() => {
         </div>
 
         <!-- Vista Previa del Componente -->
-        <div class="adminCard" style="background: #f8f9fa; margin: 0; padding: 1.5rem;">
-          <h4 style="color: #495057; margin-bottom: 1rem;">
+        <div class="adminCard adminCard--soft" style="margin: 0; padding: 1.5rem;">
+          <h4 style="margin-bottom: 1rem;">
             <i class="fas fa-eye" style="margin-right: 0.5rem;"></i>
             Vista Previa en el Sitio Web
           </h4>
           <div class="websitePreview">
-            <div class="bloqueQuienesSomos" style="background: white; padding: 2rem; border-radius: 8px; border: 1px solid #e9ecef;">
+            <div class="bloqueQuienesSomos" style="background: white; padding: 2rem; border-radius: 4px; border: 1px solid #E8E8E8;">
               <h4 style="margin: 0 0 1rem 0; color: #333;">{{ currentContent.title || 'Sin título' }}</h4>
-              <p style="margin: 0; color: #666; line-height: 1.6;" v-if="currentContent.content" v-html="currentContent.content.replace(/\n/g, '<br>')"></p>
-              <p v-else style="margin: 0; color: #999; font-style: italic;">Sin contenido configurado</p>
+              <p class="adminMuted" style="margin: 0; line-height: 1.6;" v-if="currentContent.content" v-html="currentContent.content.replace(/\n/g, '<br>')"></p>
+              <p v-else class="adminMuted" style="margin: 0; font-style: italic;">Sin contenido configurado</p>
             </div>
           </div>
         </div>
@@ -210,7 +210,7 @@ onMounted(() => {
             <div class="error" v-if="formErrors.title">
               <p>{{ formErrors.title }}</p>
             </div>
-            <small style="color: #666; display: block; margin-top: 0.5rem;">
+            <small class="adminHint">
               Título principal que aparecerá en la sección (máximo 100 caracteres)
             </small>
           </div>
@@ -228,7 +228,7 @@ onMounted(() => {
             <div class="error" v-if="formErrors.content">
               <p>{{ formErrors.content }}</p>
             </div>
-            <small style="color: #666; display: block; margin-top: 0.5rem;">
+            <small class="adminHint">
               Contenido principal de la sección. Los saltos de línea se convertirán en párrafos (máximo 2000 caracteres)
             </small>
           </div>
@@ -257,12 +257,12 @@ onMounted(() => {
     </div>
 
     <!-- Información adicional -->
-    <div class="adminCard" style="background: #f8f9fa; margin-top: 2rem; padding: 1.5rem;">
-      <h4 style="color: #495057; margin-bottom: 1rem;">
+    <div class="adminCard adminCard--soft" style="margin-top: 2rem; padding: 1.5rem;">
+      <h4 style="margin-bottom: 1rem;">
         <i class="fas fa-lightbulb" style="margin-right: 0.5rem;"></i>
         Consejos para un Buen Contenido
       </h4>
-      <ul style="color: #666; margin: 0; padding-left: 1.5rem;">
+      <ul class="adminMuted" style="margin: 0; padding-left: 1.5rem; line-height: 1.8;">
         <li>Mantén el título corto y descriptivo</li>
         <li>Utiliza un lenguaje claro y cercano a tus clientes</li>
         <li>Separa el contenido en párrafos para mejor legibilidad</li>
@@ -282,7 +282,7 @@ onMounted(() => {
 
 <style scoped>
 .contentPreview {
-  border: 1px solid #e9ecef;
+  border: 1px solid #E8E8E8;
   border-radius: 8px;
   padding: 1.5rem;
   background: white;
@@ -299,7 +299,7 @@ onMounted(() => {
 .previewSection label {
   display: block;
   margin-bottom: 0.5rem;
-  color: #495057;
+  color: #6B6B6B;
   font-weight: 500;
 }
 
@@ -308,18 +308,18 @@ onMounted(() => {
   font-weight: 600;
   color: #333;
   padding: 0.75rem;
-  background: #f8f9fa;
+  background: #FAFAFA;
   border-radius: 4px;
-  border-left: 4px solid #007bff;
+  border-left: 3px solid var(--color-accent);
 }
 
 .currentContent {
   color: #666;
   line-height: 1.6;
   padding: 1rem;
-  background: #f8f9fa;
+  background: #FAFAFA;
   border-radius: 4px;
-  border-left: 4px solid #28a745;
+  border-left: 3px solid var(--color-accent);
 }
 
 .websitePreview .bloqueQuienesSomos h4 {

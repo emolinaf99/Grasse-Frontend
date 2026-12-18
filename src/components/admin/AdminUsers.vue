@@ -1,4 +1,5 @@
 <script setup>
+import vTableCards from '@/js/directives/tableCards.js';
 import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
@@ -100,10 +101,10 @@ const formatDate = (date) => {
 
 const getRoleBadgeClass = (role) => {
   switch (role) {
-    case 'admin': return 'background: #dc3545; color: white;';
-    case 'mayorista': return 'background: #ffc107; color: #000;';
-    case 'cliente': return 'background: #28a745; color: white;';
-    default: return 'background: #6c757d; color: white;';
+    case 'admin': return 'adminBadge--dark';
+    case 'mayorista': return 'adminBadge--warning';
+    case 'cliente': return 'adminBadge--neutral';
+    default: return 'adminBadge--info';
   }
 };
 
@@ -131,7 +132,7 @@ onMounted(() => {
           <i class="fas fa-users" style="margin-right: 0.5rem;"></i>
           Gestión de Usuarios
         </h3>
-        <div style="font-size: 0.9rem; color: #666;">
+        <div class="adminFaint">
           Los usuarios se registran desde el frontend. Aquí puedes gestionar su estado y ver su información.
         </div>
       </div>
@@ -164,7 +165,7 @@ onMounted(() => {
         </button>
       </div>
 
-      <p style="color: #666; margin: 1rem 0 0;">
+      <p class="adminLead">
         Mostrando {{ users.length }} de {{ pagination.totalItems || 0 }} usuarios
       </p>
     </div>
@@ -177,7 +178,7 @@ onMounted(() => {
     <!-- Users Table -->
     <div v-else-if="users.length > 0" class="adminCard">
       <div class="adminTableWrapper">
-        <table class="adminTable">
+        <table class="adminTable" v-table-cards>
           <thead>
             <tr>
               <th>Usuario</th>
@@ -191,34 +192,28 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-for="user in users" :key="user.id">
-              <td>
+              <td class="adminCell--primary" data-label="Usuario">
                 <div>
                   <strong>{{ user.first_name }} {{ user.last_name }}</strong>
-                  <div style="font-size: 0.8rem; color: #666; margin-top: 0.25rem;">
+                  <div class="adminFaint" style="margin-top: 0.25rem;">
                     ID: {{ user.id }}
                   </div>
                 </div>
               </td>
-              <td>{{ user.email }}</td>
-              <td>{{ user.phone || 'No registrado' }}</td>
-              <td>
-                <span :style="getRoleBadgeClass(user.role) + ' padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;'">
+              <td class="adminCell--wide" data-label="Email">{{ user.email }}</td>
+              <td data-label="Teléfono">{{ user.phone || 'No registrado' }}</td>
+              <td data-label="Rol">
+                <span class="adminBadge adminBadge--cap" :class="getRoleBadgeClass(user.role)">
                   {{ getRoleLabel(user.role) }}
                 </span>
               </td>
-              <td>
-                <span :style="{ 
-                  background: user.is_active ? '#28a745' : '#dc3545',
-                  color: 'white',
-                  padding: '0.25rem 0.5rem',
-                  borderRadius: '3px',
-                  fontSize: '0.8rem'
-                }">
+              <td data-label="Estado">
+                <span class="adminBadge" :class="user.is_active ? 'adminBadge--success' : 'adminBadge--neutral'">
                   {{ user.is_active ? 'Activo' : 'Inactivo' }}
                 </span>
               </td>
-              <td>{{ formatDate(user.created_at) }}</td>
-              <td>
+              <td data-label="Registro">{{ formatDate(user.created_at) }}</td>
+              <td class="adminCell--actions" data-label="Acciones">
                 <div class="adminTableActions">
                   <button
                     @click="viewUser(user)"
@@ -261,7 +256,7 @@ onMounted(() => {
           Anterior
         </button>
         
-        <span style="margin: 0 1rem; color: #666;">
+        <span class="adminMuted" style="margin: 0 1rem;">
           Página {{ currentPage }} de {{ pagination.totalPages }}
         </span>
         
@@ -277,10 +272,10 @@ onMounted(() => {
     </div>
 
     <!-- Empty State -->
-    <div v-else class="adminCard" style="text-align: center; padding: 3rem;">
-      <i class="fas fa-users" style="font-size: 3rem; color: #ddd; margin-bottom: 1rem;"></i>
-      <h3 style="color: #666; margin-bottom: 1rem;">No hay usuarios</h3>
-      <p style="color: #999; margin-bottom: 2rem;">
+    <div v-else class="adminCard adminEmpty">
+      <i class="fas fa-users adminEmpty__icon"></i>
+      <h3>No hay usuarios</h3>
+      <p>
         {{ searchTerm || selectedRole !== 'all' || selectedStatus !== 'all' 
            ? 'No se encontraron usuarios con los filtros aplicados.' 
            : 'Los usuarios aparecerán aquí cuando se registren en la tienda.' }}
@@ -301,11 +296,11 @@ onMounted(() => {
         </div>
 
         <div v-if="selectedUser" style="display: grid; gap: 1rem;">
-          <div class="adminCard" style="margin: 0; padding: 1rem; background: #f8f9fa;">
+          <div class="adminCard adminCard--flat adminCard--soft">
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
               <div>
                 <strong>Información Personal</strong>
-                <div style="margin-top: 0.5rem; color: #666;">
+                <div class="adminMuted" style="margin-top: 0.5rem;">
                   <div><strong>Nombre:</strong> {{ selectedUser.first_name }}</div>
                   <div><strong>Apellido:</strong> {{ selectedUser.last_name }}</div>
                   <div><strong>Email:</strong> {{ selectedUser.email }}</div>
@@ -315,17 +310,17 @@ onMounted(() => {
 
               <div>
                 <strong>Información de Cuenta</strong>
-                <div style="margin-top: 0.5rem; color: #666;">
+                <div class="adminMuted" style="margin-top: 0.5rem;">
                   <div><strong>ID:</strong> {{ selectedUser.id }}</div>
                   <div>
                     <strong>Rol:</strong> 
-                    <span :style="getRoleBadgeClass(selectedUser.role) + ' padding: 0.2rem 0.4rem; border-radius: 3px; font-size: 0.8rem; margin-left: 0.5rem;'">
+                    <span class="adminBadge adminBadge--cap" :class="getRoleBadgeClass(selectedUser.role)" style="margin-left: 0.5rem;">
                       {{ getRoleLabel(selectedUser.role) }}
                     </span>
                   </div>
                   <div>
                     <strong>Estado:</strong> 
-                    <span :style="{ color: selectedUser.is_active ? '#28a745' : '#dc3545', fontWeight: '500' }">
+                    <span class="adminBadge" :class="selectedUser.is_active ? 'adminBadge--success' : 'adminBadge--neutral'" style="margin-left: 0.5rem;">
                       {{ selectedUser.is_active ? 'Activo' : 'Inactivo' }}
                     </span>
                   </div>
@@ -335,30 +330,30 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="adminCard" style="margin: 0; padding: 1rem;">
+          <div class="adminCard adminCard--flat">
             <strong style="display: block; margin-bottom: 0.5rem;">Fechas Importantes</strong>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; color: #666;">
+            <div class="adminMuted" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
               <div><strong>Registro:</strong> {{ formatDate(selectedUser.created_at) }}</div>
               <div><strong>Última actualización:</strong> {{ formatDate(selectedUser.updated_at) }}</div>
               <div><strong>Último acceso:</strong> {{ selectedUser.last_login ? formatDate(selectedUser.last_login) : 'Nunca' }}</div>
             </div>
           </div>
 
-          <div class="adminCard" style="margin: 0; padding: 1rem;">
+          <div class="adminCard adminCard--flat">
             <strong style="display: block; margin-bottom: 0.5rem;">Dirección</strong>
-            <div style="color: #666;">
+            <div class="adminMuted">
               <div><strong>Dirección:</strong> {{ selectedUser.address || 'No registrada' }}</div>
               <div><strong>Ciudad:</strong> {{ selectedUser.city || 'No registrada' }}</div>
               <div><strong>Código Postal:</strong> {{ selectedUser.postal_code || 'No registrado' }}</div>
             </div>
           </div>
 
-          <div v-if="selectedUser.role === 'mayorista'" class="adminCard" style="margin: 0; padding: 1rem; background: #fff3cd;">
+          <div v-if="selectedUser.role === 'mayorista'" class="adminAlert adminAlertWarning" style="margin: 0;">
             <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-              <i class="fas fa-store" style="color: #856404;"></i>
-              <strong style="color: #856404;">Información de Mayorista</strong>
+              <i class="fas fa-store" style="margin: 0;"></i>
+              <strong>Información de Mayorista</strong>
             </div>
-            <div style="color: #856404;">
+            <div>
               <div><strong>NIT/RUT:</strong> {{ selectedUser.business_id || 'No registrado' }}</div>
               <div><strong>Nombre de empresa:</strong> {{ selectedUser.business_name || 'No registrado' }}</div>
               <div><strong>Descuento automático:</strong> Aplica en productos con descuento</div>
