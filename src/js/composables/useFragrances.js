@@ -1,4 +1,39 @@
 import { ref } from 'vue';
+import { fragranceImageUrl } from '@/js/utils/fragranceImage.js';
+
+// Cuerpo de la petición para crear/actualizar una fragancia. Es JSON, salvo que haya que subir o quitar
+// la foto del perfume original: ahí va como formulario (multipart) con el archivo en el campo "image".
+const buildFragranceRequest = (data, { imageFile = null, removeImage = false } = {}) => {
+  if (!imageFile && !removeImage) {
+    return {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    };
+  }
+
+  const form = new FormData();
+  Object.entries(data).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    form.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+  });
+
+  if (imageFile) form.append('image', imageFile);
+  else form.append('remove_image', 'true');
+
+  // Sin Content-Type: el navegador lo completa con el límite del formulario
+  return { body: form };
+};
+
+// Mensaje del servidor (por ejemplo "La foto es demasiado grande") o, si no hay, el código HTTP
+const readResponseError = async (response) => {
+  try {
+    const result = await response.json();
+    if (result?.message) return result.message;
+  } catch (err) {
+    // La respuesta no traía JSON
+  }
+  return `Error ${response.status}: ${response.statusText}`;
+};
 
 export const useFragrances = () => {
   const loading = ref(false);
@@ -18,6 +53,7 @@ export const useFragrances = () => {
       if (options.search) queryParams.append('search', options.search);
       if (options.featured !== undefined) queryParams.append('featured', options.featured);
       if (options.is_active !== undefined) queryParams.append('is_active', options.is_active);
+      if (options.has_image !== undefined) queryParams.append('has_image', options.has_image);
 
       const url = `/api/fragrances${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
       const response = await fetch(url, {
@@ -96,6 +132,10 @@ export const useFragrances = () => {
   // Obtener la imagen principal de una fragancia
   const getMainImage = (fragrance) => {
     if (!fragrance) return null;
+
+    // Foto del perfume original que sube el administrador
+    const photo = fragranceImageUrl(fragrance);
+    if (photo) return photo;
 
     if (fragrance.images && fragrance.images.length > 0) {
       const mainImage = fragrance.images.find(img => img.is_main);
@@ -183,7 +223,7 @@ export const useFragrances = () => {
   };
 
   // Crear fragancia (admin)
-  const createFragrance = async (fragranceData) => {
+  const createFragrance = async (fragranceData, imageFile = null) => {
     loading.value = true;
     error.value = null;
 
@@ -191,14 +231,11 @@ export const useFragrances = () => {
       const response = await fetch('/api/fragrances', {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(fragranceData)
+        ...buildFragranceRequest(fragranceData, { imageFile })
       });
 
       if (!response.ok) {
-        throw new Error(`Error ${response.status}: ${response.statusText}`);
+        throw new Error(await readResponseError(response));
       }
 
       const result = await response.json();
@@ -218,7 +255,7 @@ export const useFragrances = () => {
   };
 
   // Actualizar fragancia (admin)
-  const updateFragrance = async (id, fragranceData) => {
+  const updateFragrance = async (id, fragranceData, imageChange = {}) => {
     loading.value = true;
     error.value = null;
 
@@ -226,14 +263,11 @@ export const useFragrances = () => {
       const response = await fetch(`/api/fragrances/${id}`, {
         method: 'PUT',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(fragranceData)
+        ...buildFragranceRequest(fragranceData, imageChange)
       });
 
       if (!response.ok) {
-        throw new Error(`Error ${response.status}: ${response.statusText}`);
+        throw new Error(await readResponseError(response));
       }
 
       const result = await response.json();

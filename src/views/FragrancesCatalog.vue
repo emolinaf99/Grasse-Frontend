@@ -1,9 +1,13 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useFragrances } from '@/js/composables/useFragrances.js';
 import { useHouses } from '@/js/composables/useHouses.js';
+import FragranceTile from '@/components/FragranceTile.vue';
 import SkRegion from '@/components/skeleton/SkRegion.vue';
 import SkBlock from '@/components/skeleton/SkBlock.vue';
+
+const route = useRoute();
 
 const { loading: loadingFragrances, error, getAllFragrances } = useFragrances();
 const { getAllHouses } = useHouses();
@@ -20,7 +24,8 @@ const isLoading = computed(() => loadingFragrances.value || !loadedOnce.value);
 
 // Filtros
 const searchQuery = ref('');
-const selectedHouse = ref('');
+// Desde la ficha de un producto se llega con ?house=ID ("Ver más de Dior") y la casa ya viene elegida
+const selectedHouse = ref(typeof route.query.house === 'string' ? route.query.house : '');
 const selectedGender = ref('');
 const sortBy = ref('name'); // name, house, newest
 
@@ -197,14 +202,17 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Loading: esqueleto con la misma rejilla y tarjetas (12 = llena filas de 1, 2 y 3 columnas) -->
+    <!-- Loading: esqueleto con la misma rejilla y tarjetas (12 = llena filas de 2, 3 y 4 columnas) -->
     <SkRegion v-if="isLoading" class="productsGrid" label="Cargando fragancias">
-      <div v-for="n in 12" :key="n" class="fragranceCard visible">
-        <div class="fragranceInfo">
-          <div class="genderBadge"><SkBlock circle w="100%" h="100%" /></div>
-          <p class="houseName"><SkBlock inline w="40%" h="0.8em" /></p>
-          <h3 class="fragranceName">
-            <span style="display: block;"><SkBlock inline w="65%" h="0.8em" /></span>
+      <div v-for="n in 12" :key="n" class="fragranceTile visible">
+        <div class="fragranceTile__media">
+          <SkBlock w="100%" h="100%" radius="0" />
+        </div>
+        <div class="fragranceTile__info">
+          <p class="fragranceTile__eyebrow"><SkBlock inline w="40%" h="0.8em" /></p>
+          <p class="fragranceTile__house"><SkBlock inline w="55%" h="0.8em" /></p>
+          <h3 class="fragranceTile__name">
+            <span style="display: block;"><SkBlock inline w="70%" h="0.8em" /></span>
           </h3>
         </div>
       </div>
@@ -226,22 +234,19 @@ onMounted(() => {
 
     <!-- Grid -->
     <div v-else class="productsGrid">
-      <div
+      <FragranceTile
         v-for="(fragrance, index) in filteredFragrances"
         :key="fragrance.id"
-        class="fragranceCard"
-        :class="{ 'visible': showFragrances, [fragrance.gender]: true }"
+        :fragrance="fragrance"
+        :class="{ 'visible': showFragrances }"
         :style="{ transitionDelay: `${index * 0.03}s` }"
-      >
-        <div class="fragranceInfo">
-          <span class="genderBadge" :class="fragrance.gender">
-            {{ fragrance.gender === 'masculino' ? 'M' : fragrance.gender === 'femenino' ? 'F' : 'U' }}
-          </span>
-          <p class="houseName">{{ fragrance.house?.name }}</p>
-          <h3 class="fragranceName">{{ fragrance.name }}</h3>
-        </div>
-      </div>
+      />
     </div>
+
+    <!-- Las fotos son de referencia: Grasse no es parte de las casas que se muestran -->
+    <p v-if="!isLoading && !error && filteredFragrances.length > 0" class="catalogDisclaimer">
+      Imágenes de referencia de los perfumes originales. Las marcas pertenecen a sus respectivos dueños; Grasse no está afiliada a ellas.
+    </p>
   </div>
 </template>
 

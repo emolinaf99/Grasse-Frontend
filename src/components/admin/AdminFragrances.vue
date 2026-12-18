@@ -1,10 +1,13 @@
 <script setup>
 import vTableCards from '@/js/directives/tableCards.js';
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import { useFragrances } from '@/js/composables/useFragrances.js';
 import { useHouses } from '@/js/composables/useHouses.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { validateForm } from '@/js/composables/useValidateForm.js';
+import { fragranceImageUrl, fragranceImageAlt } from '@/js/utils/fragranceImage.js';
+import { prepareFragranceImage, formatFileSize, FRAGRANCE_IMAGE_ACCEPT } from '@/js/utils/prepareFragranceImage.js';
+import FragranceMedia from '@/components/FragranceMedia.vue';
 import SkTable from '@/components/skeleton/SkTable.vue';
 import SkAdminInline from '@/components/skeleton/SkAdminInline.vue';
 
@@ -36,6 +39,7 @@ const searchTerm = ref('');
 const selectedHouse = ref('all');
 const selectedGender = ref('all');
 const selectedStatus = ref('all');
+const selectedPhoto = ref('all'); // all | with | without
 const showModal = ref(false);
 const modalMode = ref('create');
 const selectedFragrance = ref(null);
@@ -48,6 +52,7 @@ const loaded = ref(false);
 
 // Skeleton de la tabla: mismas columnas que la real (10 filas, el "itemsPerPage" de la pantalla)
 const skColumns = [
+  { label: 'Foto', kind: 'media', w: '48px', h: '60px' },
   { label: 'Casa', w: '3rem' },
   { label: 'Nombre', kind: 'primary', w: '6.5rem', sub: true },
   { label: 'Género', kind: 'badge', w: '5rem' },
@@ -121,6 +126,12 @@ const loadFragrances = async () => {
     params.is_active = false;
   }
 
+  if (selectedPhoto.value === 'with') {
+    params.has_image = true;
+  } else if (selectedPhoto.value === 'without') {
+    params.has_image = false;
+  }
+
   await getAllFragrances(params);
   loaded.value = true;
 
@@ -143,6 +154,7 @@ const resetFilters = () => {
   selectedHouse.value = 'all';
   selectedGender.value = 'all';
   selectedStatus.value = 'all';
+  selectedPhoto.value = 'all';
   pagination.value.currentPage = 1;
   loadFragrances();
 };
@@ -152,16 +164,117 @@ const changePage = (page) => {
   loadFragrances();
 };
 
+// ----- Foto del perfume original (campo del formulario) -----
+const emptyPhoto = () => ({ file: null, previewUrl: '', fileName: '', size: 0, width: 0, height: 0 });
+
+const photo = ref(emptyPhoto());      // foto nueva elegida (ya revisada y aligerada en el navegador)
+const photoRemoved = ref(false);      // la foto guardada se quitará al guardar
+const photoError = ref('');
+const photoDragging = ref(false);
+const photoProcessing = ref(false);
+const photoInputRef = ref(null);
+const photoAccept = FRAGRANCE_IMAGE_ACCEPT;
+
+// Fragancias sin foto en la lista que se está viendo
+const withoutPhotoCount = computed(() => (fragrances.value || []).filter(f => !f.image).length);
+
+// Lo que se ve en la vista previa: la foto nueva o, si no hay, la guardada (salvo que se haya quitado)
+const currentPhotoUrl = computed(() => {
+  if (photo.value.previewUrl) return photo.value.previewUrl;
+  if (photoRemoved.value) return null;
+  return fragranceImageUrl(selectedFragrance.value);
+});
+
+const currentPhotoAlt = computed(() => {
+  const name = fragranceForm.value.name || selectedFragrance.value?.name;
+  return name ? `Foto del perfume original ${name}` : 'Foto del perfume original';
+});
+
+const currentPhotoInfo = computed(() => {
+  if (!photo.value.file) return 'Foto actual';
+  return `${photo.value.fileName} · ${formatFileSize(photo.value.size)} · ${photo.value.width} × ${photo.value.height} px`;
+});
+
+const releasePhotoPreview = () => {
+  if (photo.value.previewUrl) URL.revokeObjectURL(photo.value.previewUrl);
+  photo.value = emptyPhoto();
+};
+
+const resetPhotoState = () => {
+  releasePhotoPreview();
+  photoRemoved.value = false;
+  photoError.value = '';
+  photoDragging.value = false;
+  photoProcessing.value = false;
+};
+
+const choosePhoto = async (file) => {
+  photoError.value = '';
+  photoProcessing.value = true;
+
+  try {
+    const prepared = await prepareFragranceImage(file);
+    releasePhotoPreview();
+    photo.value = {
+      file: prepared.file,
+      previewUrl: URL.createObjectURL(prepared.file),
+      fileName: prepared.file.name,
+      size: prepared.file.size,
+      width: prepared.width,
+      height: prepared.height
+    };
+    photoRemoved.value = false;
+  } catch (err) {
+    photoError.value = err.message;
+  } finally {
+    photoProcessing.value = false;
+  }
+};
+
+const openPhotoPicker = () => {
+  photoInputRef.value?.click();
+};
+
+const onPhotoInputChange = (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = ''; // permite volver a elegir el mismo archivo
+  if (file) choosePhoto(file);
+};
+
+const onPhotoDragLeave = (event) => {
+  // Pasar sobre un hijo de la zona también dispara dragleave: solo cuenta salir de la zona
+  if (!event.currentTarget.contains(event.relatedTarget)) photoDragging.value = false;
+};
+
+const onPhotoDrop = (event) => {
+  photoDragging.value = false;
+  const file = event.dataTransfer?.files?.[0];
+  if (file) choosePhoto(file);
+};
+
+const removePhoto = () => {
+  releasePhotoPreview();
+  photoError.value = '';
+  // Si la fragancia ya tenía una foto guardada, se quita al guardar
+  if (selectedFragrance.value?.image) photoRemoved.value = true;
+};
+
+const undoRemovePhoto = () => {
+  photoRemoved.value = false;
+};
+
 const openCreateModal = () => {
   modalMode.value = 'create';
   selectedFragrance.value = null;
   resetForm();
+  resetPhotoState();
   showModal.value = true;
 };
 
 const openEditModal = async (fragrance) => {
   modalMode.value = 'edit';
   selectedFragrance.value = fragrance;
+  resetPhotoState();
 
   fragranceForm.value = {
     house_id: fragrance.house_id,
@@ -181,6 +294,7 @@ const openEditModal = async (fragrance) => {
 const closeModal = () => {
   showModal.value = false;
   resetForm();
+  resetPhotoState();
   formErrors.value = {};
 };
 
@@ -200,24 +314,32 @@ const resetForm = () => {
 
 const saveFragrance = async () => {
   if (!validateFragranceForm()) {
-    mostrarNotificacion('Por favor corrige los errores en el formulario', 'error');
+    mostrarNotificacion('Por favor corrige los errores en el formulario', 0);
     return;
   }
 
-  // Las fragancias ya no tienen imágenes, enviar datos como JSON
+  // Sin foto que subir ni quitar viaja como JSON; con foto, como formulario (lo resuelve el composable)
   const fragranceData = { ...fragranceForm.value };
 
   let result;
-  if (modalMode.value === 'create') {
-    result = await createFragrance(fragranceData);
-  } else {
-    result = await updateFragrance(selectedFragrance.value.id, fragranceData);
+  try {
+    if (modalMode.value === 'create') {
+      result = await createFragrance(fragranceData, photo.value.file);
+    } else {
+      const imageChange = photo.value.file
+        ? { imageFile: photo.value.file }
+        : { removeImage: photoRemoved.value };
+      result = await updateFragrance(selectedFragrance.value.id, fragranceData, imageChange);
+    }
+  } catch (err) {
+    mostrarNotificacion(err.message || 'No se pudo guardar la fragancia', 0);
+    return;
   }
 
   if (result) {
     mostrarNotificacion(
       modalMode.value === 'create' ? 'Fragancia creada exitosamente' : 'Fragancia actualizada exitosamente',
-      'success'
+      1
     );
     closeModal();
     loadFragrances();
@@ -238,7 +360,7 @@ const executeDelete = async () => {
   if (fragranceToDelete.value) {
     const result = await deleteFragrance(fragranceToDelete.value.id);
     if (result) {
-      mostrarNotificacion('Fragancia eliminada exitosamente', 'success');
+      mostrarNotificacion('Fragancia eliminada exitosamente', 1);
       loadFragrances();
     }
     cancelDelete();
@@ -254,6 +376,8 @@ onMounted(() => {
   loadHouses();
   loadFragrances();
 });
+
+onBeforeUnmount(releasePhotoPreview);
 </script>
 
 <template>
@@ -271,7 +395,7 @@ onMounted(() => {
         </button>
       </div>
 
-      <div class="adminSearchBar">
+      <div class="adminSearchBar fragranceFilters">
         <input
           v-model="searchTerm"
           type="text"
@@ -305,6 +429,12 @@ onMounted(() => {
           <option value="inactive">Inactivos</option>
         </select>
 
+        <select v-model="selectedPhoto" @change="searchFragrances" aria-label="Filtrar por foto">
+          <option value="all">Todas las fotos</option>
+          <option value="with">Con foto</option>
+          <option value="without">Sin foto</option>
+        </select>
+
         <button @click="resetFilters" class="adminBtn adminBtnSecondary">
           <i class="fas fa-undo"></i>
           Limpiar
@@ -313,7 +443,10 @@ onMounted(() => {
 
       <p class="adminLead">
         <SkAdminInline v-if="!loaded" w="9rem" />
-        <template v-else>Mostrando {{ fragrances ? fragrances.length : 0 }} fragancias</template>
+        <template v-else>
+          Mostrando {{ fragrances ? fragrances.length : 0 }} fragancias
+          <template v-if="withoutPhotoCount > 0"> · <strong class="photoCount">{{ withoutPhotoCount }} sin foto</strong></template>
+        </template>
       </p>
     </div>
 
@@ -338,6 +471,7 @@ onMounted(() => {
         <table class="adminTable" v-table-cards>
           <thead>
             <tr>
+              <th>Foto</th>
               <th>Casa</th>
               <th>Nombre</th>
               <th>Género</th>
@@ -348,6 +482,20 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-for="fragrance in fragrances" :key="fragrance.id">
+              <td class="adminCell--media" data-label="Foto">
+                <div v-if="fragrance.image" class="fragranceThumb">
+                  <FragranceMedia
+                    :src="fragranceImageUrl(fragrance)"
+                    :alt="fragranceImageAlt(fragrance.name, getHouseName(fragrance.house_id))"
+                  />
+                </div>
+                <div v-else class="fragranceThumbEmpty">
+                  <span class="fragranceThumb fragranceThumb--empty" role="img" aria-label="Sin foto">
+                    <i class="fa-regular fa-image"></i>
+                  </span>
+                  <span class="adminBadge adminBadge--warning fragranceThumbChip">Sin foto</span>
+                </div>
+              </td>
               <td data-label="Casa">{{ getHouseName(fragrance.house_id) }}</td>
               <td class="adminCell--primary" data-label="Nombre">
                 <div class="fragranceName">
@@ -452,6 +600,61 @@ onMounted(() => {
         </div>
 
         <form @submit.prevent="saveFragrance">
+          <!-- Foto del perfume original -->
+          <div class="adminFormGroup" role="group" aria-labelledby="fragrancePhotoLabel">
+            <span id="fragrancePhotoLabel" class="photoLabel">Foto del perfume original</span>
+
+            <div class="photoField">
+              <div v-if="currentPhotoUrl" class="photoPreview">
+                <FragranceMedia :src="currentPhotoUrl" :alt="currentPhotoAlt" />
+              </div>
+
+              <div
+                class="photoDropzone"
+                :class="{ 'photoDropzone--active': photoDragging, 'photoDropzone--error': photoError }"
+                @dragenter.prevent="photoDragging = true"
+                @dragover.prevent="photoDragging = true"
+                @dragleave.prevent="onPhotoDragLeave"
+                @drop.prevent="onPhotoDrop"
+              >
+                <i class="fas fa-arrow-up-from-bracket photoDropzone__icon" aria-hidden="true"></i>
+                <span v-if="photoProcessing" class="photoDropzone__title" role="status">Preparando la foto...</span>
+                <span v-else-if="photoDragging" class="photoDropzone__title photoDropzone__title--strong">Suelta la foto para subirla</span>
+                <span v-else class="photoDropzone__title">
+                  Arrastra una foto aquí o
+                  <button type="button" class="photoDropzone__pick" @click="openPhotoPicker">elige un archivo</button>
+                </span>
+                <span class="photoDropzone__specs">
+                  PNG, JPG o WebP · fondo blanco o transparente<br>Mínimo 800 × 1000 px · máximo 5 MB
+                </span>
+              </div>
+            </div>
+
+            <input
+              ref="photoInputRef"
+              type="file"
+              :accept="photoAccept"
+              hidden
+              aria-labelledby="fragrancePhotoLabel"
+              @change="onPhotoInputChange"
+            />
+
+            <div v-if="currentPhotoUrl" class="photoMeta">
+              <span>{{ currentPhotoInfo }}</span>
+              <button type="button" class="photoMeta__remove" @click="removePhoto">Quitar foto</button>
+            </div>
+
+            <p v-if="photoRemoved" class="photoMeta photoMeta--note">
+              La foto actual se quitará al guardar.
+              <button type="button" class="photoDropzone__pick" @click="undoRemovePhoto">Deshacer</button>
+            </p>
+
+            <p v-if="photoError" class="photoError" role="alert">
+              <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+              {{ photoError }}
+            </p>
+          </div>
+
           <div class="adminFormRow">
             <!-- Casa -->
             <div class="adminFormGroup">
@@ -637,5 +840,181 @@ onMounted(() => {
 .featuredBadge {
   color: #A8873A;
   font-size: 1rem;
+}
+
+/* Con el filtro de foto hay un control más: selectores y separación algo más compactos para que quepan en una fila */
+.fragranceFilters {
+  gap: 0.75rem;
+}
+
+.fragranceFilters select {
+  padding: 0.75rem 0.625rem;
+  font-size: 0.875rem;
+}
+
+/* La lista de casas es larga: sin tope, el selector se ensancha hasta el nombre más largo y empuja a los demás */
+.fragranceFilters select[aria-label="Filtrar por casa"] {
+  max-width: 9.5rem;
+}
+
+.fragranceFilters input {
+  flex-basis: 8rem;
+}
+
+/* ----- Foto del perfume original: columna de la tabla ----- */
+.fragranceThumb {
+  width: 48px;
+  height: 60px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.fragranceThumb--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px dashed #BDB3A9;
+  color: var(--color-medium);
+}
+
+.fragranceThumbEmpty {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* En tarjetas (celular) solo queda el recuadro punteado: el texto "Sin foto" ya va en su etiqueta */
+.adminTable[data-cards] .fragranceThumbChip {
+  display: none;
+}
+
+.photoCount {
+  font-weight: 500;
+  color: #7A5F1F;
+}
+
+/* ----- Foto del perfume original: campo del formulario ----- */
+.photoLabel {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-medium);
+}
+
+.photoField {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.photoPreview {
+  flex: 0 0 112px;
+  height: 140px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.photoDropzone {
+  flex: 1 1 14rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 140px;
+  padding: 1rem;
+  box-sizing: border-box;
+  text-align: center;
+  background: var(--color-bg);
+  border: 1px dashed #BDB3A9;
+  border-radius: 4px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.photoDropzone--active {
+  background: #F3EEE7;
+  border: 2px solid var(--color-dark);
+}
+
+.photoDropzone--error {
+  border-color: var(--color-danger);
+}
+
+.photoDropzone__icon {
+  font-size: 1.25rem;
+  color: var(--color-medium);
+}
+
+.photoDropzone__title {
+  font-size: 0.875rem;
+  color: var(--color-dark);
+}
+
+.photoDropzone__title--strong {
+  font-weight: 500;
+}
+
+.photoDropzone__specs {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-medium);
+}
+
+.photoDropzone__pick {
+  padding: 0;
+  font: inherit;
+  color: var(--color-dark);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.photoDropzone__pick:focus-visible,
+.photoMeta__remove:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.photoMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+  margin: 0.625rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-medium);
+}
+
+.photoMeta--note {
+  gap: 0.5rem;
+}
+
+.photoMeta__remove {
+  padding: 0;
+  font: inherit;
+  color: #8A4545;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.photoError {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #8A4545;
+}
+
+.photoError i {
+  margin-top: 0.15rem;
 }
 </style>
