@@ -3,6 +3,8 @@ import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import { useBanner } from '@/js/composables/useBanner.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
 
 const {
   loading,
@@ -17,6 +19,11 @@ const currentBanner = ref(null);
 const selectedFile = ref(null);
 const previewUrl = ref('');
 const isUploading = ref(false);
+
+// Banner actual: la petición empieza en curso (así no se ve un instante "No hay banner
+// configurado") y, una vez llega la URL, la imagen aún tiene que descargarse
+const loadingBanner = ref(true);
+const bannerImageReady = ref(false);
 
 // Referencias del DOM
 const fileInputRef = ref(null);
@@ -36,6 +43,8 @@ const loadCurrentBanner = async () => {
     }
   } catch (err) {
     console.error('Error loading banner:', err);
+  } finally {
+    loadingBanner.value = false;
   }
 };
 
@@ -137,7 +146,7 @@ onMounted(() => {
           <i class="fas fa-image" style="margin-right: 0.5rem;"></i>
           Gestión del Banner Principal
         </h3>
-        <p style="color: #666; font-size: 0.9rem; margin: 0.5rem 0 0;">
+        <p class="adminLead">
           Administra la imagen del banner que aparece en la página principal de la tienda.
         </p>
       </div>
@@ -147,15 +156,28 @@ onMounted(() => {
         <div>
           <h4 style="margin-bottom: 1rem;">Banner Actual</h4>
           <div class="bannerPreview">
+            <!-- Skeleton: mientras llega el banner de la API y mientras se descarga la imagen.
+                 Ocupa lo mismo que la imagen (hasta 800 px de ancho, proporción 16:5 recomendada) -->
+            <SkRegion
+              v-if="loadingBanner || (currentBanner && !bannerImageReady)"
+              label="Cargando el banner actual"
+              style="display: inline-block; width: 100%; max-width: 800px;"
+            >
+              <SkBlock ratio="16 / 5" radius="8px" />
+            </SkRegion>
+
             <img 
               v-if="currentBanner" 
+              v-show="bannerImageReady"
               :src="currentBanner" 
               alt="Banner actual"
               style="width: 100%; max-width: 800px; height: auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);"
+              @load="bannerImageReady = true"
+              @error="bannerImageReady = true"
             />
-            <div v-else class="emptyBanner">
-              <i class="fas fa-image" style="font-size: 3rem; color: #ddd; margin-bottom: 1rem;"></i>
-              <p style="color: #666;">No hay banner configurado</p>
+            <div v-else-if="!loadingBanner" class="emptyBanner">
+              <i class="fas fa-image adminEmpty__icon"></i>
+              <p class="adminMuted">No hay banner configurado</p>
             </div>
           </div>
         </div>
@@ -173,7 +195,7 @@ onMounted(() => {
               @change="handleFileSelect"
               style="margin-bottom: 1rem;"
             />
-            <small style="color: #666; display: block;">
+            <small class="adminHint">
               Formatos permitidos: JPEG, PNG, WebP. Tamaño máximo: 5MB.
               Recomendación: 1920x600px o proporciones similares para mejor visualización.
             </small>
@@ -185,7 +207,7 @@ onMounted(() => {
             <img 
               :src="previewUrl" 
               alt="Vista previa"
-              style="width: 100%; max-width: 600px; height: auto; border-radius: 8px; border: 2px solid #e9ecef;"
+              style="width: 100%; max-width: 600px; height: auto; border-radius: 8px; border: 1px solid #E8E8E8;"
             />
           </div>
 
@@ -211,12 +233,12 @@ onMounted(() => {
         </div>
 
         <!-- Información adicional -->
-        <div class="adminCard" style="background: #f8f9fa; margin: 0; padding: 1.5rem;">
-          <h4 style="color: #495057; margin-bottom: 1rem;">
+        <div class="adminCard adminCard--soft" style="margin: 0; padding: 1.5rem;">
+          <h4 style="margin-bottom: 1rem;">
             <i class="fas fa-info-circle" style="margin-right: 0.5rem;"></i>
             Recomendaciones
           </h4>
-          <ul style="color: #666; margin: 0; padding-left: 1.5rem;">
+          <ul class="adminMuted" style="margin: 0; padding-left: 1.5rem; line-height: 1.8;">
             <li>Utiliza imágenes con resolución alta para mejor calidad en dispositivos de alta densidad</li>
             <li>Las dimensiones recomendadas son 1920x600px (ratio 16:5) para óptima visualización</li>
             <li>Asegúrate de que el texto en la imagen sea legible en dispositivos móviles</li>
@@ -242,9 +264,9 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   min-height: 200px;
-  border: 2px dashed #ddd;
+  border: 1px dashed #D6D2CA;
   border-radius: 8px;
-  background: #f8f9fa;
+  background: #FAFAFA;
 }
 
 .bannerPreview img {
@@ -257,8 +279,8 @@ onMounted(() => {
 
 .newBannerPreview {
   padding: 1rem;
-  background: #f8f9fa;
+  background: #FAFAFA;
   border-radius: 8px;
-  border: 1px solid #e9ecef;
+  border: 1px solid #E8E8E8;
 }
 </style>

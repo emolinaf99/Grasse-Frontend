@@ -3,6 +3,7 @@
     import { useCategories } from '../js/composables/useCategories.js'
     import { useRoute, useRouter } from 'vue-router'
     import { useUserStore } from '../js/stores/userLogged.js'
+    import SkBlock from '../components/skeleton/SkBlock.vue'
 
     // Usar el composable de categorías
     const { categories, loading, error } = useCategories();
@@ -95,6 +96,9 @@
             .filter(c => !/^mayoristas?$/i.test((c.name || '').trim()))
             .map(c => ({ to: `/category/${c.id}`, label: c.name }))
     ]);
+
+    // Marcadores de las categorías mientras llegan (anchos distintos, como los nombres reales)
+    const categoryPlaceholders = ['7rem', '9rem', '6rem', '8rem'];
 
     // Escape cierra el menú
     const onEscape = (e) => { if (e.key === 'Escape') cerrarSidebar(); };
@@ -208,7 +212,7 @@
                 </div>
 
                 <div class="smBody">
-                    <nav class="smSection" aria-label="Tienda">
+                    <nav class="smSection" aria-label="Tienda" :aria-busy="loading">
                         <p class="smLabel smIn" style="--i:1">Tienda</p>
                         <RouterLink
                             v-for="(item, i) in menuLinks"
@@ -221,6 +225,18 @@
                             <span>{{ item.label }}</span>
                             <i class="fa-solid fa-arrow-right-long"></i>
                         </RouterLink>
+                        <!-- Marcadores mientras llegan las categorías: el resto del menú no se corre si se abre antes -->
+                        <template v-if="loading">
+                            <div
+                                v-for="(w, i) in categoryPlaceholders"
+                                :key="`sk-${i}`"
+                                class="smLink smIn"
+                                :style="{ '--i': menuLinks.length + i + 2, pointerEvents: 'none' }"
+                                aria-hidden="true"
+                            >
+                                <span><SkBlock inline :w="w" h="0.8em" /></span>
+                            </div>
+                        </template>
                     </nav>
 
                     <RouterLink to="/wholesale" class="smCta smIn" :style="{ '--i': menuLinks.length + 2 }" @click="cerrarSidebar">

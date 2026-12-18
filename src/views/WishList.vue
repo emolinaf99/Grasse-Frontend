@@ -5,6 +5,8 @@ import { useFavorites } from '@/js/composables/useFavorites.js'
 import { useCart } from '@/js/composables/useCart.js'
 import { useUserStore } from '@/js/stores/userLogged.js'
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js'
+import SkRegion from '@/components/skeleton/SkRegion.vue'
+import SkBlock from '@/components/skeleton/SkBlock.vue'
 
 /**
  * WishList.vue - Tienda de Perfumes
@@ -224,16 +226,46 @@ onMounted(async () => {
       <div class="wishListHeader">
         <i class="fa-solid fa-heart headerIcon"></i>
         <h1>Mis Favoritos</h1>
-        <p class="itemCount" v-if="!loading && favorites.length > 0">
+        <!-- Esqueleto del contador (reserva su línea) -->
+        <SkRegion v-if="loading" tag="p" class="itemCount" label="">
+          <SkBlock inline w="6rem" h="0.8em" />
+        </SkRegion>
+        <p class="itemCount" v-else-if="favorites.length > 0">
           {{ favorites.length }} {{ favorites.length === 1 ? 'producto' : 'productos' }}
         </p>
       </div>
 
-      <!-- Loading state -->
-      <div v-if="loading" class="loadingState">
-        <div class="spinner"></div>
-        <p>Cargando tus favoritos...</p>
-      </div>
+      <!-- Loading state: esqueleto con la misma rejilla y tarjetas que los favoritos -->
+      <SkRegion v-if="loading" class="contenedorDeProductosLista" label="Cargando tus favoritos">
+        <div v-for="n in 4" :key="n" class="cajaProductoDeseo sk-fav">
+          <div class="productImageLink">
+            <!-- En línea y sobre la línea base, como la <img> real (así queda el mismo alto) -->
+            <SkBlock ratio="3 / 4" radius="0" inline style="vertical-align: baseline;" />
+          </div>
+
+          <div class="bloqueInformacionProductoLista">
+            <div class="productInfo">
+              <p class="nameProduct">
+                <span style="display: block;"><SkBlock inline w="80%" h="0.8em" /></span>
+              </p>
+
+              <div class="variantInfo">
+                <span class="variantLabel"><SkBlock inline w="55%" h="0.8em" /></span>
+                <span class="variantLabel"><SkBlock inline w="70%" h="0.8em" /></span>
+              </div>
+
+              <div class="priceContainer">
+                <p class="priceProduct"><SkBlock inline w="5.5rem" h="0.8em" strong /></p>
+              </div>
+            </div>
+
+            <!-- Botón "Agregar al carrito" -->
+            <div class="sk-fav__btn">
+              <SkBlock w="100%" h="2.68rem" radius="2px" strong />
+            </div>
+          </div>
+        </div>
+      </SkRegion>
 
       <!-- Error state -->
       <div v-else-if="error" class="errorState">
@@ -350,5 +382,26 @@ onMounted(async () => {
 .variantLabel {
   font-size: 0.85rem;
   color: #666;
+}
+
+/* Esqueleto: una fila de tarjetas como mucho (2 hasta 1023px, 3 hasta 1535px, 4 desde ahí) */
+.sk-fav:nth-of-type(n + 3) {
+  display: none;
+}
+
+.sk-fav__btn {
+  margin-top: 0.5rem;
+}
+
+@media screen and (min-width: 1024px) {
+  .sk-fav:nth-of-type(3) {
+    display: flex;
+  }
+}
+
+@media screen and (min-width: 1536px) {
+  .sk-fav:nth-of-type(4) {
+    display: flex;
+  }
 }
 </style>

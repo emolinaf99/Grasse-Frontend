@@ -3,16 +3,33 @@
     <div class="category-detail__container">
       <!-- Header de la categoría -->
       <div class="category-detail__header">
-        <h1 class="category-detail__title">{{ categoryTitle }}</h1>
+        <h1 class="category-detail__title">
+          <!-- Mientras llega el nombre (las categorías fijas, como "Lo más elegido", ya lo traen) -->
+          <SkRegion v-if="loading && !categoryTitle" tag="span" label="">
+            <SkBlock inline w="min(18rem, 70vw)" h="0.8em" strong />
+          </SkRegion>
+          <template v-else>{{ categoryTitle }}</template>
+        </h1>
         <p v-if="category?.description" class="category-detail__description">
           {{ category.description }}
         </p>
+        <SkRegion v-else-if="loading && !category" tag="p" class="category-detail__description" label="">
+          <SkBlock inline w="min(26rem, 80vw)" h="0.8em" />
+        </SkRegion>
       </div>
 
       <!-- Layout principal -->
       <div class="category-detail__layout">
+        <!-- Columna de filtros (solo escritorio): mismo ancho y encabezado que la real -->
+        <SkRegion v-if="loading" class="filters-sidebar" label="">
+          <div class="filters-sidebar__header">
+            <span class="filters-sidebar__title">Filtrar</span>
+          </div>
+          <SkCategoryFilters />
+        </SkRegion>
+
         <!-- Sidebar de filtros (Desktop) -->
-        <aside class="filters-sidebar" v-if="!loading && hasFilters" aria-label="Filtros">
+        <aside class="filters-sidebar" v-else-if="hasFilters" aria-label="Filtros">
           <div class="filters-sidebar__header">
             <span class="filters-sidebar__title">Filtrar</span>
             <button v-if="activeFiltersCount > 0" type="button" @click="clearFilters" class="filters-sidebar__clear">
@@ -25,8 +42,19 @@
 
         <!-- Contenido principal -->
         <main class="category-detail__main">
+          <!-- Barra de resultados (esqueleto): conteo y selector de orden -->
+          <SkRegion v-if="loading" class="results-bar" label="">
+            <div class="results-bar__row">
+              <p class="results-bar__count"><SkBlock inline w="5.25rem" h="0.8em" /></p>
+              <div class="results-bar__sort">
+                <span class="results-bar__sortlabel">Ordenar por</span>
+                <div class="results-bar__skselect"><SkBlock w="100%" h="100%" radius="0" /></div>
+              </div>
+            </div>
+          </SkRegion>
+
           <!-- Barra de resultados: conteo, orden y filtros activos -->
-          <div v-if="!loading && !error && products.length > 0" class="results-bar">
+          <div v-else-if="!error && products.length > 0" class="results-bar">
             <div class="results-bar__row">
               <p class="results-bar__count" aria-live="polite">
                 <strong>{{ filteredProducts.length }}</strong> {{ filteredProducts.length === 1 ? 'producto' : 'productos' }}
@@ -53,10 +81,25 @@
             </div>
           </div>
 
-          <!-- Loading -->
-          <div v-if="loading" class="category-detail__loading">
-            <div class="spinner"></div>
-          </div>
+          <!-- Loading: esqueleto con la misma rejilla y tarjetas que los productos -->
+          <SkRegion v-if="loading" class="category-detail__grid" label="Cargando productos">
+            <div v-for="n in skeletonCount" :key="n" class="product-card product-card--sk">
+              <div class="product-card__image">
+                <SkBlock w="100%" h="100%" radius="0" />
+              </div>
+              <div class="product-card__info">
+                <p class="product-card__category"><SkBlock inline w="40%" h="0.8em" /></p>
+                <h3 class="product-card__name">
+                  <SkBlock inline w="85%" h="0.8em" />
+                  <span class="product-card__sk-line2"><br><SkBlock inline w="55%" h="0.8em" /></span>
+                </h3>
+                <p class="product-card__size"><SkBlock inline w="25%" h="0.8em" /></p>
+                <div class="product-card__price">
+                  <span class="price-final"><SkBlock inline w="5.5rem" h="0.8em" strong /></span>
+                </div>
+              </div>
+            </div>
+          </SkRegion>
 
           <!-- Error -->
           <div v-else-if="error" class="category-detail__error">
@@ -163,6 +206,9 @@
 <script setup>
 import { ref, computed, onMounted, watch, onUnmounted, nextTick } from 'vue';
 import CategoryFilters from '@/components/CategoryFilters.vue';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
+import SkCategoryFilters from '@/components/skeleton/SkCategoryFilters.vue';
 import { RouterLink } from 'vue-router';
 import { useApi } from '@/js/composables/useFetch.js';
 
@@ -279,6 +325,9 @@ const activeFiltersCount = computed(() => {
   if (selectedPriceRange.value) count++;
   return count;
 });
+
+// Tarjetas del esqueleto: el backend pagina de 12 en 12; "Lo más elegido" pide solo 4
+const skeletonCount = computed(() => ['top', 'new', 'nuevo'].includes(props.id) ? 4 : 12);
 
 // Título de la categoría
 const categoryTitle = computed(() => {
@@ -529,8 +578,7 @@ watch(() => props.id, () => {
   min-width: 0;
 }
 
-/* Loading, Error, Empty states */
-.category-detail__loading,
+/* Error, Empty states */
 .category-detail__error,
 .category-detail__empty {
   display: flex;
@@ -540,19 +588,6 @@ watch(() => props.id, () => {
   padding: 5rem 2rem;
   text-align: center;
   color: var(--color-medium);
-}
-
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--color-border);
-  border-top-color: var(--color-dark);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .category-detail__empty p {
@@ -588,6 +623,19 @@ watch(() => props.id, () => {
 
 @keyframes fadeIn {
   to { opacity: 1; }
+}
+
+/* Esqueleto: las tarjetas ya están visibles (la región se encarga de aparecer) */
+.product-card--sk {
+  animation: none;
+  opacity: 1;
+}
+
+/* Esqueleto: en las tarjetas angostas del celular el nombre suele ocupar 2 líneas */
+@media (min-width: 768px) {
+  .product-card__sk-line2 {
+    display: none;
+  }
 }
 
 .product-card__image {
@@ -1004,6 +1052,12 @@ watch(() => props.id, () => {
   min-width: 10.5rem;
 }
 
+/* Esqueleto del selector de orden: mismo ancho mínimo y alto que .filter-select */
+.results-bar__skselect {
+  width: 10.5rem;
+  height: 2.3rem;
+}
+
 .results-bar__chips {
   display: flex;
   flex-wrap: wrap;
@@ -1077,6 +1131,10 @@ watch(() => props.id, () => {
   .results-bar .filter-select {
     min-width: 9.5rem;
   }
+
+  .results-bar__skselect {
+    width: 9.5rem;
+  }
 }
 
 /* En pantallas bajas los filtros no se quedan fijos: se ven completos al hacer scroll */
@@ -1091,8 +1149,7 @@ watch(() => props.id, () => {
 @media (prefers-reduced-motion: reduce) {
   .product-card,
   .filters-bottom-sheet,
-  .filters-overlay,
-  .spinner {
+  .filters-overlay {
     animation: none;
     transition: none;
   }

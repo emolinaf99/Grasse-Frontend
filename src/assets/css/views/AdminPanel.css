@@ -489,7 +489,7 @@ button.adminFootLink:hover {
 .adminTable th {
   background-color: var(--color-bg);
   font-weight: 400;
-  color: var(--color-light);
+  color: var(--color-medium);
   text-transform: uppercase;
   font-size: 0.6875rem;
   letter-spacing: 0.1em;
@@ -551,6 +551,33 @@ button.adminFootLink:hover {
   min-height: 100px;
 }
 
+/* Selector de archivos: el botón nativo toma el estilo del panel */
+.adminFormGroup input[type="file"] {
+  padding: 0.5rem 0.625rem;
+  cursor: pointer;
+}
+
+.adminFormGroup input[type="file"]::file-selector-button {
+  margin-right: 0.875rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-dark);
+  border-radius: 2px;
+  background: var(--color-white);
+  color: var(--color-dark);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.adminFormGroup input[type="file"]::file-selector-button:hover {
+  background: var(--color-dark);
+  color: var(--color-white);
+}
+
 /* Alerts */
 .adminAlert {
   padding: 1rem 1.25rem;
@@ -560,21 +587,23 @@ button.adminFootLink:hover {
   border-left: 3px solid;
 }
 
+/* Texto en tonos oscuros para que el mensaje se lea bien (contraste > 6:1);
+   el borde conserva el color de marca. */
 .adminAlertError {
   background-color: rgba(181, 107, 107, 0.08);
-  color: var(--color-danger);
+  color: #8A4545;
   border-left-color: var(--color-danger);
 }
 
 .adminAlertSuccess {
   background-color: rgba(107, 155, 107, 0.08);
-  color: var(--color-success);
+  color: #3F6B3F;
   border-left-color: var(--color-success);
 }
 
 .adminAlertWarning {
   background-color: rgba(196, 163, 90, 0.08);
-  color: var(--color-warning);
+  color: #7A5F1F;
   border-left-color: var(--color-warning);
 }
 
@@ -624,7 +653,7 @@ button.adminFootLink:hover {
 }
 
 .adminStatCard p {
-  color: var(--color-light);
+  color: var(--color-medium);
   margin: 0.5rem 0 0;
   font-size: 0.75rem;
   text-transform: uppercase;
@@ -671,12 +700,20 @@ button.adminFootLink:hover {
 /* Search Bar */
 .adminSearchBar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: 1rem;
   margin-bottom: 2rem;
 }
 
+.adminSearchBar > * {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
 .adminSearchBar input {
-  flex: 1;
+  flex: 1 1 10rem;
+  min-width: 0;
   padding: 0.75rem 1rem;
   border: 1px solid var(--color-border);
   border-radius: 2px;
@@ -880,6 +917,13 @@ button.adminFootLink:hover {
     gap: 0.75rem;
   }
 
+  /* En columna el "flex-basis" actuaría sobre el alto: cada control mide lo suyo */
+  .adminSearchBar input,
+  .adminSearchBar select,
+  .adminSearchBar .adminBtn {
+    flex: 0 0 auto;
+  }
+
   .adminTableActions {
     flex-direction: column;
     gap: 0.25rem;
@@ -1013,10 +1057,6 @@ button.adminFootLink:hover {
 }
 
 /* ==================== DASHBOARD ==================== */
-.adminDashboard .adminStatCard p {
-  color: var(--color-medium);
-}
-
 .adminDashboard .adminStatCard p i {
   color: var(--color-accent);
 }
@@ -1026,4 +1066,333 @@ button.adminFootLink:hover {
   .adminDashboard .adminStatsGrid {
     grid-template-columns: repeat(3, 1fr);
   }
+}
+
+/* ==================== ETIQUETAS ==================== */
+/* Una sola familia de etiquetas para estados, roles, categorías y cantidades */
+.adminBadge {
+  display: inline-block;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 2px;
+  background: var(--badge-bg, #F0EEEA);
+  color: var(--badge-fg, #4A4A4A);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.adminBadge i {
+  margin-right: 0.25rem;
+  font-size: 0.6875rem;
+}
+
+.adminBadge--cap {
+  text-transform: capitalize;
+}
+
+.adminBadge--success {
+  --badge-bg: rgba(107, 155, 107, 0.14);
+  --badge-fg: #3F6B3F;
+}
+
+.adminBadge--danger {
+  --badge-bg: rgba(181, 107, 107, 0.14);
+  --badge-fg: #8A4545;
+}
+
+.adminBadge--warning {
+  --badge-bg: rgba(196, 163, 90, 0.18);
+  --badge-fg: #7A5F1F;
+}
+
+.adminBadge--info {
+  --badge-bg: rgba(165, 138, 121, 0.16);
+  --badge-fg: #6E5546;
+}
+
+.adminBadge--neutral {
+  --badge-bg: #F0EEEA;
+  --badge-fg: #4A4A4A;
+}
+
+.adminBadge--dark {
+  --badge-bg: var(--color-dark);
+  --badge-fg: var(--color-white);
+}
+
+/* ==================== ACCIONES EN TABLAS ==================== */
+/* Botones de ícono neutros: el color aparece solo al pasar el cursor */
+.adminTableActions .adminBtn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: var(--color-white);
+  color: var(--color-medium);
+  border: 1px solid var(--color-border);
+}
+
+.adminTableActions .adminBtn:hover:not(:disabled) {
+  opacity: 1;
+  border-color: var(--color-dark);
+  color: var(--color-dark);
+}
+
+.adminTableActions .adminBtnDanger:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.adminTableActions .adminBtnSuccess:hover:not(:disabled) {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.adminTableActions .adminBtn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ==================== TEXTOS, PANELES Y ESTADOS VACÍOS ==================== */
+.adminMuted {
+  color: var(--color-medium);
+}
+
+.adminFaint {
+  color: var(--color-medium);
+  font-size: 0.8125rem;
+}
+
+.adminHint {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--color-medium);
+  font-size: 0.8125rem;
+}
+
+.adminLead {
+  margin: 1rem 0 0;
+  color: var(--color-medium);
+  font-size: 0.875rem;
+}
+
+.adminTextSuccess {
+  color: #3F6B3F;
+}
+
+.adminTextWarning {
+  color: #7A5F1F;
+}
+
+.adminTextDanger {
+  color: #8A4545;
+}
+
+.adminCard--flat {
+  margin: 0;
+  padding: 1rem;
+}
+
+.adminCard--soft {
+  background: var(--color-bg);
+}
+
+.adminEmpty {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+.adminEmpty__icon {
+  display: block;
+  margin-bottom: 1rem;
+  font-size: 2.5rem;
+  color: #D6D2CA;
+}
+
+.adminEmpty h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--color-dark);
+}
+
+.adminEmpty p {
+  margin: 0 0 1.5rem;
+  font-size: 0.875rem;
+  color: var(--color-medium);
+}
+
+/* Avisos dentro de ventanas de confirmación */
+.adminAlert--inline {
+  margin: 1rem 0;
+}
+
+.adminAlert i {
+  margin-right: 0.5rem;
+}
+
+/* Campo con error de validación */
+.adminFormGroup input.adminInvalid,
+.adminFormGroup select.adminInvalid,
+.adminFormGroup textarea.adminInvalid {
+  border-color: var(--color-danger);
+}
+
+/* Casillas de verificación en el tono de la marca */
+.adminPanel input[type="checkbox"] {
+  accent-color: var(--color-dark);
+}
+
+.adminCheckRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin-top: 0.25rem;
+}
+
+.adminCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  color: var(--color-dark);
+}
+
+.adminCheck input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* ==================== TABLAS COMO TARJETAS ====================
+   La directiva v-table-cards (src/js/directives/tableCards.js) pone data-cards en
+   la tabla cuando no cabe en su contenedor: celular, tablet o portátil angosto.
+   Cada fila pasa a ser una tarjeta, sin scroll lateral y con todos los datos a la
+   vista. Cada <td> lleva data-label (el nombre de su columna) y, opcionalmente,
+   un rol: adminCell--media (foto), adminCell--primary (título),
+   adminCell--wide (ocupa las dos columnas) y adminCell--actions (botones). */
+.adminCard:has(.adminTable[data-cards]) {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.adminTableWrapper:has(> .adminTable[data-cards]) {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+}
+
+.adminTable[data-cards] {
+  display: block;
+  min-width: 0;
+  margin-top: 0;
+}
+
+/* El encabezado deja de verse pero sigue disponible para lectores de pantalla */
+.adminTable[data-cards] thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.adminTable[data-cards] tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.75rem;
+}
+
+.adminTable[data-cards] tr {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  align-content: start;
+  gap: 0.875rem 1rem;
+  padding: 1rem;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.adminTable[data-cards] tr:hover {
+  background: var(--color-white);
+}
+
+.adminTable[data-cards] td {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+.adminTable[data-cards] td::before {
+  content: attr(data-label);
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-medium);
+}
+
+.adminTable[data-cards] .adminCell--primary,
+.adminTable[data-cards] .adminCell--wide,
+.adminTable[data-cards] .adminCell--actions {
+  grid-column: 1 / -1;
+}
+
+.adminTable[data-cards] .adminCell--primary {
+  order: -1;
+  font-size: 1rem;
+}
+
+.adminTable[data-cards] .adminCell--primary::before,
+.adminTable[data-cards] .adminCell--media::before,
+.adminTable[data-cards] .adminCell--actions::before {
+  display: none;
+}
+
+/* Foto o logo a la izquierda del título */
+.adminTable[data-cards] .adminCell--media {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+}
+
+.adminTable[data-cards] .adminCell--media + .adminCell--primary {
+  min-height: 60px;
+  padding-left: 4.75rem;
+}
+
+/* Botones al pie de la tarjeta, con su texto y tamaño cómodo para el dedo */
+.adminTable[data-cards] .adminCell--actions {
+  order: 99;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.adminTable[data-cards] .adminTableActions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.adminTable[data-cards] .adminTableActions .adminBtn {
+  flex: 1 1 auto;
+  width: auto;
+  height: 40px;
+  padding: 0 0.875rem;
+  font-size: 0.75rem;
+}
+
+.adminTable[data-cards] .adminTableActions button.adminBtn::after {
+  content: attr(title);
 }

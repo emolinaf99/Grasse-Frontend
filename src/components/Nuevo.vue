@@ -2,6 +2,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useApi } from '/src/js/composables/useFetch.js'
+import SkRegion from '@/components/skeleton/SkRegion.vue'
+import SkBlock from '@/components/skeleton/SkBlock.vue'
 
 // Props para recibir el ID del producto actual (cuando esté en ProductDetail)
 const props = defineProps({
@@ -108,7 +110,49 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section v-if="shouldShowSection" class="nuevoSection">
+  <!-- Skeleton: misma sección, encabezado y rejilla que la real (4 tarjetas por fila en escritorio) -->
+  <SkRegion
+    v-if="loading"
+    tag="section"
+    class="nuevoSection"
+    :label="isProductDetail ? 'Cargando productos recomendados' : 'Cargando las fragancias más elegidas'"
+  >
+    <div class="nuevoHeader">
+      <h2 class="nuevoTitle"><SkBlock inline w="min(22rem, 80vw)" h="0.8em" strong /></h2>
+      <span class="nuevoViewAll"><SkBlock inline w="6.5rem" h="0.9em" /></span>
+    </div>
+
+    <!-- Productos (en el detalle de producto) -->
+    <div v-if="isProductDetail" class="productsGrid productsGridCards">
+      <div v-for="n in 4" :key="n" class="productCard visible">
+        <div class="productImageContainer">
+          <SkBlock w="100%" h="100%" radius="0" />
+        </div>
+        <div class="productInfo">
+          <p class="productCategory"><SkBlock inline w="40%" h="0.8em" /></p>
+          <h3 class="productName">
+            <span style="display: block;"><SkBlock inline w="90%" h="0.8em" /><br><SkBlock inline w="60%" h="0.8em" /></span>
+          </h3>
+          <p class="productVolume"><SkBlock inline w="25%" h="0.8em" /></p>
+          <div class="productPricing"><SkBlock w="38%" h="1.1rem" strong /></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fragancias (en el inicio) -->
+    <div v-else class="productsGrid">
+      <div v-for="n in 8" :key="n" class="fragranceCard visible">
+        <div class="fragranceInfo">
+          <div class="genderBadge"><SkBlock circle w="100%" h="100%" /></div>
+          <p class="houseName"><SkBlock inline w="45%" h="0.8em" /></p>
+          <h3 class="fragranceName"><SkBlock w="75%" h="1em" /></h3>
+          <p class="salesBadge"><SkBlock inline w="30%" h="0.8em" /></p>
+        </div>
+      </div>
+    </div>
+  </SkRegion>
+
+  <section v-else-if="shouldShowSection" class="nuevoSection">
     <div class="nuevoHeader">
       <h2 v-lines="{ scroll: true }" class="nuevoTitle">{{ titulo }}</h2>
       <RouterLink :to="linkDestino" class="nuevoViewAll">

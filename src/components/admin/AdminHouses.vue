@@ -1,8 +1,11 @@
 <script setup>
+import vTableCards from '@/js/directives/tableCards.js';
 import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { validateForm } from '@/js/composables/useValidateForm.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminInline from '@/components/skeleton/SkAdminInline.vue';
 
 const {
   getAdminHouses,
@@ -25,6 +28,21 @@ const modalMode = ref('create');
 const selectedHouse = ref(null);
 const showDeleteConfirm = ref(false);
 const houseToDelete = ref(null);
+
+// Primera carga: hasta que llega la lista se ve el skeleton, aunque "loading" aún no haya subido
+const loaded = ref(false);
+
+// Skeleton de la tabla: mismas columnas que la real (10 filas, como el "limit" de la petición)
+const skColumns = [
+  { label: 'Logo', kind: 'media' },
+  { label: 'Nombre', kind: 'primary', w: '4rem' },
+  { label: 'País', w: '3.5rem' },
+  { label: 'Descripción', kind: 'wide', w: '5.25rem' },
+  { label: 'Fragancias', kind: 'badge', w: '5.5rem' },
+  { label: 'Estado', kind: 'badge', w: '4rem' },
+  { label: 'Fecha de creación', w: '4rem' },
+  { label: 'Acciones', kind: 'actions', n: 3 }
+];
 
 // Estado de validaciones
 const formErrors = ref({});
@@ -76,6 +94,7 @@ const loadHouses = async () => {
   };
 
   const result = await getAdminHouses(params);
+  loaded.value = true;
   if (result) {
     houses.value = result.data;
     pagination.value = result.pagination;
@@ -325,20 +344,21 @@ onMounted(() => {
         </button>
       </div>
 
-      <p style="color: #666; margin: 1rem 0 0;">
-        Mostrando {{ houses.length }} de {{ pagination.totalItems || 0 }} marcas
+      <p class="adminLead">
+        <SkAdminInline v-if="!loaded" w="12rem" />
+        <template v-else>Mostrando {{ houses.length }} de {{ pagination.totalItems || 0 }} marcas</template>
       </p>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
+    <!-- Loading: skeleton con las columnas de la tabla -->
+    <div v-if="loading || !loaded" class="adminCard">
+      <SkTable :columns="skColumns" :rows="10" label="Cargando marcas" />
     </div>
 
     <!-- Houses Table -->
     <div v-else-if="houses.length > 0" class="adminCard">
       <div class="adminTableWrapper">
-        <table class="adminTable">
+        <table class="adminTable" v-table-cards>
         <thead>
           <tr>
             <th>Logo</th>
@@ -353,48 +373,42 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="house in houses" :key="house.id">
-            <td>
-              <div v-if="house.logo" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: #f8f9fa; border-radius: 4px; overflow: hidden;">
+            <td class="adminCell--media" data-label="Logo">
+              <div v-if="house.logo" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: #FAFAFA; border-radius: 4px; overflow: hidden;">
                 <img :src="`/uploads/houses/${house.logo}`" :alt="house.name" style="max-width: 100%; max-height: 100%; object-fit: contain;" />
               </div>
-              <div v-else style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: #e9ecef; border-radius: 4px; color: #999;">
+              <div v-else style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: #F0EEEA; border-radius: 4px; color: #6B6B6B;">
                 <i class="fas fa-building"></i>
               </div>
             </td>
-            <td>
+            <td class="adminCell--primary" data-label="Nombre">
               <strong>{{ house.name }}</strong>
             </td>
-            <td>
-              <span v-if="house.country" style="color: #666;">
+            <td data-label="País">
+              <span v-if="house.country" class="adminMuted">
                 {{ house.country }}
               </span>
-              <span v-else style="color: #999; font-style: italic; font-size: 0.9rem;">
+              <span v-else class="adminFaint" style="font-style: italic;">
                 Sin país
               </span>
             </td>
-            <td>
+            <td class="adminCell--wide" data-label="Descripción">
               <div style="max-width: 300px; overflow: hidden; text-overflow: ellipsis;">
                 {{ house.description || 'Sin descripción' }}
               </div>
             </td>
-            <td>
-              <span style="background: #e9ecef; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+            <td data-label="Fragancias">
+              <span class="adminBadge adminBadge--neutral">
                 {{ house.fragrances_count || 0 }} fragancias
               </span>
             </td>
-            <td>
-              <span :style="{
-                background: house.is_active ? '#28a745' : '#dc3545',
-                color: 'white',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '3px',
-                fontSize: '0.8rem'
-              }">
+            <td data-label="Estado">
+              <span class="adminBadge" :class="house.is_active ? 'adminBadge--success' : 'adminBadge--neutral'">
                 {{ house.is_active ? 'Activa' : 'Inactiva' }}
               </span>
             </td>
-            <td>{{ formatDate(house.created_at) }}</td>
-            <td>
+            <td data-label="Fecha de creación">{{ formatDate(house.created_at) }}</td>
+            <td class="adminCell--actions" data-label="Acciones">
               <div class="adminTableActions">
                 <button
                   @click="openModal('edit', house)"
@@ -441,7 +455,7 @@ onMounted(() => {
           Anterior
         </button>
 
-        <span style="margin: 0 1rem; color: #666;">
+        <span class="adminMuted" style="margin: 0 1rem;">
           Página {{ currentPage }} de {{ pagination.totalPages }}
         </span>
 
@@ -457,10 +471,10 @@ onMounted(() => {
     </div>
 
     <!-- Empty State -->
-    <div v-else class="adminCard" style="text-align: center; padding: 3rem;">
-      <i class="fas fa-building" style="font-size: 3rem; color: #ddd; margin-bottom: 1rem;"></i>
-      <h3 style="color: #666; margin-bottom: 1rem;">No hay marcas</h3>
-      <p style="color: #999; margin-bottom: 2rem;">
+    <div v-else class="adminCard adminEmpty">
+      <i class="fas fa-building adminEmpty__icon"></i>
+      <h3>No hay marcas</h3>
+      <p>
         {{ searchTerm || selectedStatus !== 'all'
            ? 'No se encontraron marcas con los filtros aplicados.'
            : 'Comienza creando tu primera marca.' }}
@@ -537,7 +551,7 @@ onMounted(() => {
               </label>
             </div>
 
-            <small style="color: #666; display: block; margin-top: 0.5rem;">
+            <small class="adminHint">
               Formatos permitidos: JPEG, PNG, WebP. Tamaño máximo: 5MB
             </small>
           </div>
@@ -567,7 +581,7 @@ onMounted(() => {
     <div v-if="showDeleteConfirm" class="adminModal" @click.self="showDeleteConfirm = false">
       <div class="adminModalContent" style="max-width: 400px;">
         <div class="adminModalHeader">
-          <h3 style="color: #dc3545;">
+          <h3 class="adminTextDanger">
             <i class="fas fa-exclamation-triangle"></i>
             Confirmar Eliminación
           </h3>
@@ -579,7 +593,7 @@ onMounted(() => {
         <div style="padding: 1rem 0;">
           <p>¿Estás seguro de que deseas eliminar la marca <strong>{{ houseToDelete?.name }}</strong>?</p>
 
-          <div v-if="houseToDelete?.fragrances_count > 0" style="background: #f8d7da; color: #721c24; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+          <div v-if="houseToDelete?.fragrances_count > 0" class="adminAlert adminAlertError adminAlert--inline">
             <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
               <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
               <strong>No se puede eliminar</strong>
@@ -590,7 +604,7 @@ onMounted(() => {
             </p>
           </div>
 
-          <div v-else style="background: #f8d7da; color: #721c24; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+          <div v-else class="adminAlert adminAlertError adminAlert--inline">
             <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
               <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
               <strong>Eliminar marca permanentemente</strong>

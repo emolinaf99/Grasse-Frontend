@@ -233,12 +233,30 @@ const router = createRouter({
   ]
 })
 
-// Función para desplazarse al inicio de la página
+// Precarga en segundo plano las vistas más visitadas cuando el navegador está libre.
+// Así, al navegar, el código de la vista ya está descargado y el cambio es inmediato
+// (sin esperar la descarga ni ver solo la barra de progreso). Se omite con el ahorro de
+// datos activado o con conexiones muy lentas.
+const vistasPrecargadas = [
+  () => import('../views/CategoryDetail.vue'),
+  () => import('../views/ProductDetail.vue'),
+  () => import('../views/FragrancesCatalog.vue'),
+  () => import('../views/Bag.vue'),
+  () => import('../views/WishList.vue')
+]
+
+export function precargarVistas() {
+  const conexion = navigator.connection
+  if (conexion && (conexion.saveData || /(^|-)2g$/.test(conexion.effectiveType || ''))) return
+  const cargar = () => vistasPrecargadas.forEach((importar) => importar().catch(() => {}))
+  if ('requestIdleCallback' in window) requestIdleCallback(cargar, { timeout: 5000 })
+  else setTimeout(cargar, 3000)
+}
+
+// Función para desplazarse al inicio de la página.
+// Salto inmediato: al cambiar de vista no debe verse la página "subiendo".
 function scrollToTop() {
-  window.scrollTo({
-    top: 0,
-    behavior: 'smooth'
-  });
+  window.scrollTo(0, 0);
 }
 
 

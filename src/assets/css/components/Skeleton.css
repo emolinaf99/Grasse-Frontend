@@ -1,0 +1,121 @@
+/* =============================================
+   SKELETONS
+   Piezas grises que ocupan el lugar del contenido mientras llegan los datos.
+   Cada vista arma su skeleton con las MISMAS clases contenedoras del layout
+   real (rejillas, columnas, tarjetas) y solo cambia el contenido por bloques
+   (SkBlock / SkText), así al llegar los datos nada se mueve.
+
+   Uso (ver src/components/skeleton/):
+     <SkRegion tag="section" class="nuevoSection" label="Cargando fragancias">
+       ...clases reales...
+       <SkBlock w="60%" h="1rem" />
+     </SkRegion>
+   ============================================= */
+
+:root {
+  --sk-base: #EFEBE5;
+  --sk-strong: #E6E0D8;
+  --sk-shine: rgba(255, 255, 255, 0.65);
+  --sk-radius: 2px;
+}
+
+/* ---------- Bloque base ---------- */
+.sk {
+  --sk-w: 100%;
+  --sk-h: 1rem;
+  position: relative;
+  display: block;
+  width: var(--sk-w);
+  height: var(--sk-h);
+  max-width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--sk-radius);
+  background-color: var(--sk-base);
+  isolation: isolate;
+}
+
+/* Brillo que recorre el bloque */
+.sk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, var(--sk-shine) 50%, transparent 100%);
+  animation: sk-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes sk-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* ---------- Variantes ---------- */
+/* En línea: dentro de un texto real, hereda su interlineado */
+.sk--inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.sk--circle { border-radius: 50%; }
+.sk--pill { border-radius: 999px; }
+
+/* Más oscuro: títulos, precios y botones */
+.sk--strong { background-color: var(--sk-strong); }
+
+/* Imagen con proporción (--sk-ratio: 4 / 5); el alto sale del ancho */
+.sk--ratio {
+  height: auto;
+  aspect-ratio: var(--sk-ratio, 1 / 1);
+}
+
+/* ---------- Pila centrada: título + botón sobre una imagen, etc. ---------- */
+.sk-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* ---------- Texto: varias líneas, la última más corta ---------- */
+.sk-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-gap, 0.5rem);
+  width: 100%;
+}
+
+/* ---------- Región ----------
+   Contenedor del skeleton de una sección o vista. Lleva role="status" para que
+   los lectores de pantalla anuncien "Cargando…". Tarda 150 ms en aparecer: si los
+   datos llegan antes no se ve ningún parpadeo (el espacio ya está reservado). */
+.sk-region {
+  animation: sk-appear 0.3s ease 0.15s both;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes sk-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Texto solo para lectores de pantalla */
+.sk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Sin movimiento: bloques quietos y sin brillo */
+@media (prefers-reduced-motion: reduce) {
+  .sk::after {
+    animation: none;
+    display: none;
+  }
+}

@@ -1,7 +1,10 @@
 <script setup>
+import vTableCards from '@/js/directives/tableCards.js';
 import { ref, onMounted, computed } from 'vue';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { erpFetch } from '@/js/utils/erpApi.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminStats from '@/components/skeleton/SkAdminStats.vue';
 
 // State
 const loading = ref(false);
@@ -26,6 +29,48 @@ const fechaFin = ref('');
 // Modal
 const showModal = ref(false);
 const selectedOrder = ref(null);
+
+// Primera carga de cada pestaña: hasta que llega se ve el skeleton (también cuando "loading" aún
+// no ha subido, o lo baja la carga de la otra pestaña). Los filtros no vuelven a mostrar las
+// tarjetas de totales en skeleton: se actualizan en su sitio, la tabla sí se recarga.
+const todasLoaded = ref(false);
+const cuentasLoaded = ref(false);
+const tableLoading = computed(() =>
+  loading.value || !(activeTab.value === 'todas' ? todasLoaded.value : cuentasLoaded.value)
+);
+
+// Skeleton: mismas tarjetas de totales y columnas que las tablas reales. La pantalla no pagina
+// ni manda "limit", así que se usan 8 filas
+const skStatsTodas = [
+  { label: 'Total Ventas', w: '8rem' },
+  { label: 'Ventas Pagadas', w: '8rem' },
+  { label: 'Pendientes de Pago', w: '8rem' },
+  { label: 'Total Órdenes', w: '3rem' }
+];
+const skStatsCuentas = [
+  { label: 'Total Pendiente por Cobrar', w: '8rem', wide: true }
+];
+const skColumnsTodas = [
+  { label: 'N° Orden', kind: 'primary', w: '2.75rem' },
+  { label: 'Fecha', w: '4rem' },
+  { label: 'Cliente', kind: 'wide', w: '4.75rem' },
+  { label: 'Total', w: '4.5rem' },
+  { label: 'Pagado', w: '4rem' },
+  { label: 'Estado', kind: 'badge', w: '5rem' },
+  { label: 'Pago', kind: 'badge', w: '5rem' },
+  { label: 'Método', kind: 'badge', w: '5.5rem' },
+  { label: 'Acciones', kind: 'actions', n: 1 }
+];
+const skColumnsCuentas = [
+  { label: 'N° Orden', kind: 'primary', w: '2.75rem' },
+  { label: 'Fecha', w: '3.5rem' },
+  { label: 'Cliente', kind: 'wide', w: '4.75rem' },
+  { label: 'Total', w: '4.5rem' },
+  { label: 'Pagado', w: '4rem' },
+  { label: 'Pendiente', w: '4.5rem' },
+  { label: 'Abonos', kind: 'badge', w: '5rem' },
+  { label: 'Acciones', kind: 'actions', n: 1 }
+];
 
 // Computed
 const ventasFiltradas = computed(() => {
@@ -77,17 +122,17 @@ const getStatusLabel = (status) => {
   return labels[status] || status;
 };
 
-const getStatusColor = (status) => {
-  const colors = {
-    pending: '#C4A35A',
-    confirmed: '#1976d2',
-    processing: '#7b1fa2',
-    finished: '#6B9B6B',
-    shipped: '#0288d1',
-    delivered: '#388e3c',
-    cancelled: '#B56B6B'
+const getStatusTone = (status) => {
+  const tones = {
+    pending: 'warning',
+    confirmed: 'info',
+    processing: 'info',
+    shipped: 'info',
+    finished: 'success',
+    delivered: 'success',
+    cancelled: 'danger'
   };
-  return colors[status] || '#6B6B6B';
+  return tones[status] || 'neutral';
 };
 
 const getPaymentStatusLabel = (status) => {
@@ -100,14 +145,14 @@ const getPaymentStatusLabel = (status) => {
   return labels[status] || status;
 };
 
-const getPaymentStatusColor = (status) => {
-  const colors = {
-    pending: '#C4A35A',
-    paid: '#6B9B6B',
-    failed: '#B56B6B',
-    refunded: '#7b1fa2'
+const getPaymentTone = (status) => {
+  const tones = {
+    pending: 'warning',
+    paid: 'success',
+    failed: 'danger',
+    refunded: 'neutral'
   };
-  return colors[status] || '#6B6B6B';
+  return tones[status] || 'neutral';
 };
 
 const getPaymentMethodLabel = (method) => {
@@ -145,6 +190,7 @@ const loadTodasVentas = async () => {
     mostrarNotificacion('Error al cargar las ventas', 0);
   } finally {
     loading.value = false;
+    todasLoaded.value = true;
   }
 };
 
@@ -162,6 +208,7 @@ const loadCuentasPorCobrar = async () => {
     mostrarNotificacion('Error al cargar las cuentas por cobrar', 0);
   } finally {
     loading.value = false;
+    cuentasLoaded.value = true;
   }
 };
 
@@ -367,7 +414,12 @@ onMounted(() => {
     </div>
 
     <!-- Estadísticas (solo en tab 'todas') -->
-    <div v-if="activeTab === 'todas'" class="adminStatsGrid">
+    <SkAdminStats
+      v-if="activeTab === 'todas' && !todasLoaded"
+      :items="skStatsTodas"
+      label="Cargando las estadísticas de ventas"
+    />
+    <div v-else-if="activeTab === 'todas'" class="adminStatsGrid">
       <div class="adminStatCard">
         <h3>{{ formatPrice(estadisticas.total_ventas) }}</h3>
         <p>Total Ventas</p>
@@ -387,9 +439,14 @@ onMounted(() => {
     </div>
 
     <!-- Total Pendiente (solo en tab 'cuentas') -->
-    <div v-if="activeTab === 'cuentas'" class="adminStatsGrid">
+    <SkAdminStats
+      v-if="activeTab === 'cuentas' && !cuentasLoaded"
+      :items="skStatsCuentas"
+      label="Cargando el total pendiente por cobrar"
+    />
+    <div v-else-if="activeTab === 'cuentas'" class="adminStatsGrid">
       <div class="adminStatCard" style="grid-column: 1 / -1;">
-        <h3 style="color: var(--color-warning);">{{ formatPrice(totalPendienteCobrar) }}</h3>
+        <h3 class="adminTextWarning">{{ formatPrice(totalPendienteCobrar) }}</h3>
         <p>Total Pendiente por Cobrar</p>
       </div>
     </div>
@@ -443,15 +500,16 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
+    <!-- Loading: skeleton con las columnas de la tabla de cada pestaña -->
+    <div v-if="tableLoading" class="adminCard">
+      <SkTable v-if="activeTab === 'todas'" :columns="skColumnsTodas" :rows="8" label="Cargando ventas" />
+      <SkTable v-else :columns="skColumnsCuentas" :rows="8" label="Cargando cuentas por cobrar" />
     </div>
 
     <!-- Tabla de Todas las Ventas -->
     <div v-else-if="activeTab === 'todas'" class="adminCard">
       <div v-if="ventas.length > 0" class="adminTableWrapper">
-        <table class="adminTable">
+        <table class="adminTable" v-table-cards>
           <thead>
             <tr>
               <th>N° Orden</th>
@@ -467,52 +525,40 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-for="venta in ventas" :key="venta.id">
-              <td>
+              <td class="adminCell--primary" data-label="N° Orden">
                 <strong>{{ venta.order_number }}</strong>
               </td>
-              <td>{{ formatDate(venta.createdAt) }}</td>
-              <td>
+              <td data-label="Fecha">{{ formatDate(venta.createdAt) }}</td>
+              <td class="adminCell--wide" data-label="Cliente">
                 <div>{{ getCustomerName(venta) }}</div>
-                <small style="color: #999;">{{ getCustomerPhone(venta) }}</small>
+                <small class="adminFaint">{{ getCustomerPhone(venta) }}</small>
               </td>
-              <td>
+              <td data-label="Total">
                 <strong>{{ formatPrice(venta.total) }}</strong>
               </td>
-              <td>
-                <span :style="{ color: parseFloat(venta.amount_paid) >= parseFloat(venta.total) ? '#6B9B6B' : '#C4A35A' }">
+              <td data-label="Pagado">
+                <span :class="parseFloat(venta.amount_paid) >= parseFloat(venta.total) ? 'adminTextSuccess' : 'adminTextWarning'">
                   {{ formatPrice(venta.amount_paid || 0) }}
                 </span>
               </td>
-              <td>
-                <span :style="{
-                  background: getStatusColor(venta.status),
-                  color: 'white',
-                  padding: '0.25rem 0.5rem',
-                  borderRadius: '3px',
-                  fontSize: '0.75rem'
-                }">
+              <td data-label="Estado">
+                <span class="adminBadge" :class="`adminBadge--${getStatusTone(venta.status)}`">
                   {{ getStatusLabel(venta.status) }}
                 </span>
               </td>
-              <td>
-                <span :style="{
-                  background: getPaymentStatusColor(venta.payment_status),
-                  color: 'white',
-                  padding: '0.25rem 0.5rem',
-                  borderRadius: '3px',
-                  fontSize: '0.75rem'
-                }">
+              <td data-label="Pago">
+                <span class="adminBadge" :class="`adminBadge--${getPaymentTone(venta.payment_status)}`">
                   {{ getPaymentStatusLabel(venta.payment_status) }}
                 </span>
               </td>
-              <td>
-                <span style="background: #e9ecef; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.75rem;">
+              <td data-label="Método">
+                <span class="adminBadge adminBadge--neutral">
                   {{ getPaymentMethodLabel(venta.payment_method) }}
                 </span>
               </td>
-              <td>
+              <td class="adminCell--actions" data-label="Acciones">
                 <div class="adminTableActions">
-                  <button @click="viewOrderDetails(venta)" class="adminBtn adminBtnSmall adminBtnSecondary">
+                  <button @click="viewOrderDetails(venta)" class="adminBtn adminBtnSmall adminBtnSecondary" title="Ver detalle" aria-label="Ver detalle">
                     <i class="fas fa-eye"></i>
                   </button>
                 </div>
@@ -522,7 +568,7 @@ onMounted(() => {
         </table>
       </div>
       <div v-else class="emptyState">
-        <i class="fas fa-inbox" style="font-size: 3rem; color: #ccc; margin-bottom: 1rem;"></i>
+        <i class="fas fa-inbox adminEmpty__icon"></i>
         <p>No hay ventas registradas</p>
       </div>
     </div>
@@ -530,7 +576,7 @@ onMounted(() => {
     <!-- Tabla de Cuentas por Cobrar -->
     <div v-else-if="activeTab === 'cuentas'" class="adminCard">
       <div v-if="cuentasPorCobrar.length > 0" class="adminTableWrapper">
-        <table class="adminTable">
+        <table class="adminTable" v-table-cards>
           <thead>
             <tr>
               <th>N° Orden</th>
@@ -545,33 +591,33 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-for="cuenta in cuentasPorCobrar" :key="cuenta.id">
-              <td>
+              <td class="adminCell--primary" data-label="N° Orden">
                 <strong>{{ cuenta.order_number }}</strong>
               </td>
-              <td>{{ formatDate(cuenta.createdAt) }}</td>
-              <td>
+              <td data-label="Fecha">{{ formatDate(cuenta.createdAt) }}</td>
+              <td class="adminCell--wide" data-label="Cliente">
                 <div>{{ getCustomerName(cuenta) }}</div>
-                <small style="color: #999;">{{ getCustomerPhone(cuenta) }}</small>
+                <small class="adminFaint">{{ getCustomerPhone(cuenta) }}</small>
               </td>
-              <td>
+              <td data-label="Total">
                 <strong>{{ formatPrice(cuenta.total) }}</strong>
               </td>
-              <td style="color: #6B9B6B;">
+              <td class="adminTextSuccess" data-label="Pagado">
                 {{ formatPrice(cuenta.amount_paid || 0) }}
               </td>
-              <td>
-                <strong style="color: #B56B6B;">
+              <td data-label="Pendiente">
+                <strong class="adminTextDanger">
                   {{ formatPrice(cuenta.saldo_pendiente) }}
                 </strong>
               </td>
-              <td>
-                <span style="background: #e9ecef; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.75rem;">
+              <td data-label="Abonos">
+                <span class="adminBadge adminBadge--neutral">
                   {{ cuenta.paymentRecords?.length || 0 }} abono(s)
                 </span>
               </td>
-              <td>
+              <td class="adminCell--actions" data-label="Acciones">
                 <div class="adminTableActions">
-                  <button @click="viewOrderDetails(cuenta)" class="adminBtn adminBtnSmall adminBtnSecondary">
+                  <button @click="viewOrderDetails(cuenta)" class="adminBtn adminBtnSmall adminBtnSecondary" title="Ver detalle" aria-label="Ver detalle">
                     <i class="fas fa-eye"></i>
                   </button>
                 </div>
@@ -581,7 +627,7 @@ onMounted(() => {
         </table>
       </div>
       <div v-else class="emptyState">
-        <i class="fas fa-check-circle" style="font-size: 3rem; color: #6B9B6B; margin-bottom: 1rem;"></i>
+        <i class="fas fa-check-circle adminEmpty__icon" style="color: #6B9B6B;"></i>
         <p>No hay cuentas pendientes por cobrar</p>
       </div>
     </div>
@@ -616,13 +662,7 @@ onMounted(() => {
             </div>
             <div class="orderInfoItem">
               <label>Estado</label>
-              <span :style="{
-                background: getStatusColor(selectedOrder.status),
-                color: 'white',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '3px',
-                fontSize: '0.75rem'
-              }">
+              <span class="adminBadge" :class="`adminBadge--${getStatusTone(selectedOrder.status)}`">
                 {{ getStatusLabel(selectedOrder.status) }}
               </span>
             </div>
@@ -636,8 +676,8 @@ onMounted(() => {
             <div v-for="item in selectedOrder.items" :key="item.id" class="orderItem">
               <div class="orderItemInfo">
                 <strong>{{ item.fragrance_name }}</strong>
-                <span style="color: #999;"> / {{ item.house_name }}</span>
-                <div style="font-size: 0.8rem; color: #666;">
+                <span class="adminFaint"> / {{ item.house_name }}</span>
+                <div class="adminFaint">
                   {{ item.category }} - {{ item.volume }} | Cant: {{ item.quantity }}
                 </div>
               </div>
@@ -655,17 +695,17 @@ onMounted(() => {
             </div>
             <div v-if="selectedOrder.discount_amount > 0" class="orderTotalRow">
               <span>Descuento:</span>
-              <span style="color: #6B9B6B;">-{{ formatPrice(selectedOrder.discount_amount) }}</span>
+              <span class="adminTextSuccess">-{{ formatPrice(selectedOrder.discount_amount) }}</span>
             </div>
             <div class="orderTotalRow" style="font-weight: bold; font-size: 1.1rem;">
               <span>Total:</span>
               <span>{{ formatPrice(selectedOrder.total) }}</span>
             </div>
-            <div class="orderTotalRow" style="color: #6B9B6B;">
+            <div class="orderTotalRow adminTextSuccess">
               <span>Pagado:</span>
               <span>{{ formatPrice(selectedOrder.amount_paid || 0) }}</span>
             </div>
-            <div v-if="selectedOrder.saldo_pendiente > 0" class="orderTotalRow" style="color: #B56B6B; font-weight: bold;">
+            <div v-if="selectedOrder.saldo_pendiente > 0" class="orderTotalRow adminTextDanger" style="font-weight: bold;">
               <span>Pendiente:</span>
               <span>{{ formatPrice(selectedOrder.saldo_pendiente) }}</span>
             </div>
@@ -680,11 +720,11 @@ onMounted(() => {
               <div v-for="payment in selectedOrder.paymentRecords" :key="payment.id" class="paymentItem">
                 <div class="paymentInfo">
                   <strong>{{ formatPrice(payment.amount) }}</strong>
-                  <span style="color: #999;"> - {{ formatDate(payment.createdAt) }}</span>
-                  <div v-if="payment.registeredByUser" style="font-size: 0.75rem; color: #666;">
+                  <span class="adminFaint"> - {{ formatDate(payment.createdAt) }}</span>
+                  <div v-if="payment.registeredByUser" class="adminFaint" style="font-size: 0.75rem;">
                     Registrado por: {{ payment.registeredByUser.first_name }} {{ payment.registeredByUser.last_name }}
                   </div>
-                  <div v-if="payment.notes" style="font-size: 0.8rem; color: #666; margin-top: 0.25rem;">
+                  <div v-if="payment.notes" class="adminFaint" style="margin-top: 0.25rem;">
                     {{ payment.notes }}
                   </div>
                 </div>
@@ -755,7 +795,7 @@ onMounted(() => {
 .emptyState {
   text-align: center;
   padding: 3rem;
-  color: #999;
+  color: #6B6B6B;
 }
 
 .orderDetails {
@@ -778,7 +818,7 @@ onMounted(() => {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #9A9A9A;
+  color: #6B6B6B;
   margin-bottom: 0.25rem;
 }
 
@@ -848,13 +888,6 @@ onMounted(() => {
 
 .exportBtn {
   margin-left: auto;
-  background: #217346 !important;
-  border-color: #217346 !important;
-}
-
-.exportBtn:hover:not(:disabled) {
-  background: #1a5c38 !important;
-  border-color: #1a5c38 !important;
 }
 
 .exportBtn:disabled {

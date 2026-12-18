@@ -1,8 +1,11 @@
 <script setup>
+import vTableCards from '@/js/directives/tableCards.js';
 import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { validateForm } from '@/js/composables/useValidateForm.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminInline from '@/components/skeleton/SkAdminInline.vue';
 
 const {
   getAdminCategories,
@@ -27,6 +30,21 @@ const modalMode = ref('create');
 const selectedCategory = ref(null);
 const showDeleteConfirm = ref(false);
 const categoryToDelete = ref(null);
+
+// Primera carga: hasta que llega la lista se ve el skeleton, aunque "loading" aún no haya
+// subido o lo baje antes otra petición en paralelo (tipos de talla)
+const loaded = ref(false);
+
+// Skeleton de la tabla: mismas columnas que la real (10 filas, como el "limit" de la petición)
+const skColumns = [
+  { label: 'Nombre', kind: 'primary', w: '4.5rem' },
+  { label: 'Descripción', kind: 'wide', w: '6.25rem' },
+  { label: 'Unidad de Medida', kind: 'badge', w: '6rem' },
+  { label: 'Productos', kind: 'badge', w: '5.5rem' },
+  { label: 'Estado', kind: 'badge', w: '4rem' },
+  { label: 'Fecha de creación', w: '4rem' },
+  { label: 'Acciones', kind: 'actions', n: 3 }
+];
 
 // Estado de validaciones
 const formErrors = ref({});
@@ -78,6 +96,7 @@ const loadCategories = async () => {
   };
 
   const result = await getAdminCategories(params);
+  loaded.value = true;
   if (result) {
     categories.value = result.data;
     pagination.value = result.pagination;
@@ -349,20 +368,21 @@ onMounted(() => {
         </button>
       </div>
 
-      <p style="color: #666; margin: 1rem 0 0;">
-        Mostrando {{ categories.length }} de {{ pagination.totalItems || 0 }} categorías
+      <p class="adminLead">
+        <SkAdminInline v-if="!loaded" w="14rem" />
+        <template v-else>Mostrando {{ categories.length }} de {{ pagination.totalItems || 0 }} categorías</template>
       </p>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
+    <!-- Loading: skeleton con las columnas de la tabla -->
+    <div v-if="loading || !loaded" class="adminCard">
+      <SkTable :columns="skColumns" :rows="10" label="Cargando categorías" />
     </div>
 
     <!-- Categories Table -->
     <div v-else-if="categories.length > 0" class="adminCard">
       <div class="adminTableWrapper">
-        <table class="adminTable">
+        <table class="adminTable" v-table-cards>
         <thead>
           <tr>
             <th>Nombre</th>
@@ -376,40 +396,34 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="category in categories" :key="category.id">
-            <td>
+            <td class="adminCell--primary" data-label="Nombre">
               <strong>{{ category.name }}</strong>
             </td>
-            <td>
+            <td class="adminCell--wide" data-label="Descripción">
               <div style="max-width: 300px; overflow: hidden; text-overflow: ellipsis;">
                 {{ category.description || 'Sin descripción' }}
               </div>
             </td>
-            <td>
-              <span v-if="category.typeSize" style="background: #e3f2fd; color: #1976d2; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+            <td data-label="Unidad de Medida">
+              <span v-if="category.typeSize" class="adminBadge adminBadge--info">
                 {{ category.typeSize.description }}
               </span>
-              <span v-else style="color: #666; font-style: italic; font-size: 0.8rem;">
+              <span v-else class="adminFaint" style="font-style: italic;">
                 Sin unidad
               </span>
             </td>
-            <td>
-              <span style="background: #e9ecef; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+            <td data-label="Productos">
+              <span class="adminBadge adminBadge--neutral">
                 {{ category.productCount || 0 }} productos
               </span>
             </td>
-            <td>
-              <span :style="{ 
-                background: category.is_active ? '#28a745' : '#dc3545',
-                color: 'white',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '3px',
-                fontSize: '0.8rem'
-              }">
+            <td data-label="Estado">
+              <span class="adminBadge" :class="category.is_active ? 'adminBadge--success' : 'adminBadge--neutral'">
                 {{ category.is_active ? 'Activa' : 'Inactiva' }}
               </span>
             </td>
-            <td>{{ formatDate(category.created_at) }}</td>
-            <td>
+            <td data-label="Fecha de creación">{{ formatDate(category.created_at) }}</td>
+            <td class="adminCell--actions" data-label="Acciones">
               <div class="adminTableActions">
                 <button
                   @click="openModal('edit', category)"
@@ -456,7 +470,7 @@ onMounted(() => {
           Anterior
         </button>
         
-        <span style="margin: 0 1rem; color: #666;">
+        <span class="adminMuted" style="margin: 0 1rem;">
           Página {{ currentPage }} de {{ pagination.totalPages }}
         </span>
         
@@ -472,10 +486,10 @@ onMounted(() => {
     </div>
 
     <!-- Empty State -->
-    <div v-else class="adminCard" style="text-align: center; padding: 3rem;">
-      <i class="fas fa-tags" style="font-size: 3rem; color: #ddd; margin-bottom: 1rem;"></i>
-      <h3 style="color: #666; margin-bottom: 1rem;">No hay categorías</h3>
-      <p style="color: #999; margin-bottom: 2rem;">
+    <div v-else class="adminCard adminEmpty">
+      <i class="fas fa-tags adminEmpty__icon"></i>
+      <h3>No hay categorías</h3>
+      <p>
         {{ searchTerm || selectedStatus !== 'all' 
            ? 'No se encontraron categorías con los filtros aplicados.' 
            : 'Comienza creando tu primera categoría.' }}
@@ -527,7 +541,7 @@ onMounted(() => {
             <div class="error" v-if="formErrors.type_size_id">
               <p>{{ formErrors.type_size_id }}</p>
             </div>
-            <small style="color: #666; display: block; margin-top: 0.5rem;">
+            <small class="adminHint">
               Selecciona la unidad de medida (ml, gr, etc.) que se utilizará para los productos de esta categoría
             </small>
           </div>
@@ -560,7 +574,7 @@ onMounted(() => {
               </label>
             </div>
             
-            <small style="color: #666; display: block; margin-top: 0.5rem;">
+            <small class="adminHint">
               Formatos permitidos: JPEG, PNG, WebP. Tamaño máximo: 5MB
             </small>
           </div>
@@ -590,7 +604,7 @@ onMounted(() => {
     <div v-if="showDeleteConfirm" class="adminModal" @click.self="showDeleteConfirm = false">
       <div class="adminModalContent" style="max-width: 400px;">
         <div class="adminModalHeader">
-          <h3 style="color: #dc3545;">
+          <h3 class="adminTextDanger">
             <i class="fas fa-exclamation-triangle"></i>
             Confirmar Eliminación
           </h3>
@@ -602,7 +616,7 @@ onMounted(() => {
         <div style="padding: 1rem 0;">
           <p>¿Qué deseas hacer con la categoría <strong>{{ categoryToDelete?.name }}</strong>?</p>
           
-          <div v-if="categoryToDelete?.productCount > 0" style="background: #fff3cd; color: #856404; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+          <div v-if="categoryToDelete?.productCount > 0" class="adminAlert adminAlertWarning adminAlert--inline">
             <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
               <i class="fas fa-info-circle" style="margin-right: 0.5rem;"></i>
               <strong>Categoría con productos asociados</strong>
@@ -613,7 +627,7 @@ onMounted(() => {
             </p>
           </div>
           
-          <div v-else style="background: #f8d7da; color: #721c24; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+          <div v-else class="adminAlert adminAlertError adminAlert--inline">
             <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
               <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
               <strong>Eliminar categoría permanentemente</strong>

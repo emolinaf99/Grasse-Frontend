@@ -3,6 +3,8 @@ import { ref, onMounted, computed } from 'vue';
 import { useUserStore } from '@/js/stores/userLogged.js';
 import { useRouter } from 'vue-router';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
 
 const userStore = useUserStore();
 const router = useRouter();
@@ -10,7 +12,7 @@ const router = useRouter();
 const ERP_API_URL = '/api/erp';
 
 // State
-const loading = ref(false);
+const loading = ref(true); // empieza cargando: el skeleton se ve desde el primer cuadro
 const loadingPago = ref(false);
 const cuentasPorCobrar = ref([]);
 const totalPendienteCobrar = ref(0);
@@ -308,23 +310,58 @@ const getProgressPercentage = (order) => {
       <p class="subtitle">Gestiona los pagos pendientes de ventas a crédito</p>
     </div>
 
-    <!-- Estadísticas -->
+    <!-- Estadísticas (mientras carga, el valor es un bloque gris; las etiquetas son fijas) -->
     <div class="stats-grid">
       <div class="stat-card highlight">
-        <div class="stat-value">{{ formatPrice(totalPendienteCobrar) }}</div>
+        <div class="stat-value">
+          <SkRegion v-if="loading" tag="span" label=""><SkBlock inline w="9rem" h="0.8em" strong /></SkRegion>
+          <template v-else>{{ formatPrice(totalPendienteCobrar) }}</template>
+        </div>
         <div class="stat-label">Total Pendiente por Cobrar</div>
       </div>
       <div class="stat-card">
-        <div class="stat-value">{{ cuentasPorCobrar.length }}</div>
+        <div class="stat-value">
+          <SkRegion v-if="loading" tag="span" label=""><SkBlock inline w="2.5rem" h="0.8em" strong /></SkRegion>
+          <template v-else>{{ cuentasPorCobrar.length }}</template>
+        </div>
         <div class="stat-label">Cuentas Pendientes</div>
       </div>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="loading-container">
-      <div class="spinner"></div>
-      <p>Cargando cuentas por cobrar...</p>
-    </div>
+    <!-- Skeleton: mismas tarjetas que las de la lista real -->
+    <SkRegion v-if="loading" class="cuentas-list" label="Cargando cuentas por cobrar">
+      <div v-for="n in 4" :key="n" class="cuenta-card">
+        <div class="cuenta-header">
+          <div class="cuenta-order">
+            <strong><SkBlock inline w="8rem" h="0.8em" strong /></strong>
+            <span class="cuenta-date"><SkBlock inline w="9rem" h="0.8em" /></span>
+          </div>
+          <div class="cuenta-customer">
+            <span class="customer-name"><SkBlock inline w="10.5rem" h="0.8em" /></span>
+            <span class="customer-phone"><SkBlock inline w="6rem" h="0.8em" /></span>
+          </div>
+        </div>
+
+        <div class="cuenta-progress">
+          <div class="progress-bar"><SkBlock w="100%" h="100%" radius="4px" /></div>
+          <div class="progress-labels">
+            <span>Pagado: <SkBlock inline w="4.5rem" h="0.8em" /></span>
+            <span>Total: <SkBlock inline w="4.5rem" h="0.8em" /></span>
+          </div>
+        </div>
+
+        <div class="cuenta-footer">
+          <div class="cuenta-pending">
+            <span class="pending-label">Pendiente:</span>
+            <span class="pending-value"><SkBlock inline w="6.5rem" h="0.8em" strong /></span>
+          </div>
+          <div class="cuenta-actions">
+            <SkBlock w="9rem" h="2.4rem" radius="4px" />
+            <SkBlock w="9.6rem" h="2.4rem" radius="4px" strong />
+          </div>
+        </div>
+      </div>
+    </SkRegion>
 
     <!-- Lista de cuentas -->
     <div v-else-if="cuentasPorCobrar.length > 0" class="cuentas-list">
@@ -695,6 +732,10 @@ const getProgressPercentage = (order) => {
   background: linear-gradient(135deg, #B56B6B 0%, #A55858 100%);
   border: none;
   color: white;
+  /* Skeleton: sobre el fondo rojo los bloques son blancos translúcidos para que se vean */
+  --sk-base: rgba(255, 255, 255, 0.28);
+  --sk-strong: rgba(255, 255, 255, 0.4);
+  --sk-shine: rgba(255, 255, 255, 0.45);
 }
 
 .stat-card.highlight .stat-value,
@@ -714,26 +755,6 @@ const getProgressPercentage = (order) => {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--color-light);
-}
-
-/* Loading */
-.loading-container {
-  text-align: center;
-  padding: 4rem 2rem;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-dark);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin: 0 auto 1rem;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 /* Cuentas list */
@@ -1397,6 +1418,11 @@ const getProgressPercentage = (order) => {
   .cuenta-actions .btn {
     width: 100%;
     justify-content: center;
+  }
+
+  /* Los botones del skeleton también ocupan todo el ancho */
+  .cuenta-actions .sk {
+    width: 100%;
   }
 
   :global(.order-info-grid) {

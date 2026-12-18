@@ -2,7 +2,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia';
 import App from './App.vue'
-import router from './router'
+import router, { precargarVistas } from './router'
 import './assets/css/main.css'
 import { registerMotion } from './js/motion/directives.js'
 
@@ -18,3 +18,4 @@ registerMotion(app); // directivas GSAP: v-reveal, v-lines, v-parallax, v-magnet
 
 
 app.mount('#app')
+precargarVistas() // descarga en segundo plano las vistas más visitadas

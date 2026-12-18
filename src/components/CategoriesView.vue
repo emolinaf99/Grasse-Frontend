@@ -5,6 +5,7 @@
   import {scrollearConClick} from '/src/js/scrollWithClick'
   import { useCategories } from '../js/composables/useCategories.js';
   import { checkOverflow } from '/src/js/overflow.js'
+  import SkBlock from '@/components/skeleton/SkBlock.vue'
 
   // Usar el composable de categorías
   const { categories, loading, error } = useCategories();
@@ -49,30 +50,45 @@
       
       <div class="sectionSlide">
         
-        <div v-reveal="{ children: '.blockCategory', y: 50, stagger: 0.1 }" class="vitrinaSlide">
-          <RouterLink
-            v-for="category in categories"
-            :to="`/category/${category.id}`"
-            class="blockCategory"
-            :key="category.id"
-          >
-            <div class="categoryImageWrapper">
-              <div v-if="!category.image" class="categoryNoImage">
-                <i class="fa-solid fa-spray-can-sparkles"></i>
-              </div>
-              <img
-                v-else
-                :src="`/uploads/categories/${category.image}`"
-                :alt="category.name"
-              >
-              <!-- Overlay elegante como el banner -->
-              <div class="categoryOverlay"></div>
-              <!-- Nombre sobre la imagen -->
-              <div class="categoryContent">
-                <p class="categoryName">{{ category.name }}</p>
+        <div v-reveal="{ children: '.blockCategory', y: 50, stagger: 0.1 }" class="vitrinaSlide" :aria-busy="loading">
+          <!-- Skeleton: mismas tarjetas (160 x 200) que las reales -->
+          <template v-if="loading">
+            <span class="sk-sr" role="status">Cargando categorías…</span>
+            <div v-for="n in 6" :key="`sk-${n}`" class="blockCategory" aria-hidden="true">
+              <div class="categoryImageWrapper">
+                <SkBlock w="100%" h="100%" radius="4px" />
+                <div class="categoryContent">
+                  <SkBlock w="70%" h="0.9rem" strong />
+                </div>
               </div>
             </div>
-          </RouterLink>
+          </template>
+
+          <template v-else>
+            <RouterLink
+              v-for="category in categories"
+              :to="`/category/${category.id}`"
+              class="blockCategory"
+              :key="category.id"
+            >
+              <div class="categoryImageWrapper">
+                <div v-if="!category.image" class="categoryNoImage">
+                  <i class="fa-solid fa-spray-can-sparkles"></i>
+                </div>
+                <img
+                  v-else
+                  :src="`/uploads/categories/${category.image}`"
+                  :alt="category.name"
+                >
+                <!-- Overlay elegante como el banner -->
+                <div class="categoryOverlay"></div>
+                <!-- Nombre sobre la imagen -->
+                <div class="categoryContent">
+                  <p class="categoryName">{{ category.name }}</p>
+                </div>
+              </div>
+            </RouterLink>
+          </template>
 
         </div>
       </div>

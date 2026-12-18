@@ -4,6 +4,7 @@
     import MenuHamburguesaSlide from '../components/MenuHamburguesaSlide.vue'
     import { useUserStore } from '../js/stores/userLogged.js';
     import { useCategories } from '../js/composables/useCategories.js';
+    import SkBlock from '../components/skeleton/SkBlock.vue';
     
     const userStore = useUserStore();
     const userLogged = computed(() => userStore.userLogged);
@@ -30,6 +31,9 @@
 
     // Usar el composable de categorías
     const { categories, loading, error } = useCategories();
+
+    // Marcadores de las categorías mientras llegan (anchos distintos, como los nombres reales)
+    const categoryPlaceholders = ['5.5rem', '7.5rem', '6rem', '6.5rem'];
 
     // El usuario ya se carga desde App.vue
 
@@ -126,13 +130,25 @@
         </div>
     </section>
     <section class="contenedorSectionTwo">
-        <section class="s2Header" id="navbarCategorias">
+        <section class="s2Header" id="navbarCategorias" :aria-busy="loading">
             <RouterLink to="/category/top">
                 <div class="itemSecondNavbar">LO MÁS ELEGIDO</div>
             </RouterLink>
             <RouterLink to="/category/discount">
                 <div class="itemSecondNavbar">DESCUENTOS</div>
             </RouterLink>
+            <!-- Marcadores mientras llegan las categorías: la barra está centrada y, sin ellos,
+                 "Lo más elegido" y "Descuentos" se correrían al llegar el resto -->
+            <template v-if="loading">
+                <div
+                    v-for="(w, i) in categoryPlaceholders"
+                    :key="`sk-${i}`"
+                    class="itemSecondNavbar itemSecondNavbar--sk sk-region"
+                    aria-hidden="true"
+                >
+                    <SkBlock inline :w="w" h="0.8em" />
+                </div>
+            </template>
             <RouterLink
                 v-for="category in categories"
                 :key="category.id"
@@ -152,3 +168,10 @@
     </div>
 </template>
 
+<style scoped>
+/* Los marcadores van sobre la barra oscura: tonos claros translúcidos en vez de los grises del esqueleto */
+.itemSecondNavbar--sk {
+    --sk-base: rgba(255, 255, 255, 0.14);
+    --sk-shine: rgba(255, 255, 255, 0.16);
+}
+</style>

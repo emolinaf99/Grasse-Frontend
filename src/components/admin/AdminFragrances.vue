@@ -1,9 +1,12 @@
 <script setup>
+import vTableCards from '@/js/directives/tableCards.js';
 import { ref, onMounted, computed } from 'vue';
 import { useFragrances } from '@/js/composables/useFragrances.js';
 import { useHouses } from '@/js/composables/useHouses.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { validateForm } from '@/js/composables/useValidateForm.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminInline from '@/components/skeleton/SkAdminInline.vue';
 
 const {
   fragrances,
@@ -38,6 +41,20 @@ const modalMode = ref('create');
 const selectedFragrance = ref(null);
 const showDeleteConfirm = ref(false);
 const fragranceToDelete = ref(null);
+
+// Primera carga: hasta que llega la lista se ve el skeleton, aunque "loading" aún no haya subido
+// (sus dos banderas, fragancias y casas, empiezan en false)
+const loaded = ref(false);
+
+// Skeleton de la tabla: mismas columnas que la real (10 filas, el "itemsPerPage" de la pantalla)
+const skColumns = [
+  { label: 'Casa', w: '3rem' },
+  { label: 'Nombre', kind: 'primary', w: '6.5rem', sub: true },
+  { label: 'Género', kind: 'badge', w: '5rem' },
+  { label: 'Estado', kind: 'badge', w: '4rem' },
+  { label: 'Destacado', w: '1.25rem' },
+  { label: 'Acciones', kind: 'actions', n: 2 }
+];
 
 // Estado de validaciones
 const formErrors = ref({});
@@ -105,6 +122,7 @@ const loadFragrances = async () => {
   }
 
   await getAllFragrances(params);
+  loaded.value = true;
 
   // La paginación vendrá del backend en el futuro
   pagination.value.totalItems = fragrances.value?.length || 0;
@@ -240,39 +258,40 @@ onMounted(() => {
 
 <template>
   <div class="adminFragrances">
-    <!-- Header -->
-    <div class="adminHeader">
-      <h2>Gestión de Fragancias</h2>
-      <button @click="openCreateModal" class="btnPrimary">
-        <i class="fa-solid fa-plus"></i>
-        Nueva Fragancia
-      </button>
-    </div>
+    <!-- Encabezado y filtros -->
+    <div class="adminCard">
+      <div class="adminCardHeader">
+        <h3>
+          <i class="fas fa-spray-can" style="margin-right: 0.5rem;"></i>
+          Gestión de Fragancias
+        </h3>
+        <button @click="openCreateModal" class="adminBtn adminBtnPrimary">
+          <i class="fas fa-plus"></i>
+          Nueva Fragancia
+        </button>
+      </div>
 
-    <!-- Filtros -->
-    <div class="filtersSection">
-      <div class="filterGroup">
+      <div class="adminSearchBar">
         <input
           v-model="searchTerm"
           type="text"
           placeholder="Buscar por nombre..."
-          class="searchInput"
+          aria-label="Buscar fragancias por nombre"
           @keyup.enter="searchFragrances"
         />
-        <button @click="searchFragrances" class="btnSecondary">
-          <i class="fa-solid fa-search"></i>
-        </button>
-      </div>
 
-      <div class="filterGroup">
-        <select v-model="selectedHouse" @change="searchFragrances" class="filterSelect">
+        <button @click="searchFragrances" class="adminBtn adminBtnSecondary" title="Buscar" aria-label="Buscar">
+          <i class="fas fa-search"></i>
+        </button>
+
+        <select v-model="selectedHouse" @change="searchFragrances" aria-label="Filtrar por casa">
           <option value="all">Todas las Casas</option>
           <option v-for="house in houses" :key="house.id" :value="house.id">
             {{ house.name }}
           </option>
         </select>
 
-        <select v-model="selectedGender" @change="searchFragrances" class="filterSelect">
+        <select v-model="selectedGender" @change="searchFragrances" aria-label="Filtrar por género">
           <option value="all">Todos los Géneros</option>
           <option value="masculino">Masculino</option>
           <option value="femenino">Femenino</option>
@@ -280,248 +299,320 @@ onMounted(() => {
           <option value="todos">Todos (cualquier fragancia)</option>
         </select>
 
-        <select v-model="selectedStatus" @change="searchFragrances" class="filterSelect">
+        <select v-model="selectedStatus" @change="searchFragrances" aria-label="Filtrar por estado">
           <option value="all">Todos los Estados</option>
           <option value="active">Activos</option>
           <option value="inactive">Inactivos</option>
         </select>
 
-        <button @click="resetFilters" class="btnSecondary">
-          <i class="fa-solid fa-rotate-right"></i>
+        <button @click="resetFilters" class="adminBtn adminBtnSecondary">
+          <i class="fas fa-undo"></i>
           Limpiar
+        </button>
+      </div>
+
+      <p class="adminLead">
+        <SkAdminInline v-if="!loaded" w="9rem" />
+        <template v-else>Mostrando {{ fragrances ? fragrances.length : 0 }} fragancias</template>
+      </p>
+    </div>
+
+    <!-- Loading State: skeleton con las columnas de la tabla -->
+    <div v-if="loading || !loaded" class="adminCard">
+      <SkTable :columns="skColumns" :rows="10" label="Cargando fragancias" />
+    </div>
+
+    <!-- Error State -->
+    <div v-else-if="fragrancesError" class="adminCard adminEmpty">
+      <i class="fas fa-exclamation-triangle adminEmpty__icon"></i>
+      <p>{{ fragrancesError }}</p>
+      <button @click="loadFragrances" class="adminBtn adminBtnSecondary">
+        <i class="fas fa-redo"></i>
+        Reintentar
+      </button>
+    </div>
+
+    <!-- Tabla de Fragancias -->
+    <div v-else-if="fragrances && fragrances.length > 0" class="adminCard">
+      <div class="adminTableWrapper">
+        <table class="adminTable" v-table-cards>
+          <thead>
+            <tr>
+              <th>Casa</th>
+              <th>Nombre</th>
+              <th>Género</th>
+              <th>Estado</th>
+              <th>Destacado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="fragrance in fragrances" :key="fragrance.id">
+              <td data-label="Casa">{{ getHouseName(fragrance.house_id) }}</td>
+              <td class="adminCell--primary" data-label="Nombre">
+                <div class="fragranceName">
+                  <strong>{{ fragrance.name }}</strong>
+                  <small v-if="fragrance.description">{{ fragrance.description.substring(0, 50) }}...</small>
+                </div>
+              </td>
+              <td data-label="Género">
+                <span class="adminBadge adminBadge--neutral adminBadge--cap">
+                  {{ fragrance.gender }}
+                </span>
+              </td>
+              <td data-label="Estado">
+                <span class="adminBadge" :class="fragrance.is_active ? 'adminBadge--success' : 'adminBadge--neutral'">
+                  {{ fragrance.is_active ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td data-label="Destacado">
+                <span v-if="fragrance.is_featured" class="featuredBadge" role="img" aria-label="Destacado" title="Destacado">
+                  <i class="fas fa-star"></i>
+                </span>
+                <span v-else class="adminFaint">-</span>
+              </td>
+              <td class="adminCell--actions" data-label="Acciones">
+                <div class="adminTableActions">
+                  <button
+                    @click="openEditModal(fragrance)"
+                    class="adminBtn adminBtnWarning adminBtnSmall"
+                    title="Editar"
+                    aria-label="Editar"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </button>
+
+                  <button
+                    @click="confirmDelete(fragrance)"
+                    class="adminBtn adminBtnDanger adminBtnSmall"
+                    title="Eliminar"
+                    aria-label="Eliminar"
+                  >
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      <div class="adminPagination" v-if="pagination.totalPages > 1">
+        <button
+          @click="changePage(pagination.currentPage - 1)"
+          :disabled="pagination.currentPage === 1"
+          class="adminPaginationBtn"
+        >
+          <i class="fas fa-chevron-left"></i>
+          Anterior
+        </button>
+
+        <span class="adminMuted" style="margin: 0 1rem;">
+          Página {{ pagination.currentPage }} de {{ pagination.totalPages }}
+        </span>
+
+        <button
+          @click="changePage(pagination.currentPage + 1)"
+          :disabled="pagination.currentPage === pagination.totalPages"
+          class="adminPaginationBtn"
+        >
+          Siguiente
+          <i class="fas fa-chevron-right"></i>
         </button>
       </div>
     </div>
 
-    <!-- Loading State -->
-    <div v-if="loading" class="loadingState">
-      <div class="spinner"></div>
-      <p>Cargando fragancias...</p>
-    </div>
-
-    <!-- Error State -->
-    <div v-else-if="fragrancesError" class="errorState">
-      <i class="fa-solid fa-exclamation-triangle"></i>
-      <p>{{ fragrancesError }}</p>
-      <button @click="loadFragrances" class="btnSecondary">Reintentar</button>
-    </div>
-
-    <!-- Tabla de Fragancias -->
-    <div v-else-if="fragrances && fragrances.length > 0" class="tableContainer">
-      <table class="adminTable">
-        <thead>
-          <tr>
-            <th>Casa</th>
-            <th>Nombre</th>
-            <th>Género</th>
-            <th>Estado</th>
-            <th>Destacado</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="fragrance in fragrances" :key="fragrance.id">
-            <td>{{ getHouseName(fragrance.house_id) }}</td>
-            <td>
-              <div class="fragranceName">
-                <strong>{{ fragrance.name }}</strong>
-                <small v-if="fragrance.description">{{ fragrance.description.substring(0, 50) }}...</small>
-              </div>
-            </td>
-            <td>
-              <span class="genderBadge" :class="`gender-${fragrance.gender}`">
-                {{ fragrance.gender }}
-              </span>
-            </td>
-            <td>
-              <span class="statusBadge" :class="fragrance.is_active ? 'active' : 'inactive'">
-                {{ fragrance.is_active ? 'Activo' : 'Inactivo' }}
-              </span>
-            </td>
-            <td>
-              <span v-if="fragrance.is_featured" class="featuredBadge">
-                <i class="fa-solid fa-star"></i>
-              </span>
-              <span v-else class="notFeatured">-</span>
-            </td>
-            <td>
-              <div class="actionButtons">
-                <button @click="openEditModal(fragrance)" class="btnEdit" title="Editar">
-                  <i class="fa-solid fa-edit"></i>
-                </button>
-                <button @click="confirmDelete(fragrance)" class="btnDelete" title="Eliminar">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
     <!-- Empty State -->
-    <div v-else class="emptyState">
-      <i class="fa-solid fa-spray-can"></i>
+    <div v-else class="adminCard adminEmpty">
+      <i class="fas fa-spray-can adminEmpty__icon"></i>
       <h3>No hay fragancias</h3>
-      <p>Comienza agregando tu primera fragancia</p>
-    </div>
-
-    <!-- Paginación -->
-    <div v-if="pagination.totalPages > 1" class="pagination">
-      <button
-        @click="changePage(pagination.currentPage - 1)"
-        :disabled="pagination.currentPage === 1"
-        class="btnSecondary"
-      >
-        <i class="fa-solid fa-chevron-left"></i>
-      </button>
-
-      <span class="pageInfo">
-        Página {{ pagination.currentPage }} de {{ pagination.totalPages }}
-      </span>
-
-      <button
-        @click="changePage(pagination.currentPage + 1)"
-        :disabled="pagination.currentPage === pagination.totalPages"
-        class="btnSecondary"
-      >
-        <i class="fa-solid fa-chevron-right"></i>
+      <p>
+        {{ searchTerm || selectedHouse !== 'all' || selectedGender !== 'all' || selectedStatus !== 'all'
+           ? 'No se encontraron fragancias con los filtros aplicados.'
+           : 'Comienza agregando tu primera fragancia.' }}
+      </p>
+      <button @click="openCreateModal" class="adminBtn adminBtnPrimary">
+        <i class="fas fa-plus"></i>
+        Crear Fragancia
       </button>
     </div>
 
     <!-- Modal Crear/Editar -->
-    <div v-if="showModal" class="modalOverlay" @click.self="closeModal">
-      <div class="modalContent">
-        <div class="modalHeader">
-          <h3>{{ modalMode === 'create' ? 'Nueva Fragancia' : 'Editar Fragancia' }}</h3>
-          <button @click="closeModal" class="btnClose">
-            <i class="fa-solid fa-times"></i>
+    <div v-if="showModal" class="adminModal" @click.self="closeModal">
+      <div class="adminModalContent" role="dialog" aria-modal="true" aria-labelledby="fragranceModalTitle">
+        <div class="adminModalHeader">
+          <h3 id="fragranceModalTitle">
+            <i class="fas" :class="modalMode === 'create' ? 'fa-plus' : 'fa-edit'"></i>
+            {{ modalMode === 'create' ? 'Nueva Fragancia' : 'Editar Fragancia' }}
+          </h3>
+          <button type="button" @click="closeModal" class="adminCloseBtn" aria-label="Cerrar">
+            <i class="fas fa-times"></i>
           </button>
         </div>
 
-        <div class="modalBody">
-          <form @submit.prevent="saveFragrance">
+        <form @submit.prevent="saveFragrance">
+          <div class="adminFormRow">
             <!-- Casa -->
-            <div class="formGroup">
-              <label>Casa / Marca *</label>
-              <select v-model="fragranceForm.house_id" :class="{ error: formErrors.house_id }">
+            <div class="adminFormGroup">
+              <label for="fragranceHouse">Casa / Marca *</label>
+              <select id="fragranceHouse" v-model="fragranceForm.house_id" :class="{ adminInvalid: formErrors.house_id }">
                 <option value="">Selecciona una casa</option>
                 <option v-for="house in houses" :key="house.id" :value="house.id">
                   {{ house.name }}
                 </option>
               </select>
-              <span v-if="formErrors.house_id" class="errorMessage">{{ formErrors.house_id }}</span>
-            </div>
-
-            <!-- Nombre -->
-            <div class="formGroup">
-              <label>Nombre de la Fragancia *</label>
-              <input
-                v-model="fragranceForm.name"
-                type="text"
-                placeholder="Ej: Sauvage, Good Girl, La Vie Est Belle"
-                :class="{ error: formErrors.name }"
-              />
-              <span v-if="formErrors.name" class="errorMessage">{{ formErrors.name }}</span>
-            </div>
-
-            <!-- Descripción -->
-            <div class="formGroup">
-              <label>Descripción</label>
-              <textarea
-                v-model="fragranceForm.description"
-                placeholder="Descripción de la fragancia..."
-                rows="3"
-                :class="{ error: formErrors.description }"
-              ></textarea>
-              <span v-if="formErrors.description" class="errorMessage">{{ formErrors.description }}</span>
+              <div class="error" v-if="formErrors.house_id">
+                <p>{{ formErrors.house_id }}</p>
+              </div>
             </div>
 
             <!-- Género -->
-            <div class="formGroup">
-              <label>Género *</label>
-              <select v-model="fragranceForm.gender" :class="{ error: formErrors.gender }">
+            <div class="adminFormGroup">
+              <label for="fragranceGender">Género *</label>
+              <select id="fragranceGender" v-model="fragranceForm.gender" :class="{ adminInvalid: formErrors.gender }">
                 <option value="masculino">Masculino</option>
                 <option value="femenino">Femenino</option>
                 <option value="unisex">Unisex</option>
                 <option value="todos">Todos (cualquier fragancia)</option>
               </select>
-              <span v-if="formErrors.gender" class="errorMessage">{{ formErrors.gender }}</span>
+              <div class="error" v-if="formErrors.gender">
+                <p>{{ formErrors.gender }}</p>
+              </div>
             </div>
+          </div>
 
-            <!-- Notas Olfativas -->
-            <div class="formGroup">
-              <label>Notas de Salida (Top Notes)</label>
-              <input
-                v-model="fragranceForm.top_notes"
-                type="text"
-                placeholder="Ej: Bergamota, Limón, Pimienta (separadas por comas)"
-              />
+          <!-- Nombre -->
+          <div class="adminFormGroup">
+            <label for="fragranceName">Nombre de la Fragancia *</label>
+            <input
+              id="fragranceName"
+              v-model="fragranceForm.name"
+              type="text"
+              placeholder="Ej: Sauvage, Good Girl, La Vie Est Belle"
+              :class="{ adminInvalid: formErrors.name }"
+            />
+            <div class="error" v-if="formErrors.name">
+              <p>{{ formErrors.name }}</p>
             </div>
+          </div>
 
-            <div class="formGroup">
-              <label>Notas de Corazón (Middle Notes)</label>
-              <input
-                v-model="fragranceForm.middle_notes"
-                type="text"
-                placeholder="Ej: Lavanda, Geranio, Rosa (separadas por comas)"
-              />
+          <!-- Descripción -->
+          <div class="adminFormGroup">
+            <label for="fragranceDescription">Descripción</label>
+            <textarea
+              id="fragranceDescription"
+              v-model="fragranceForm.description"
+              placeholder="Descripción de la fragancia..."
+              rows="3"
+              :class="{ adminInvalid: formErrors.description }"
+            ></textarea>
+            <div class="error" v-if="formErrors.description">
+              <p>{{ formErrors.description }}</p>
             </div>
+          </div>
 
-            <div class="formGroup">
-              <label>Notas de Fondo (Base Notes)</label>
-              <input
-                v-model="fragranceForm.base_notes"
-                type="text"
-                placeholder="Ej: Ámbar, Vainilla, Madera (separadas por comas)"
-              />
-            </div>
+          <!-- Notas Olfativas -->
+          <div class="adminFormGroup">
+            <label for="fragranceTopNotes">Notas de Salida (Top Notes)</label>
+            <input
+              id="fragranceTopNotes"
+              v-model="fragranceForm.top_notes"
+              type="text"
+              placeholder="Ej: Bergamota, Limón, Pimienta (separadas por comas)"
+            />
+          </div>
 
-            <!-- Checkboxes -->
-            <div class="formGroup checkboxGroup">
-              <label class="checkboxLabel">
-                <input v-model="fragranceForm.is_active" type="checkbox" />
-                <span>Activo</span>
-              </label>
+          <div class="adminFormGroup">
+            <label for="fragranceMiddleNotes">Notas de Corazón (Middle Notes)</label>
+            <input
+              id="fragranceMiddleNotes"
+              v-model="fragranceForm.middle_notes"
+              type="text"
+              placeholder="Ej: Lavanda, Geranio, Rosa (separadas por comas)"
+            />
+          </div>
 
-              <label class="checkboxLabel">
-                <input v-model="fragranceForm.is_featured" type="checkbox" />
-                <span>Destacado</span>
-              </label>
-            </div>
+          <div class="adminFormGroup">
+            <label for="fragranceBaseNotes">Notas de Fondo (Base Notes)</label>
+            <input
+              id="fragranceBaseNotes"
+              v-model="fragranceForm.base_notes"
+              type="text"
+              placeholder="Ej: Ámbar, Vainilla, Madera (separadas por comas)"
+            />
+          </div>
 
-            <!-- Botones -->
-            <div class="modalActions">
-              <button type="button" @click="closeModal" class="btnSecondary">
-                Cancelar
-              </button>
-              <button type="submit" class="btnPrimary" :disabled="loading">
-                {{ loading ? 'Guardando...' : 'Guardar' }}
-              </button>
-            </div>
-          </form>
-        </div>
+          <!-- Estado -->
+          <div class="adminCheckRow">
+            <label class="adminCheck">
+              <input v-model="fragranceForm.is_active" type="checkbox" />
+              <span>Activo</span>
+            </label>
+
+            <label class="adminCheck">
+              <input v-model="fragranceForm.is_featured" type="checkbox" />
+              <span>Destacado</span>
+            </label>
+          </div>
+
+          <!-- Botones -->
+          <div class="adminModalActions">
+            <button type="button" @click="closeModal" class="adminBtn adminBtnSecondary">
+              <i class="fas fa-times"></i>
+              Cancelar
+            </button>
+            <button type="submit" class="adminBtn adminBtnPrimary" :disabled="loading">
+              <i class="fas" :class="modalMode === 'create' ? 'fa-plus' : 'fa-save'"></i>
+              {{ loading ? 'Guardando...' : (modalMode === 'create' ? 'Crear Fragancia' : 'Guardar Cambios') }}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
     <!-- Modal Confirmar Eliminación -->
-    <div v-if="showDeleteConfirm" class="modalOverlay" @click.self="cancelDelete">
-      <div class="modalContent modalSmall">
-        <div class="modalHeader">
-          <h3>Confirmar Eliminación</h3>
-          <button @click="cancelDelete" class="btnClose">
-            <i class="fa-solid fa-times"></i>
+    <div v-if="showDeleteConfirm" class="adminModal" @click.self="cancelDelete">
+      <div
+        class="adminModalContent"
+        style="max-width: 400px;"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="fragranceDeleteTitle"
+      >
+        <div class="adminModalHeader">
+          <h3 id="fragranceDeleteTitle" class="adminTextDanger">
+            <i class="fas fa-exclamation-triangle"></i>
+            Confirmar Eliminación
+          </h3>
+          <button type="button" @click="cancelDelete" class="adminCloseBtn" aria-label="Cerrar">
+            <i class="fas fa-times"></i>
           </button>
         </div>
 
-        <div class="modalBody">
+        <div style="padding: 1rem 0;">
           <p>¿Estás seguro de que deseas eliminar la fragancia <strong>{{ fragranceToDelete?.name }}</strong>?</p>
-          <p class="warningText">Esta acción no se puede deshacer.</p>
+
+          <div class="adminAlert adminAlertError adminAlert--inline">
+            <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
+              <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
+              <strong>Eliminar fragancia permanentemente</strong>
+            </div>
+            <p style="margin: 0; font-size: 0.9rem;">
+              Esta acción no se puede deshacer.
+            </p>
+          </div>
         </div>
 
-        <div class="modalActions">
-          <button @click="cancelDelete" class="btnSecondary">Cancelar</button>
-          <button @click="executeDelete" class="btnDelete">Eliminar</button>
+        <div class="adminModalActions">
+          <button @click="cancelDelete" class="adminBtn adminBtnSecondary">
+            <i class="fas fa-times"></i>
+            Cancelar
+          </button>
+          <button @click="executeDelete" class="adminBtn adminBtnDanger" :disabled="loading">
+            <i class="fas fa-trash"></i>
+            {{ loading ? 'Eliminando...' : 'Eliminar Fragancia' }}
+          </button>
         </div>
       </div>
     </div>
@@ -529,540 +620,22 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* ======================
-   MOBILE FIRST STYLES
-   ====================== */
-
-/* Base Container - Mobile */
-.adminFragrances {
-  padding: 16px;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-/* Header - Mobile */
-.adminHeader {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.adminHeader h2 {
-  font-size: 20px;
-  font-weight: 300;
-  color: var(--color-dark);
-  letter-spacing: 0.5px;
-  margin: 0;
-}
-
-/* Filters - Mobile */
-.filtersSection {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.filterGroup {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
-}
-
-.searchInput {
-  padding: 10px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 14px;
-  flex: 1;
-  font-family: inherit;
-  font-weight: 300;
-}
-
-.filterSelect {
-  padding: 10px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 14px;
-  font-family: inherit;
-  font-weight: 300;
-  background: white;
-  cursor: pointer;
-  flex: 1;
-}
-
-/* Buttons */
-.btnPrimary {
-  padding: 10px 20px;
-  background: var(--color-dark);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 300;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.2s;
-}
-
-.btnPrimary:hover {
-  background: var(--color-medium);
-}
-
-.btnSecondary {
-  padding: 10px 16px;
-  background: white;
-  color: var(--color-dark);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 300;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.2s;
-}
-
-.btnSecondary:hover:not(:disabled) {
-  border-color: var(--color-dark);
-  background: var(--color-bg);
-}
-
-.btnSecondary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Loading State */
-.loadingState {
-  text-align: center;
-  padding: 60px 20px;
-  color: var(--color-medium);
-}
-
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--color-border);
-  border-top-color: var(--color-dark);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin: 0 auto 16px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-/* Error State */
-.errorState {
-  text-align: center;
-  padding: 60px 20px;
-  color: var(--color-medium);
-}
-
-.errorState i {
-  font-size: 48px;
-  color: #dc3545;
-  margin-bottom: 16px;
-}
-
-/* Table - Mobile (scroll horizontal) */
-.tableContainer {
-  background: white;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  overflow-x: auto;
-}
-
-.adminTable {
-  width: 100%;
-  min-width: 800px;
-  border-collapse: collapse;
-}
-
-.adminTable thead {
-  background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.adminTable th {
-  padding: 16px;
-  text-align: left;
-  font-weight: 400;
-  font-size: 13px;
-  color: var(--color-medium);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-
-.adminTable td {
-  padding: 16px;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 14px;
-  font-weight: 300;
-  color: var(--color-dark);
-}
-
-.adminTable tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.adminTable tbody tr:hover {
-  background: var(--color-bg);
-}
-
-/* Fragrance Name */
+/* La pantalla usa las clases compartidas del panel (AdminPanel.css);
+   aquí solo queda lo propio de las fragancias. */
 .fragranceName {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .fragranceName small {
-  color: var(--color-light);
-  font-size: 12px;
-}
-
-/* Badges */
-.genderBadge {
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 400;
-  text-transform: capitalize;
-}
-
-.gender-masculino {
-  background: #e3f2fd;
-  color: #1976d2;
-}
-
-.gender-femenino {
-  background: #fce4ec;
-  color: #c2185b;
-}
-
-.gender-unisex {
-  background: #f3e5f5;
-  color: #7b1fa2;
-}
-
-.statusBadge {
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.statusBadge.active {
-  background: #e8f5e9;
-  color: #2e7d32;
-}
-
-.statusBadge.inactive {
-  background: #ffebee;
-  color: #c62828;
+  color: var(--color-medium);
+  font-size: 0.75rem;
+  font-weight: 300;
 }
 
 .featuredBadge {
-  color: #ffc107;
-  font-size: 16px;
-}
-
-.notFeatured {
-  color: var(--color-light);
-}
-
-/* Actions */
-.actionButtons {
-  display: flex;
-  gap: 8px;
-}
-
-.btnEdit, .btnDelete {
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: white;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btnEdit {
-  color: var(--color-medium);
-}
-
-.btnEdit:hover {
-  background: var(--color-bg);
-  border-color: var(--color-dark);
-  color: var(--color-dark);
-}
-
-.btnDelete {
-  color: #dc3545;
-}
-
-.btnDelete:hover {
-  background: #ffebee;
-  border-color: #dc3545;
-}
-
-/* Empty State */
-.emptyState {
-  text-align: center;
-  padding: 80px 20px;
-  color: var(--color-medium);
-}
-
-.emptyState i {
-  font-size: 64px;
-  color: var(--color-light);
-  margin-bottom: 16px;
-}
-
-.emptyState h3 {
-  font-size: 20px;
-  font-weight: 300;
-  margin-bottom: 8px;
-}
-
-/* Pagination */
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  margin-top: 24px;
-}
-
-.pageInfo {
-  font-size: 14px;
-  color: var(--color-medium);
-}
-
-/* Modal */
-.modalOverlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
-.modalContent {
-  background: white;
-  border-radius: 8px;
-  max-width: 600px;
-  width: 100%;
-  max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  position: relative;
-  top: 4rem;
-}
-
-.modalSmall {
-  max-width: 400px;
-}
-
-.modalHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.modalHeader h3 {
-  font-size: 20px;
-  font-weight: 400;
-  margin: 0;
-  color: var(--color-dark);
-}
-
-.btnClose {
-  background: none;
-  border: none;
-  font-size: 20px;
-  color: var(--color-medium);
-  cursor: pointer;
-  padding: 4px;
-}
-
-.btnClose:hover {
-  color: var(--color-dark);
-}
-
-.modalBody {
-  padding: 24px;
-}
-
-.formGroup {
-  margin-bottom: 20px;
-}
-
-.formGroup label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--color-dark);
-}
-
-.formGroup input,
-.formGroup select,
-.formGroup textarea {
-  width: 100%;
-  padding: 10px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 14px;
-  font-family: inherit;
-  font-weight: 300;
-}
-
-.formGroup input.error,
-.formGroup select.error,
-.formGroup textarea.error {
-  border-color: #dc3545;
-}
-
-.errorMessage {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: #dc3545;
-}
-
-.checkboxGroup {
-  display: flex;
-  gap: 24px;
-}
-
-.checkboxLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-weight: 300;
-}
-
-.checkboxLabel input[type="checkbox"] {
-  width: auto;
-  cursor: pointer;
-}
-
-.modalActions {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  margin-top: 24px;
-  padding: 1rem;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-border);
-  
-}
-
-.warningText {
-  color: #dc3545;
-  font-size: 13px;
-  margin-top: 8px;
-}
-
-/* ======================
-   TABLET & DESKTOP
-   ====================== */
-
-/* Tablet (768px and up) */
-@media (min-width: 768px) {
-  .adminFragrances {
-    padding: 20px;
-  }
-
-  .adminHeader h2 {
-    font-size: 22px;
-  }
-
-  .filtersSection {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .filterGroup {
-    width: auto;
-  }
-
-  .searchInput {
-    min-width: 250px;
-    flex: initial;
-  }
-
-  .filterSelect {
-    flex: initial;
-  }
-
-  .modalContent {
-    background: white;
-    border-radius: 8px;
-    max-width: 600px;
-    width: 100%;
-    max-height: 80vh;
-    overflow-y: auto;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    position: relative;
-    top: 3rem;
-  }
-}
-
-/* Desktop (1024px and up) */
-@media (min-width: 1024px) {
-  .adminFragrances {
-    padding: 24px;
-  }
-
-  .adminHeader {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: initial;
-  }
-
-  .adminHeader h2 {
-    font-size: 24px;
-  }
-
-  .filtersSection {
-    gap: 12px;
-  }
-
-  .adminTable {
-    min-width: initial;
-  }
-
-  .modalContent {
-    background: white;
-    border-radius: 8px;
-    max-width: 600px;
-    width: 100%;
-    max-height: 70vh;
-    overflow-y: auto;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    position: relative;
-    top: 3rem;
-  }
+  color: #A8873A;
+  font-size: 1rem;
 }
 </style>

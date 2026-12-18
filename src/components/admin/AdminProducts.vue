@@ -1,8 +1,11 @@
 <script setup>
+import vTableCards from '@/js/directives/tableCards.js';
 import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { validateForm } from '@/js/composables/useValidateForm.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminInline from '@/components/skeleton/SkAdminInline.vue';
 
 const {
   getAdminProducts,
@@ -29,6 +32,23 @@ const modalMode = ref('create');
 const selectedProduct = ref(null);
 const showDeleteConfirm = ref(false);
 const productToDelete = ref(null);
+
+// Primera carga: hasta que llega la lista se ve el skeleton, aunque "loading" aún no haya
+// subido o lo baje antes otra petición en paralelo (categorías)
+const loaded = ref(false);
+
+// Skeleton de la tabla: mismas columnas que la real (10 filas, como el "limit" de la petición)
+const skColumns = [
+  { label: 'Imagen', kind: 'media' },
+  { label: 'Nombre', kind: 'primary', w: '6.5rem' },
+  { label: 'Categoría', kind: 'badge', w: '4.5rem' },
+  { label: 'Volumen', kind: 'badge', w: '3.5rem' },
+  { label: 'Género', kind: 'badge', w: '4.5rem' },
+  { label: 'Precio', w: '4.5rem' },
+  { label: 'Descuento', w: '4.5rem' },
+  { label: 'Estado', kind: 'badge', w: '4rem' },
+  { label: 'Acciones', kind: 'actions', n: 3 }
+];
 
 // Estado de validaciones
 const formErrors = ref({});
@@ -132,6 +152,7 @@ const loadProducts = async () => {
   });
 
   const result = await getAdminProducts(params);
+  loaded.value = true;
 
   console.log('🎯 AdminProducts - Result:', result);
 
@@ -525,20 +546,21 @@ onMounted(() => {
         </button>
       </div>
 
-      <p style="color: #666; margin: 1rem 0 0;">
-        Mostrando {{ products.length }} de {{ pagination.totalItems || 0 }} productos
+      <p class="adminLead">
+        <SkAdminInline v-if="!loaded" w="13rem" />
+        <template v-else>Mostrando {{ products.length }} de {{ pagination.totalItems || 0 }} productos</template>
       </p>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
+    <!-- Loading: skeleton con las columnas de la tabla -->
+    <div v-if="loading || !loaded" class="adminCard">
+      <SkTable :columns="skColumns" :rows="10" label="Cargando productos" />
     </div>
 
     <!-- Products Table -->
     <div v-else-if="products.length > 0" class="adminCard">
       <div class="adminTableWrapper">
-        <table class="adminTable">
+        <table class="adminTable" v-table-cards>
         <thead>
           <tr>
             <th>Imagen</th>
@@ -554,74 +576,62 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="product in products" :key="product.id">
-            <td>
-              <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; background: #f8f9fa;">
+            <td class="adminCell--media" data-label="Imagen">
+              <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; background: #FAFAFA;">
                 <img
                   v-if="product.main_image"
                   :src="`/uploads/products/${product.main_image}`"
                   :alt="product.name"
                   style="width: 100%; height: 100%; object-fit: cover;"
                 />
-                <div v-else style="display: flex; align-items: center; justify-content: center; height: 100%; color: #ccc;">
+                <div v-else style="display: flex; align-items: center; justify-content: center; height: 100%; color: #C9C5BD;">
                   <i class="fas fa-image" style="font-size: 1.5rem;"></i>
                 </div>
               </div>
             </td>
-            <td>
+            <td class="adminCell--primary" data-label="Nombre">
               <strong>{{ product.name }}</strong>
               <div v-if="product.is_featured" style="margin-top: 0.25rem;">
-                <span style="background: #ffc107; color: #000; padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.7rem;">
+                <span class="adminBadge adminBadge--warning">
                   <i class="fas fa-star"></i> Destacado
                 </span>
               </div>
             </td>
-            <td>
-              <span v-if="product.category" style="background: #e3f2fd; color: #1976d2; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+            <td data-label="Categoría">
+              <span v-if="product.category" class="adminBadge adminBadge--info">
                 {{ product.category.name }}
               </span>
             </td>
-            <td>
-              <span style="background: #e9ecef; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+            <td data-label="Volumen">
+              <span class="adminBadge adminBadge--neutral">
                 {{ formatVolume(product) }}
               </span>
             </td>
-            <td>
-              <span :style="{
-                background: product.gender === 'masculino' ? '#1976d2' : product.gender === 'femenino' ? '#d81b60' : '#7b1fa2',
-                color: 'white',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '3px',
-                fontSize: '0.75rem'
-              }">
+            <td data-label="Género">
+              <span class="adminBadge adminBadge--neutral adminBadge--cap">
                 {{ product.gender }}
               </span>
             </td>
-            <td>
+            <td data-label="Precio">
               <div>
                 <strong>{{ formatPrice(product.price) }}</strong>
               </div>
-              <div v-if="product.discount_percentage > 0" style="font-size: 0.8rem; color: #28a745;">
+              <div v-if="product.discount_percentage > 0" class="adminTextSuccess" style="font-size: 0.8rem;">
                 Final: {{ formatPrice(product.final_price) }}
               </div>
             </td>
-            <td>
-              <span v-if="product.discount_percentage > 0" style="background: #28a745; color: white; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.8rem;">
+            <td data-label="Descuento">
+              <span v-if="product.discount_percentage > 0" class="adminBadge adminBadge--success">
                 -{{ product.discount_percentage }}%
               </span>
-              <span v-else style="color: #999; font-size: 0.8rem;">Sin descuento</span>
+              <span v-else class="adminFaint">Sin descuento</span>
             </td>
-            <td>
-              <span :style="{
-                background: product.is_active ? '#28a745' : '#dc3545',
-                color: 'white',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '3px',
-                fontSize: '0.8rem'
-              }">
+            <td data-label="Estado">
+              <span class="adminBadge" :class="product.is_active ? 'adminBadge--success' : 'adminBadge--neutral'">
                 {{ product.is_active ? 'Activo' : 'Inactivo' }}
               </span>
             </td>
-            <td>
+            <td class="adminCell--actions" data-label="Acciones">
               <div class="adminTableActions">
                 <button
                   @click="openModal('edit', product)"
@@ -667,7 +677,7 @@ onMounted(() => {
           Anterior
         </button>
 
-        <span style="margin: 0 1rem; color: #666;">
+        <span class="adminMuted" style="margin: 0 1rem;">
           Página {{ currentPage }} de {{ pagination.totalPages }}
         </span>
 
@@ -683,10 +693,10 @@ onMounted(() => {
     </div>
 
     <!-- Empty State -->
-    <div v-else class="adminCard" style="text-align: center; padding: 3rem;">
-      <i class="fas fa-box" style="font-size: 3rem; color: #ddd; margin-bottom: 1rem;"></i>
-      <h3 style="color: #666; margin-bottom: 1rem;">No hay productos</h3>
-      <p style="color: #999; margin-bottom: 2rem;">
+    <div v-else class="adminCard adminEmpty">
+      <i class="fas fa-box adminEmpty__icon"></i>
+      <h3>No hay productos</h3>
+      <p>
         {{ searchTerm || selectedStatus !== 'all' || selectedCategory !== 'all' || selectedGender !== 'all'
            ? 'No se encontraron productos con los filtros aplicados.'
            : 'Comienza creando tu primer producto.' }}
@@ -766,7 +776,7 @@ onMounted(() => {
               <div class="error" v-if="formErrors.volume">
                 <p>{{ formErrors.volume }}</p>
               </div>
-              <small style="color: #666; display: block; margin-top: 0.5rem;">
+              <small class="adminHint">
                 Cantidad numérica del producto
               </small>
             </div>
@@ -779,7 +789,7 @@ onMounted(() => {
                   {{ typeVolume.description }} ({{ typeVolume.abbreviation }})
                 </option>
               </select>
-              <small style="color: #666; display: block; margin-top: 0.5rem;">
+              <small class="adminHint">
                 Unidad de medida del producto
               </small>
             </div>
@@ -794,7 +804,7 @@ onMounted(() => {
               min="0"
               placeholder="Ej: 90, 75, 45"
             />
-            <small style="color: #666; display: block; margin-top: 0.5rem;">
+            <small class="adminHint">
               Cantidad de fragancia en gramos necesaria para elaborar este producto
             </small>
           </div>
@@ -924,7 +934,7 @@ onMounted(() => {
     <div v-if="showDeleteConfirm" class="adminModal" @click.self="showDeleteConfirm = false">
       <div class="adminModalContent" style="max-width: 400px;">
         <div class="adminModalHeader">
-          <h3 style="color: #dc3545;">
+          <h3 class="adminTextDanger">
             <i class="fas fa-exclamation-triangle"></i>
             Confirmar Eliminación
           </h3>
@@ -936,7 +946,7 @@ onMounted(() => {
         <div style="padding: 1rem 0;">
           <p>¿Estás seguro de que deseas eliminar el producto <strong>{{ productToDelete?.name }}</strong>?</p>
 
-          <div style="background: #f8d7da; color: #721c24; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+          <div class="adminAlert adminAlertError adminAlert--inline">
             <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
               <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
               <strong>Advertencia</strong>

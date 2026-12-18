@@ -1,6 +1,7 @@
 @import url(./normalize.css);
 @import url(./partials/Header.css);
 @import url(./partials/Footer.css);
+@import url(./components/Skeleton.css);
 @import url(./components/Banner.css);
 @import url(./components/CategoriesView.css);
 @import url(./components/MenuHamburguesaSlide.css);

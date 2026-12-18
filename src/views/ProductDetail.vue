@@ -6,6 +6,9 @@
     import { useCart } from '../js/composables/useCart.js'
     import { useUserStore } from '../js/stores/userLogged.js'
     import mostrarNotificacion from '../js/mensajeNotificacionFront.js'
+    import SkRegion from '../components/skeleton/SkRegion.vue'
+    import SkBlock from '../components/skeleton/SkBlock.vue'
+    import SkText from '../components/skeleton/SkText.vue'
 
     /**
      * ProductDetail - Tienda de Perfumes
@@ -53,6 +56,11 @@
     } = useCart();
 
     const userStore = useUserStore();
+
+    // Carga inicial de la página (sesión, carrito, producto y casas): el esqueleto se ve desde el
+    // primer cuadro. `loading` del composable no sirve para esto: arranca en false (parpadearía
+    // "Producto no encontrado") y también sube al elegir casa, y ahí no se debe reemplazar la ficha.
+    const pageLoading = ref(true);
 
     // Estado reactivo
     const product = ref(null);
@@ -469,22 +477,90 @@
     });
 
     onMounted(async () => {
-        await userStore.loadUserFromStorage();
+        try {
+            await userStore.loadUserFromStorage();
 
-        if (userStore.isLoggedIn) {
-            await loadCart();
+            if (userStore.isLoggedIn) {
+                await loadCart();
+            }
+
+            await loadProduct();
+        } finally {
+            pageLoading.value = false;
         }
-
-        await loadProduct();
     });
 </script>
 
 <template>
     <section class="sectionDetailProduct">
-        <!-- Loading State -->
-        <div v-if="loading" style="text-align: center; padding: 2rem;">
-            <p>Cargando producto...</p>
-        </div>
+        <!-- Loading State: esqueleto con la misma tarjeta, galería y panel que el producto -->
+        <SkRegion v-if="pageLoading" class="contenedorDetalleProducto" label="Cargando producto">
+
+            <!-- Galería: imagen principal y miniaturas -->
+            <div class="contenedorImagenesWrapper skGaleria">
+                <div class="contenedorImagenesDetalle">
+                    <div class="vitrinaSlide">
+                        <div class="skImagenPrincipal">
+                            <SkBlock ratio="1 / 1" radius="0" />
+                        </div>
+                    </div>
+
+                    <div class="thumbnailsContainer skThumbs">
+                        <div v-for="n in 4" :key="n" class="thumbnail">
+                            <SkBlock w="100%" h="100%" radius="0" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Información: los textos fijos son reales, solo lo que viene de la API son bloques -->
+            <div class="contenedorInfoDetalleProd">
+                <h3>
+                    <SkBlock inline w="min(24rem, 90%)" h="0.8em" strong />
+                    <span class="skTitulo2"><br><SkBlock inline w="55%" h="0.8em" strong /></span>
+                </h3>
+
+                <div class="precioDetalleProd">
+                    <p class="preDetText">Para</p>
+                    <p class="preDet"><span><SkBlock inline w="6rem" h="0.8em" /></span></p>
+                </div>
+
+                <div class="precioDetalleProd">
+                    <p class="preDetText">Precio</p>
+                    <p class="preDet"><span><SkBlock inline w="9rem" h="0.8em" strong /></span></p>
+                </div>
+
+                <div class="precioDetalleProd">
+                    <p class="preDetText">Selecciona Casa/Marca</p>
+                    <div class="contColorDet">
+                        <SkBlock w="100%" h="2.75rem" radius="8px" />
+                    </div>
+                </div>
+
+                <div class="precioDetalleProd">
+                    <p class="preDetText addFavText"><i class="fa-regular fa-file-lines"></i>Descripción</p>
+                    <div class="contColorDet">
+                        <SkText :lines="4" size="0.9rem" gap="0.6rem" last="60%" />
+                    </div>
+                </div>
+
+                <!-- Envíos y nota: texto fijo (igual que en el producto cargado) -->
+                <div class="precioDetalleProd">
+                    <p class="preDetText addFavText"><i class="fa-solid fa-truck-fast"></i>Envíos a todo Colombia</p>
+                    <div class="contColorDet" style="flex-direction: column !important;">
+                        <p>- Ciudades principales de 1 a 4 días hábiles.</p>
+                        <p>- Resto del país de 3 a 8 días hábiles.</p>
+                    </div>
+                </div>
+
+                <div class="precioDetalleProd" style="background-color: #f8f9fa; padding: 1rem; border-radius: 8px;">
+                    <p style="color: #666; font-size: 0.9rem;">
+                        <i class="fa-solid fa-info-circle" style="margin-right: 8px;"></i>
+                        Todos nuestros productos son elaborados bajo pedido para garantizar la máxima frescura.
+                    </p>
+                </div>
+            </div>
+        </SkRegion>
 
         <!-- Error State -->
         <div v-else-if="error" style="text-align: center; padding: 2rem; color: red;">
@@ -603,7 +679,11 @@
                 <div class="precioDetalleProd" v-if="selectedHouse">
                     <p class="preDetText">Selecciona Referencia</p>
                     <div class="contColorDet autocompleteContainer">
-                        <div class="autocompleteWrapper">
+                        <!-- Mientras llegan las referencias de la casa (evita el "No hay referencias disponibles" del vacío) -->
+                        <SkRegion v-if="loading" label="Cargando referencias" style="width: 100%;">
+                            <SkBlock w="100%" h="2.75rem" radius="8px" />
+                        </SkRegion>
+                        <div v-else class="autocompleteWrapper">
                             <input
                                 ref="fragranceInputRef"
                                 v-model="fragranceSearchQuery"
@@ -873,6 +953,50 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+/* En celular las miniaturas se reparten el ancho de la tarjeta: 4 columnas iguales y cuadradas
+   (hasta 80px). Con "25% 25% 25% 25%" más la separación, y miniaturas fijas de 80px, la galería
+   medía 344px y se salía de la tarjeta en pantallas de 390px o menos (en 360px la página
+   completa se ensanchaba). El skeleton usa las mismas clases, así que también cuadra. */
+@media screen and (max-width: 767px) {
+    .skGaleria {
+        width: 100%;
+    }
+
+    .thumbnailsContainer {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .thumbnailsContainer .thumbnail {
+        width: min(80px, 100%);
+        height: auto;
+        aspect-ratio: 1 / 1;
+    }
+}
+
+/* Esqueleto de la imagen principal: mismo ancho que la imagen real en cada tamaño de pantalla */
+.skImagenPrincipal {
+    width: 100%;
+    flex-shrink: 0;
+}
+
+@media screen and (min-width: 768px) {
+    .skImagenPrincipal {
+        width: 500px;
+        max-width: 100%;
+    }
+
+    /* Esqueleto del nombre: en celular (28px) el título suele ocupar 2 líneas */
+    .skTitulo2 {
+        display: none;
+    }
+}
+
+@media screen and (min-width: 1024px) {
+    .skImagenPrincipal {
+        width: 400px;
+    }
 }
 
 /* Autocomplete Styles */
