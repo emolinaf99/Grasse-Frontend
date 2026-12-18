@@ -5,6 +5,8 @@ import InfoAdicional from '../components/InfoAdicional.vue'
 import { useCart } from '@/js/composables/useCart.js'
 import { useUserStore } from '@/js/stores/userLogged.js'
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js'
+import FragranceMedia from '@/components/FragranceMedia.vue'
+import { fragranceImageUrl } from '@/js/utils/fragranceImage.js'
 import SkRegion from '@/components/skeleton/SkRegion.vue'
 import SkBlock from '@/components/skeleton/SkBlock.vue'
 import '@/assets/css/views/Bag.css'
@@ -203,7 +205,14 @@ onMounted(async () => {
 
                 <div class="itemVariants">
                   <span class="variantBadge"><SkBlock w="4.5rem" h="0.86rem" /></span>
-                  <span class="variantBadge"><SkBlock w="6rem" h="0.86rem" /></span>
+                </div>
+
+                <div class="itemInspired">
+                  <span class="itemInspired__thumb"><SkBlock w="100%" h="100%" radius="0" /></span>
+                  <span class="itemInspired__text">
+                    <span class="itemInspired__label"><SkBlock inline w="5rem" h="0.8em" /></span>
+                    <span class="itemInspired__name"><SkBlock inline w="8rem" h="0.9em" /></span>
+                  </span>
                 </div>
 
                 <div class="itemPrice">
@@ -332,9 +341,16 @@ onMounted(async () => {
                     <i class="fa-solid fa-ruler"></i>
                     Tamaño: {{ item.product?.volume || item.volume }}{{ item.product?.typeSize?.abbreviation || 'ml' }}
                   </span>
-                  <span v-if="item.fragrance?.name || item.fragrance_name" class="variantBadge">
-                    <i class="fa-solid fa-spray-can"></i>
-                    {{ item.fragrance?.name || item.fragrance_name }}
+                </div>
+
+                <!-- Perfume original en el que se inspira la referencia elegida -->
+                <div v-if="item.fragrance?.name || item.fragrance_name" class="itemInspired">
+                  <span class="itemInspired__thumb">
+                    <FragranceMedia :src="fragranceImageUrl(item.fragrance)" />
+                  </span>
+                  <span class="itemInspired__text">
+                    <span class="itemInspired__label">Inspirado en</span>
+                    <span class="itemInspired__name">{{ [item.fragrance?.house?.name, item.fragrance?.name || item.fragrance_name].filter(Boolean).join(' · ') }}</span>
                   </span>
                 </div>
 

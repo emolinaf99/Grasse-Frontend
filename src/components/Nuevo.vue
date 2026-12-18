@@ -2,6 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useApi } from '/src/js/composables/useFetch.js'
+import FragranceTile from '@/components/FragranceTile.vue'
 import SkRegion from '@/components/skeleton/SkRegion.vue'
 import SkBlock from '@/components/skeleton/SkBlock.vue'
 
@@ -141,12 +142,16 @@ onMounted(async () => {
 
     <!-- Fragancias (en el inicio) -->
     <div v-else class="productsGrid">
-      <div v-for="n in 8" :key="n" class="fragranceCard visible">
-        <div class="fragranceInfo">
-          <div class="genderBadge"><SkBlock circle w="100%" h="100%" /></div>
-          <p class="houseName"><SkBlock inline w="45%" h="0.8em" /></p>
-          <h3 class="fragranceName"><SkBlock w="75%" h="1em" /></h3>
-          <p class="salesBadge"><SkBlock inline w="30%" h="0.8em" /></p>
+      <div v-for="n in 8" :key="n" class="fragranceTile visible">
+        <div class="fragranceTile__media">
+          <SkBlock w="100%" h="100%" radius="0" />
+        </div>
+        <div class="fragranceTile__info">
+          <p class="fragranceTile__eyebrow"><SkBlock inline w="40%" h="0.8em" /></p>
+          <p class="fragranceTile__house"><SkBlock inline w="55%" h="0.8em" /></p>
+          <h3 class="fragranceTile__name">
+            <span style="display: block;"><SkBlock inline w="75%" h="0.8em" /></span>
+          </h3>
         </div>
       </div>
     </div>
@@ -206,24 +211,14 @@ onMounted(async () => {
 
     <!-- Mostrar FRAGANCIAS en Home -->
     <div v-else class="productsGrid">
-      <div
+      <FragranceTile
         v-for="(fragrance, index) in fragrances"
         :key="fragrance.id"
-        class="fragranceCard"
-        :class="{ 'visible': showItems, [fragrance.gender]: true }"
+        :fragrance="fragrance"
+        :sales="Number(fragrance.total_vendido) || 0"
+        :class="{ 'visible': showItems }"
         :style="{ transitionDelay: `${index * 0.08}s` }"
-      >
-        <div class="fragranceInfo">
-          <span class="genderBadge" :class="fragrance.gender">
-            {{ fragrance.gender === 'masculino' ? 'M' : fragrance.gender === 'femenino' ? 'F' : 'U' }}
-          </span>
-          <p class="houseName">{{ fragrance.house_name }}</p>
-          <h3 class="fragranceName">{{ fragrance.name }}</h3>
-          <p v-if="fragrance.total_vendido" class="salesBadge">
-            ⭐ {{ fragrance.total_vendido }} {{ fragrance.total_vendido === 1 ? 'venta' : 'ventas' }}
-          </p>
-        </div>
-      </div>
+      />
     </div>
   </section>
 </template>

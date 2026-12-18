@@ -9,6 +9,8 @@
     import SkRegion from '../components/skeleton/SkRegion.vue'
     import SkBlock from '../components/skeleton/SkBlock.vue'
     import SkText from '../components/skeleton/SkText.vue'
+    import FragranceMedia from '../components/FragranceMedia.vue'
+    import { fragranceImageUrl, fragranceImageAlt, genderLabel } from '../js/utils/fragranceImage.js'
 
     /**
      * ProductDetail - Tienda de Perfumes
@@ -83,6 +85,9 @@
 
     // Estado para control de imágenes
     const selectedImageIndex = ref(0);
+
+    // Foto del perfume original en el que se inspira la referencia elegida (tarjeta "Inspirado en")
+    const selectedFragranceImage = computed(() => fragranceImageUrl(selectedFragrance.value));
 
     // Computed properties
     // Imagen principal (PNG para 360°)
@@ -712,11 +717,22 @@
                             <div
                                 v-for="fragrance in filteredFragrances"
                                 :key="fragrance.id"
-                                class="autocompleteOption"
+                                class="autocompleteOption autocompleteOption--fragrance"
                                 :class="{ selected: selectedFragrance?.id === fragrance.id }"
                                 @mousedown.prevent="selectFragrance(fragrance)"
                             >
-                                {{ fragrance.name }}
+                                <span class="fragranceOptionThumb">
+                                    <FragranceMedia :src="fragranceImageUrl(fragrance)" />
+                                </span>
+                                <span class="fragranceOptionText">
+                                    <span class="fragranceOptionName">{{ fragrance.name }}</span>
+                                    <span class="fragranceOptionGender">{{ genderLabel(fragrance.gender) }}</span>
+                                </span>
+                                <i
+                                    v-if="selectedFragrance?.id === fragrance.id"
+                                    class="fa-solid fa-check fragranceOptionCheck"
+                                    aria-label="Seleccionada"
+                                ></i>
                             </div>
                         </div>
 
@@ -727,6 +743,40 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- Perfume original en el que se inspira la referencia elegida -->
+                <div class="precioDetalleProd" v-if="selectedFragrance">
+                    <p class="preDetText">Inspirado en</p>
+                    <div class="inspiredCard">
+                        <div class="inspiredCard__media">
+                            <FragranceMedia
+                                :src="selectedFragranceImage"
+                                :alt="fragranceImageAlt(selectedFragrance.name, selectedHouse?.name)"
+                            />
+                        </div>
+                        <div class="inspiredCard__body">
+                            <span class="inspiredCard__eyebrow">Perfume original</span>
+                            <span v-if="selectedHouse" class="inspiredCard__house">{{ selectedHouse.name }}</span>
+                            <span class="inspiredCard__name">{{ selectedFragrance.name }}</span>
+                            <span
+                                v-if="selectedFragrance.gender"
+                                class="inspiredCard__gender"
+                                :class="`inspiredCard__gender--${selectedFragrance.gender}`"
+                            >{{ genderLabel(selectedFragrance.gender) }}</span>
+                            <RouterLink
+                                v-if="selectedHouse"
+                                :to="{ name: 'FragrancesCatalog', query: { house: selectedHouse.id } }"
+                                class="inspiredCard__more"
+                            >
+                                Ver más de {{ selectedHouse.name }}
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </RouterLink>
+                        </div>
+                    </div>
+                    <p v-if="selectedFragranceImage" class="inspiredNote">
+                        Imagen de referencia del perfume original. Grasse es una marca independiente y no está afiliada a {{ selectedHouse?.name }}.
+                    </p>
                 </div>
 
                 <!-- Cantidad y Agregar al Carrito -->
@@ -1080,6 +1130,147 @@
     text-align: center;
     color: #999;
     font-size: 0.9rem;
+}
+
+/* Opciones de referencia: miniatura de la foto del perfume original, nombre y género */
+.autocompleteOption--fragrance {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 14px;
+}
+
+.autocompleteOption--fragrance.selected {
+    background-color: #FAFAFA;
+    color: #2C2C2C;
+}
+
+.fragranceOptionThumb {
+    flex: 0 0 44px;
+    height: 55px;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.fragranceOptionText {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.fragranceOptionName {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.fragranceOptionGender {
+    font-size: 0.75rem;
+    color: #6B6B6B;
+}
+
+.fragranceOptionCheck {
+    flex: none;
+    font-size: 0.875rem;
+    color: #2C2C2C;
+}
+
+/* Tarjeta "Inspirado en": el perfume original que reproduce la referencia elegida */
+.inspiredCard {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.75rem;
+    background: #FFFFFF;
+    border: 1px solid #E8E8E8;
+    border-radius: 4px;
+}
+
+.inspiredCard__media {
+    flex: 0 0 112px;
+    aspect-ratio: 4 / 5;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.inspiredCard__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.inspiredCard__eyebrow {
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7D6455;
+}
+
+.inspiredCard__house {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #2C2C2C;
+    overflow-wrap: anywhere;
+}
+
+.inspiredCard__name {
+    font-size: 1.625rem;
+    font-weight: 300;
+    line-height: 1.15;
+    color: #2C2C2C;
+    overflow-wrap: anywhere;
+}
+
+.inspiredCard__gender {
+    align-self: flex-start;
+    margin-top: 0.25rem;
+    padding: 0.3rem 0.625rem;
+    border-radius: 2px;
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #FFFFFF;
+    background: #8A7061;
+}
+
+.inspiredCard__gender--masculino {
+    background: #5B4537;
+}
+
+.inspiredCard__gender--femenino {
+    background: #9A6A5D;
+}
+
+.inspiredCard__more {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+    padding-bottom: 2px;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #2C2C2C;
+    text-decoration: none;
+    border-bottom: 1px solid #2C2C2C;
+}
+
+.inspiredCard__more i {
+    font-size: 0.6875rem;
+}
+
+.inspiredNote {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: #6B6B6B;
 }
 
 /* Scrollbar personalizado para dropdown */

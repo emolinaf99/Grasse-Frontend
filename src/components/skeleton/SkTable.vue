@@ -4,7 +4,7 @@
 // v-table-cards: si la tabla no cabe se ve como tarjetas, igual que cuando llegan los datos.
 //
 //   <SkTable :columns="[
-//     { label: 'Imagen', kind: 'media' },
+//     { label: 'Imagen', kind: 'media' },            (w y h opcionales: 60px por defecto)
 //     { label: 'Nombre', kind: 'primary', w: '9rem', sub: true },
 //     { label: 'Categoría', kind: 'badge' },
 //     { label: 'Precio', w: '5rem' },
@@ -44,7 +44,7 @@ const cellClass = (kind) => (['media', 'primary', 'wide', 'actions'].includes(ki
       <tbody>
         <tr v-for="r in rows" :key="r">
           <td v-for="c in columns" :key="c.label" :class="cellClass(c.kind)" :data-label="c.label">
-            <SkBlock v-if="c.kind === 'media'" w="60px" h="60px" radius="4px" />
+            <SkBlock v-if="c.kind === 'media'" :w="c.w || '60px'" :h="c.h || '60px'" radius="4px" />
 
             <template v-else-if="c.kind === 'primary'">
               <SkBlock :w="c.w || '8rem'" h="1rem" strong />

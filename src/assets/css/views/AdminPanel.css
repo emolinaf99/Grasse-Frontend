@@ -1367,7 +1367,7 @@ button.adminFootLink:hover {
   left: 1rem;
 }
 
-.adminTable[data-cards] .adminCell--media + .adminCell--primary {
+.adminTable[data-cards] .adminCell--media ~ .adminCell--primary {
   min-height: 60px;
   padding-left: 4.75rem;
 }
