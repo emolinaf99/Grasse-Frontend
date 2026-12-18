@@ -1,5 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
+import SkText from '@/components/skeleton/SkText.vue';
 
 // Estado
 const content = ref({
@@ -41,16 +44,24 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="aboutSection">
+  <!-- Skeleton: mismo contenedor y columna de texto que el real -->
+  <section v-if="loading" class="aboutSection">
+    <SkRegion class="aboutContainer visible" label="Cargando quiénes somos">
+      <div class="aboutContent">
+        <h2 class="aboutTitle"><SkBlock inline w="min(14rem, 60%)" h="0.8em" strong /></h2>
+        <SkText :lines="6" size="1em" gap="0.9em" last="55%" class="aboutText" />
+      </div>
+    </SkRegion>
+  </section>
+
+  <section v-else class="aboutSection">
     <div class="aboutContainer" :class="{ 'visible': showContent }">
       <!-- Text Content (60%) -->
       <div class="aboutContent">
-        <h2 v-if="!loading" v-lines="{ scroll: true }" class="aboutTitle">{{ content.title }}</h2>
-        <h2 v-else class="aboutTitle">Cargando...</h2>
+        <h2 v-lines="{ scroll: true }" class="aboutTitle">{{ content.title }}</h2>
 
-        <div v-if="!loading && content.content" class="aboutText" v-html="content.content.replace(/\n/g, '<br>')"></div>
-        <p v-else-if="!loading" class="aboutText">Sin contenido disponible</p>
-        <p v-else class="aboutText">Cargando contenido...</p>
+        <div v-if="content.content" class="aboutText" v-html="content.content.replace(/\n/g, '<br>')"></div>
+        <p v-else class="aboutText">Sin contenido disponible</p>
       </div>
 
       <!-- Decorative Image (40%) -->

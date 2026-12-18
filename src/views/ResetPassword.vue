@@ -4,6 +4,8 @@ import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { useApi } from '@/js/composables/useFetch.js'
 import { validateForm } from '@/js/composables/useValidateForm.js'
 import { inputFromPasswordToText } from '@/js/inputFromPasswordToText.js'
+import SkRegion from '@/components/skeleton/SkRegion.vue'
+import SkBlock from '@/components/skeleton/SkBlock.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -109,11 +111,48 @@ const handleSubmit = async () => {
 <template>
     <section class="contenedorResetPassword">
         <div class="bloqueResetPassword">
-            <!-- Estado de carga -->
-            <div v-if="isVerifying" class="verifyingState">
-                <div class="spinner"></div>
-                <p>Verificando enlace de recuperación...</p>
-            </div>
+            <!-- Skeleton mientras se verifica el enlace. Imita el formulario de nueva contraseña (el caso
+                 normal); los textos no se dejan fijos porque, si el enlace no sirve, se muestra otra tarjeta.
+                 Ancho completo: el contenedor padre ajusta su ancho al contenido y los % se colapsarían. -->
+            <SkRegion v-if="isVerifying" label="Verificando el enlace de recuperación" style="width: 100%;">
+                <div aria-hidden="true">
+                    <div class="iconHeader">
+                        <SkBlock circle w="100%" h="100%" />
+                    </div>
+
+                    <h1><SkBlock inline w="min(15rem, 85%)" h="0.8em" strong /></h1>
+                    <p class="descripcion">
+                        <span style="display: block;"><SkBlock inline w="100%" h="0.8em" /><br><SkBlock inline w="60%" h="0.8em" /></span>
+                    </p>
+
+                    <div class="inputBlock">
+                        <label><SkBlock inline w="7.5rem" h="0.8em" /></label>
+                        <SkBlock w="100%" h="2.75rem" />
+                    </div>
+
+                    <div class="inputBlock">
+                        <label><SkBlock inline w="8.5rem" h="0.8em" /></label>
+                        <SkBlock w="100%" h="2.75rem" />
+                    </div>
+
+                    <div class="passwordRequirements">
+                        <p><SkBlock inline w="55%" h="0.8em" strong /></p>
+                        <ul>
+                            <li><SkBlock inline w="40%" h="0.8em" /></li>
+                            <li><SkBlock inline w="35%" h="0.8em" /></li>
+                            <li><SkBlock inline w="65%" h="0.8em" /></li>
+                        </ul>
+                    </div>
+
+                    <div class="inputBlock">
+                        <SkBlock w="100%" h="2.75rem" radius="2px" strong />
+                    </div>
+
+                    <div class="linksNavegacion">
+                        <div class="link"><SkBlock w="11rem" h="0.86rem" /></div>
+                    </div>
+                </div>
+            </SkRegion>
 
             <!-- Token inválido o expirado -->
             <div v-else-if="!tokenValid" class="errorState">
@@ -502,33 +541,6 @@ const handleSubmit = async () => {
 
 .btnPrimary:hover {
     opacity: 0.9;
-}
-
-/* Estado de verificación */
-.verifyingState {
-    text-align: center;
-    padding: 2rem 0;
-}
-
-.spinner {
-    border: 3px solid var(--color-border);
-    border-top: 3px solid var(--color-dark);
-    border-radius: 50%;
-    width: 48px;
-    height: 48px;
-    animation: spin 1s linear infinite;
-    margin: 0 auto 1.5rem;
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-.verifyingState p {
-    color: var(--color-medium);
-    font-size: 0.875rem;
-    font-weight: 300;
 }
 
 .errorState {

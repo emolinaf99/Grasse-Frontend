@@ -3,7 +3,7 @@ import { useApi } from './useFetch.js'
 
 export function useCategories() {
   const categories = ref([])
-  const loading = ref(false)
+  const loading = ref(true) // empieza cargando: el skeleton se ve desde el primer cuadro
   const error = ref(null)
 
   const fetchCategories = async () => {

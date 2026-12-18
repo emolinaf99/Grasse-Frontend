@@ -3,6 +3,8 @@
 import { ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBanner } from '@/js/composables/useBanner.js'
+import SkRegion from '@/components/skeleton/SkRegion.vue'
+import SkBlock from '@/components/skeleton/SkBlock.vue'
 
 // Usar el composable del banner
 const { bannerUrl, loading, error, loadBanner, resetToDefault } = useBanner()
@@ -51,10 +53,16 @@ onMounted(() => {
 
 <template>
   <section class="heroBanner">
-    <!-- Loading spinner - Se muestra mientras carga desde API O mientras la imagen se renderiza -->
-    <div v-if="loading || !imageLoaded" class="bannerLoading">
-      <div class="spinner"></div>
-    </div>
+    <!-- Skeleton del banner - Se muestra mientras carga desde API O mientras la imagen se renderiza.
+         Usa .heroContainer, así ocupa el mismo alto que el banner real en cada tamaño de pantalla -->
+    <SkRegion v-if="loading || !imageLoaded" class="heroContainer" label="Cargando el banner principal">
+      <SkBlock w="100%" h="100%" radius="0" />
+      <div class="heroContent visible sk-stack">
+        <SkBlock w="min(34rem, 80%)" h="1.75rem" strong />
+        <SkBlock w="min(22rem, 55%)" h="1.75rem" strong />
+        <SkBlock w="11.5rem" h="3.25rem" radius="4px" strong />
+      </div>
+    </SkRegion>
 
     <!-- Hero container - Siempre renderizado para que la imagen pueda cargar -->
     <div class="heroContainer" :class="{ 'hidden': loading || !imageLoaded }">

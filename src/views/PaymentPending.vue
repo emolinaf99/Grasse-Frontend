@@ -3,6 +3,8 @@ import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useApi } from '@/js/composables/useFetch.js'
 import { useUserStore } from '@/js/stores/userLogged.js'
+import SkRegion from '@/components/skeleton/SkRegion.vue'
+import SkBlock from '@/components/skeleton/SkBlock.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -54,14 +56,8 @@ const goToHome = () => {
 <template>
   <section class="paymentResultSection">
     <div class="paymentResultContainer">
-      <!-- Loading -->
-      <div v-if="loading" class="loadingState">
-        <i class="fas fa-spinner fa-spin"></i>
-        <p>Verificando tu pago...</p>
-      </div>
-
       <!-- Pending -->
-      <div v-else class="resultContent">
+      <div class="resultContent">
         <!-- Header con icono -->
         <div class="resultHeader">
           <div class="iconCircle pending">
@@ -71,8 +67,24 @@ const goToHome = () => {
           <p class="subtitle">Estamos procesando tu pago</p>
         </div>
 
+        <!-- Skeleton de los datos del pedido: solo estos llegan de la API, el resto del texto es fijo -->
+        <SkRegion v-if="loading" class="orderDetails" label="Verificando tu pago">
+          <div class="detailRow" aria-hidden="true">
+            <span class="detailLabel">Número de orden</span>
+            <span class="detailValue"><SkBlock inline w="min(7rem, 17vw)" h="0.8em" /></span>
+          </div>
+          <div class="detailRow" aria-hidden="true">
+            <span class="detailLabel">Estado</span>
+            <span class="detailValue"><SkBlock inline w="6.5rem" h="0.8em" /></span>
+          </div>
+          <div class="detailRow" aria-hidden="true">
+            <span class="detailLabel">Email</span>
+            <span class="detailValue"><SkBlock inline w="min(12rem, 45vw)" h="0.8em" /></span>
+          </div>
+        </SkRegion>
+
         <!-- Detalles de la orden -->
-        <div class="orderDetails" v-if="orderNumber">
+        <div class="orderDetails" v-else-if="orderNumber">
           <div class="detailRow">
             <span class="detailLabel">Número de orden</span>
             <span class="detailValue">{{ orderNumber }}</span>
@@ -148,28 +160,6 @@ const goToHome = () => {
   justify-content: center;
   width: 100%;
   max-width: 500px;
-}
-
-.loadingState {
-  text-align: center;
-  padding: 4rem 2rem;
-  background: var(--color-white);
-  border-radius: 4px;
-  border: 1px solid var(--color-border);
-  width: 100%;
-}
-
-.loadingState i {
-  font-size: 2rem;
-  color: var(--color-light);
-  margin-bottom: 1rem;
-}
-
-.loadingState p {
-  font-size: 0.875rem;
-  color: var(--color-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .resultContent {

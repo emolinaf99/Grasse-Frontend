@@ -3,6 +3,8 @@ import { ref, onMounted, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useOrder } from '@/js/composables/useOrder.js'
 import { useUserStore } from '@/js/stores/userLogged.js'
+import SkRegion from '@/components/skeleton/SkRegion.vue'
+import SkBlock from '@/components/skeleton/SkBlock.vue'
 
 // Composables
 const { getUserOrders, loading, error } = useOrder()
@@ -13,8 +15,15 @@ const orders = ref([])
 const currentPage = ref(1)
 const totalPages = ref(1)
 
+// Primera carga: empieza en true para que el skeleton se vea desde el primer cuadro y nunca
+// aparezca "No tienes pedidos aún" antes de saber si hay pedidos. (No se toca el `loading` de
+// useOrder: Checkouts lo usa para deshabilitar el botón de pagar.)
+const initialLoad = ref(true)
+
 // Computed
 const isAuthenticated = computed(() => userStore.isLoggedIn)
+// Skeleton durante la primera carga y al cambiar de página
+const showSkeleton = computed(() => initialLoad.value || loading.value)
 
 // Función para formatear precio
 const formatPrice = (price) => {
@@ -110,9 +119,13 @@ const loadOrders = async (page = 1) => {
 
 // Cargar órdenes al montar
 onMounted(async () => {
-  await userStore.loadUserFromStorage()
-  if (isAuthenticated.value) {
-    await loadOrders()
+  try {
+    await userStore.loadUserFromStorage()
+    if (isAuthenticated.value) {
+      await loadOrders()
+    }
+  } finally {
+    initialLoad.value = false
   }
 })
 </script>
@@ -124,16 +137,69 @@ onMounted(async () => {
       <div class="ordersHeader">
         <i class="fa-solid fa-receipt headerIcon"></i>
         <h1>Mis Pedidos</h1>
-        <p class="itemCount" v-if="!loading && orders.length > 0">
+        <p class="itemCount" v-if="showSkeleton"><SkBlock inline w="5.5rem" h="0.9em" /></p>
+        <p class="itemCount" v-else-if="orders.length > 0">
           {{ orders.length }} {{ orders.length === 1 ? 'pedido' : 'pedidos' }}
         </p>
       </div>
 
-      <!-- Loading state -->
-      <div v-if="loading" class="loadingState">
-        <div class="spinner"></div>
-        <p>Cargando tus pedidos...</p>
-      </div>
+      <!-- Skeleton: mismas tarjetas de pedido que las reales (cabecera, estados, artículos y pie).
+           La página real trae hasta 10 pedidos; aquí bastan 3 para llenar la pantalla. -->
+      <SkRegion v-if="showSkeleton" class="ordersContent" label="Cargando tus pedidos">
+        <div class="ordersList" aria-hidden="true">
+          <div v-for="n in 3" :key="n" class="orderCard">
+            <!-- Order header -->
+            <div class="orderCardHeader">
+              <div class="orderNumber">
+                <span class="label">Pedido</span>
+                <span class="number"><SkBlock inline w="6rem" h="0.8em" strong /></span>
+              </div>
+              <div class="orderMeta">
+                <span class="date"><SkBlock inline w="8.5rem" h="0.8em" /></span>
+                <span class="time"><SkBlock inline w="3.5rem" h="0.8em" /></span>
+              </div>
+            </div>
+
+            <!-- Status bar -->
+            <div class="statusBar">
+              <div class="statusGroup">
+                <span class="statusLabel">Estado</span>
+                <SkBlock w="5.5rem" h="1.5rem" radius="3px" />
+              </div>
+              <div class="statusGroup">
+                <span class="statusLabel">Pago</span>
+                <SkBlock w="5rem" h="1.5rem" radius="3px" />
+              </div>
+            </div>
+
+            <!-- Order items -->
+            <div class="orderItems">
+              <div class="itemsHeader">
+                <span class="itemsCount"><SkBlock inline w="4.5rem" h="0.9em" /></span>
+              </div>
+              <div class="itemsList">
+                <div v-for="m in 2" :key="m" class="orderItem">
+                  <div class="itemInfo">
+                    <span class="itemName"><SkBlock inline w="min(15rem, 60vw)" h="0.8em" strong /></span>
+                    <span class="itemDetails"><SkBlock inline w="min(11rem, 45vw)" h="0.8em" /></span>
+                  </div>
+                  <div class="itemPrice"><SkBlock inline w="5rem" h="0.8em" /></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Order footer -->
+            <div class="orderCardFooter">
+              <div class="orderTotal">
+                <span class="totalLabel">Total</span>
+                <span class="totalAmount"><SkBlock inline w="6.5rem" h="0.8em" strong /></span>
+              </div>
+              <!-- Botón "Ver detalles" -->
+              <SkBlock class="skBtnDetails" w="11rem" h="2.43rem" radius="2px" strong />
+            </div>
+          </div>
+        </div>
+      </SkRegion>
 
       <!-- Error state -->
       <div v-else-if="error" class="errorState">
@@ -359,40 +425,6 @@ onMounted(async () => {
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-}
-
-/* ========================================
-   LOADING STATE
-   ======================================== */
-
-.loadingState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 2rem;
-  gap: 1rem;
-}
-
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--color-border);
-  border-top-color: var(--color-dark);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.loadingState p {
-  color: var(--color-medium);
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 /* ========================================
@@ -934,7 +966,8 @@ onMounted(async () => {
     align-items: baseline;
   }
 
-  .btnDetails {
+  .btnDetails,
+  .skBtnDetails {
     justify-content: center;
     width: 100%;
   }
@@ -943,7 +976,6 @@ onMounted(async () => {
 /* Accesibilidad - Reducir movimiento */
 @media (prefers-reduced-motion: reduce) {
   .orderCard,
-  .spinner,
   .exploreButton,
   .retryButton,
   .btnDetails,

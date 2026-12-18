@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useFragrances } from '@/js/composables/useFragrances.js';
 import { useHouses } from '@/js/composables/useHouses.js';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
 
 const { loading: loadingFragrances, error, getAllFragrances } = useFragrances();
 const { getAllHouses } = useHouses();
@@ -10,6 +12,11 @@ const fragrances = ref([]);
 const houses = ref([]);
 const loadingHouses = ref(true);
 const showFragrances = ref(false);
+
+// El esqueleto se ve desde el primer cuadro y cada vez que se recarga con otros filtros.
+// `loading` del composable arranca en false: sin esto parpadearía el estado vacío.
+const loadedOnce = ref(false);
+const isLoading = computed(() => loadingFragrances.value || !loadedOnce.value);
 
 // Filtros
 const searchQuery = ref('');
@@ -40,13 +47,17 @@ const loadFragrances = async () => {
     filters.gender = selectedGender.value;
   }
 
-  const result = await getAllFragrances(filters);
-  if (result) {
-    fragrances.value = result;
-    // Trigger animation after fragrances load
-    setTimeout(() => {
-      showFragrances.value = true;
-    }, 100);
+  try {
+    const result = await getAllFragrances(filters);
+    if (result) {
+      fragrances.value = result;
+      // Trigger animation after fragrances load
+      setTimeout(() => {
+        showFragrances.value = true;
+      }, 100);
+    }
+  } finally {
+    loadedOnce.value = true;
   }
 };
 
@@ -178,17 +189,26 @@ onMounted(() => {
 
       <!-- Results count -->
       <div class="resultsCount">
-        <span v-if="!loadingFragrances">
+        <span v-if="!isLoading">
           {{ filteredFragrances.length }} {{ filteredFragrances.length === 1 ? 'fragancia encontrada' : 'fragancias encontradas' }}
         </span>
+        <!-- Esqueleto del conteo: reserva su línea para que nada se mueva al llegar el número -->
+        <SkBlock v-else inline w="9rem" h="0.8em" />
       </div>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loadingFragrances" class="catalogLoading">
-      <div class="spinner"></div>
-      <p>Cargando fragancias...</p>
-    </div>
+    <!-- Loading: esqueleto con la misma rejilla y tarjetas (12 = llena filas de 1, 2 y 3 columnas) -->
+    <SkRegion v-if="isLoading" class="productsGrid" label="Cargando fragancias">
+      <div v-for="n in 12" :key="n" class="fragranceCard visible">
+        <div class="fragranceInfo">
+          <div class="genderBadge"><SkBlock circle w="100%" h="100%" /></div>
+          <p class="houseName"><SkBlock inline w="40%" h="0.8em" /></p>
+          <h3 class="fragranceName">
+            <span style="display: block;"><SkBlock inline w="65%" h="0.8em" /></span>
+          </h3>
+        </div>
+      </div>
+    </SkRegion>
 
     <!-- Error -->
     <div v-else-if="error" class="catalogError">

@@ -5,6 +5,8 @@ import InfoAdicional from '../components/InfoAdicional.vue'
 import { useCart } from '@/js/composables/useCart.js'
 import { useUserStore } from '@/js/stores/userLogged.js'
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js'
+import SkRegion from '@/components/skeleton/SkRegion.vue'
+import SkBlock from '@/components/skeleton/SkBlock.vue'
 import '@/assets/css/views/Bag.css'
 
 // Composables
@@ -28,6 +30,15 @@ const isAuthenticated = computed(() => userStore.isLoggedIn)
 
 // Computed para contar items
 const itemCount = computed(() => cartItems.value.length)
+
+// Primera carga: empieza en true para que el skeleton se vea desde el primer cuadro y nunca
+// aparezca "Tu bolsa está vacía" antes de saber qué hay en la bolsa. (No se usa el `loading` de
+// useCart como bandera inicial: es global y también deshabilita los botones de agregar en otras vistas.)
+const initialLoad = ref(true)
+
+// Skeleton solo mientras no hay productos que mostrar. Si ya hay una lista (p. ej. al
+// sumar/restar una cantidad, que vuelve a pedir la bolsa) se conserva en pantalla.
+const showSkeleton = computed(() => (initialLoad.value || loading.value) && cartItems.value.length === 0)
 
 // Función para formatear precio
 const formatPrice = (price) => {
@@ -155,8 +166,12 @@ const handleRemoveItem = async (itemId) => {
 
 // Cargar carrito al montar el componente
 onMounted(async () => {
-  await userStore.loadUserFromStorage()
-  await loadCart()
+  try {
+    await userStore.loadUserFromStorage()
+    await loadCart()
+  } finally {
+    initialLoad.value = false
+  }
 })
 </script>
 
@@ -167,16 +182,103 @@ onMounted(async () => {
       <div class="bagHeader">
         <i class="fa-solid fa-bag-shopping headerIcon"></i>
         <h1>Mi Bolsa de Compras</h1>
-        <p class="itemCount" v-if="!loading && cartItems.length > 0">
+        <p class="itemCount" v-if="showSkeleton"><SkBlock inline w="6.5rem" h="0.9em" /></p>
+        <p class="itemCount" v-else-if="cartItems.length > 0">
           {{ itemCount }} {{ itemCount === 1 ? 'producto' : 'productos' }}
         </p>
       </div>
 
-      <!-- Loading state -->
-      <div v-if="loading" class="loadingState">
-        <div class="spinner"></div>
-        <p>Cargando tu bolsa...</p>
-      </div>
+      <!-- Skeleton: mismas tarjetas, rejilla y resumen que la bolsa real (los textos fijos se dejan tal cual) -->
+      <SkRegion v-if="showSkeleton" class="bagContent" label="Cargando tu bolsa">
+        <div class="bagGrid" aria-hidden="true">
+          <!-- Productos -->
+          <div class="bagItems">
+            <div v-for="n in 2" :key="n" class="bagItem">
+              <div class="itemImage">
+                <SkBlock w="100%" h="100%" radius="0" />
+              </div>
+
+              <div class="itemInfo">
+                <h3 class="itemName"><SkBlock inline w="75%" h="0.8em" strong /></h3>
+
+                <div class="itemVariants">
+                  <span class="variantBadge"><SkBlock w="4.5rem" h="0.86rem" /></span>
+                  <span class="variantBadge"><SkBlock w="6rem" h="0.86rem" /></span>
+                </div>
+
+                <div class="itemPrice">
+                  <span class="priceLabel">Precio unitario:</span>
+                  <span class="price"><SkBlock inline w="5.5rem" h="0.8em" strong /></span>
+                </div>
+              </div>
+
+              <div class="itemActions">
+                <!-- Control de cantidad: 36 + 50 + 36 px de ancho, 36 px de alto, más el borde -->
+                <SkBlock w="124px" h="38px" />
+
+                <div class="itemTotal">
+                  <span class="totalLabel">Total:</span>
+                  <span class="totalPrice"><SkBlock inline w="6rem" h="0.8em" strong /></span>
+                </div>
+
+                <!-- Botón "Eliminar" -->
+                <SkBlock w="100%" h="2.3rem" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Resumen -->
+          <div class="bagSummary">
+            <div class="summaryCard">
+              <h3 class="summaryTitle">
+                <i class="fa-solid fa-file-invoice"></i>
+                Resumen del pedido
+              </h3>
+
+              <div class="summaryRow">
+                <span>Subtotal <SkBlock inline w="5rem" h="0.8em" /></span>
+                <span class="summaryValue"><SkBlock inline w="5.5rem" h="0.8em" strong /></span>
+              </div>
+
+              <div class="summaryRow">
+                <span>Envío</span>
+                <span class="summaryValue free">Calculado en checkout</span>
+              </div>
+
+              <div class="summaryDivider"></div>
+
+              <div class="summaryRow total">
+                <span>Total</span>
+                <span class="summaryValue"><SkBlock inline w="6.5rem" h="0.8em" strong /></span>
+              </div>
+
+              <!-- Botón "Proceder al pago" -->
+              <SkBlock w="100%" h="2.68rem" radius="2px" strong style="margin-top: 1.5rem;" />
+
+              <div class="continueShopping">
+                <i class="fa-solid fa-arrow-left"></i>
+                Continuar comprando
+              </div>
+            </div>
+
+            <!-- Trust badges (texto fijo) -->
+            <div class="trustBadges">
+              <div class="trustItem">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Compra segura</span>
+              </div>
+              <div class="trustItem">
+                <i class="fa-solid fa-truck-fast"></i>
+                <span>Envío rápido</span>
+              </div>
+              <div class="trustItem">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>Devoluciones fáciles</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </SkRegion>
 
       <!-- Error state -->
       <div v-else-if="error" class="errorState">

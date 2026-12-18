@@ -9,6 +9,8 @@
     import { useUserStore } from '@/js/stores/userLogged.js'
     import mostrarNotificacion from '@/js/mensajeNotificacionFront.js'
     import colombiaData from '@/data/colombia-locations.json'
+    import SkRegion from '@/components/skeleton/SkRegion.vue'
+    import SkBlock from '@/components/skeleton/SkBlock.vue'
 
     // Composables
     const { createOrder, loading: orderLoading } = useOrder()
@@ -67,6 +69,11 @@
     // Estados adicionales
     const isAuthenticated = computed(() => userStore.isLoggedIn)
     const isCartEmpty = computed(() => cartItems.value?.length === 0)
+
+    // ¿Ya se sabe si la bolsa tiene productos? Hasta entonces el botón de pagar se ve como skeleton,
+    // así no aparece "CARRITO VACÍO" de golpe al abrir /checkouts directamente. Si la bolsa ya está
+    // en memoria (se llega desde /bag) no hay espera. El formulario se muestra siempre de inmediato.
+    const cartReady = ref(cartItems.value.length > 0)
 
     // Computed para verificar si se puede proceder con el checkout
     const canProceedToCheckout = computed(() => {
@@ -424,11 +431,15 @@
     }
 
     onMounted(async () => {
-        // Cargar datos del usuario y carrito
-        await userStore.loadUserFromStorage()
+        try {
+            // Cargar datos del usuario y carrito
+            await userStore.loadUserFromStorage()
 
-        // Cargar carrito (funciona para usuarios autenticados e invitados)
-        await loadCart()
+            // Cargar carrito (funciona para usuarios autenticados e invitados)
+            await loadCart()
+        } finally {
+            cartReady.value = true
+        }
 
         if (isAuthenticated.value) {
             // Pre-llenar email si el usuario está autenticado
@@ -817,7 +828,12 @@
                     <div class="error" v-if="errors.general">
                         <p>{{ errors.general }}</p>
                     </div>
+                    <!-- Skeleton del botón (mismo alto) hasta saber si la bolsa tiene productos -->
+                    <SkRegion v-if="!cartReady" label="Cargando tu bolsa" style="margin-top: 1rem;">
+                        <SkBlock w="100%" h="2.93rem" radius="2px" strong />
+                    </SkRegion>
                     <button
+                        v-else
                         class="btnCheckout"
                         @click="handleSubmit"
                         :disabled="orderLoading || !canProceedToCheckout"
