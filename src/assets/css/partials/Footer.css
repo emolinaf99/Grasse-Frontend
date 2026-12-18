@@ -57,6 +57,13 @@ footer {
     gap: 1rem;
 }
 
+.logoFooter {
+    display: block;
+    height: 64px;
+    width: auto;
+    margin: 0 0 .75rem;
+}
+
 .listaColumna {
     width: 100%;
     display: flex;
