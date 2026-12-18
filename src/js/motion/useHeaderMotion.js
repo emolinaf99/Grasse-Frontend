@@ -11,7 +11,16 @@ export function useHeaderMotion(selector = '#app > header') {
     const shouldHide = y > last && y > 240 && !menuOpen
     if (shouldHide !== hidden && Math.abs(y - last) > 4) {
       hidden = shouldHide
-      gsap.to(el, { yPercent: hidden ? -100 : 0, duration: 0.7, ease: EASE.out, overwrite: true })
+      gsap.to(el, {
+        yPercent: hidden ? -100 : 0,
+        duration: 0.7,
+        ease: EASE.out,
+        overwrite: true,
+        // Con el header visible no puede quedar ningun transform: un ancestro con
+        // transform vuelve relativos a el los elementos fixed de adentro (el menu
+        // lateral y su fondo oscuro) y se miden contra el header, no contra la pantalla.
+        onComplete: () => { if (!hidden) gsap.set(el, { clearProps: 'transform' }) }
+      })
     }
     last = y
   }
