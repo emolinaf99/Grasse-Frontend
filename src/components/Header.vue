@@ -90,7 +90,7 @@
 
         <!-- Logo en su propio contenedor -->
         <div class="logo-container">
-            <RouterLink to="/"><img class="logoApp" src="/img/Logo_Grasse.png" alt=""></RouterLink>
+            <RouterLink to="/" aria-label="Grasse, inicio"><img class="logoApp" src="/img/logo-grasse-header.svg" alt="Grasse"></RouterLink>
         </div>
 
         <!-- Navbar -->

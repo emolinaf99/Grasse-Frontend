@@ -110,7 +110,7 @@ onMounted(async () => {
 <template>
   <section v-if="shouldShowSection" class="nuevoSection">
     <div class="nuevoHeader">
-      <h2 class="nuevoTitle">{{ titulo }}</h2>
+      <h2 v-lines="{ scroll: true }" class="nuevoTitle">{{ titulo }}</h2>
       <RouterLink :to="linkDestino" class="nuevoViewAll">
         Ver todos
         <i class="fa-solid fa-arrow-right"></i>

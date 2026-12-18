@@ -45,7 +45,7 @@ onMounted(() => {
     <div class="aboutContainer" :class="{ 'visible': showContent }">
       <!-- Text Content (60%) -->
       <div class="aboutContent">
-        <h2 v-if="!loading" class="aboutTitle">{{ content.title }}</h2>
+        <h2 v-if="!loading" v-lines="{ scroll: true }" class="aboutTitle">{{ content.title }}</h2>
         <h2 v-else class="aboutTitle">Cargando...</h2>
 
         <div v-if="!loading && content.content" class="aboutText" v-html="content.content.replace(/\n/g, '<br>')"></div>

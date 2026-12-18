@@ -104,7 +104,7 @@ onMounted(() => {
   <div class="catalogSection">
     <!-- Header -->
     <div class="catalogHeader">
-      <h1 class="catalogTitle">CATÁLOGO DE FRAGANCIAS</h1>
+      <h1 v-lines class="catalogTitle">CATÁLOGO DE FRAGANCIAS</h1>
       <p class="catalogSubtitle">
         Explora nuestra colección completa de fragancias inspiradas en las mejores marcas del mundo
       </p>

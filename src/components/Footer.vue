@@ -25,7 +25,7 @@
         <div class="columnasFooter">
             <!-- Columna 1: Sobre Nosotros -->
             <div class="columnaFooter">
-                <h3>GRASSE</h3>
+                <img class="logoFooter" src="/img/logo-grasse-footer.svg" alt="Grasse">
                 <ul class="listaColumna">
                     <li class="itemListaColumna">Fragancias de alta calidad inspiradas en las mejores casas de perfumería del mundo.</li>
                 </ul>

@@ -3,7 +3,7 @@
 
 <template>
   <section class="infoSection">
-    <div class="infoContainer">
+    <div v-reveal="{ children: '.infoCard', y: 40, stagger: 0.12 }" class="infoContainer">
       <!-- Envío Nacional -->
       <div class="infoCard">
         <div class="infoIcon">

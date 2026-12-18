@@ -27,7 +27,7 @@ header {
     flex-direction: row;
     width: 100%;
     background-color: var(--color-white);
-    padding: 1rem 1.25rem;
+    padding: .25rem 1.25rem;
     height: 4.5rem;
     border-bottom: 1px solid var(--color-border);
     transition: box-shadow .3s ease;
@@ -184,18 +184,26 @@ header {
     grid-row: 1;
     margin-left: 3.5rem; /* Espacio para el burger menu */
     position: absolute;
-    height: 36px;
+    height: auto;
+    align-self: center;
 }
 
 .logoApp {
-    width: 120px;
-    height: auto;
-    opacity: 0.9;
+    width: auto;
+    height: 56px;
+    display: block;
+    opacity: 1;
     transition: opacity 0.25s ease;
 }
 
 .logoApp:hover {
     opacity: 1;
+}
+
+@media screen and (max-width: 767px) {
+    .logoApp {
+        height: 46px;
+    }
 }
 
 /* Mantener compatibilidad con el bloque antiguo (por si acaso) */
@@ -378,7 +386,7 @@ header {
 /* Tablet */
 @media screen and (min-width: 768px) {
     .s1Header {
-        padding: 1rem 1.25rem;
+        padding: .25rem 1.25rem;
         /* 3 columnas: burger (izquierda) | logo (centro) | navbar (derecha) */
         grid-template-columns: 8rem 1fr 8rem;
     }
@@ -425,7 +433,7 @@ header {
     }
 
     .s1Header {
-        padding: 1rem 2rem;
+        padding: .25rem 2rem;
         justify-content: space-between;
     }
 
@@ -487,7 +495,7 @@ header {
 /* Mobile pequeño */
 @media screen and (max-width: 640px) {
     .s1Header {
-        padding: 0.875rem 1rem;
+        padding: .25rem 1rem;
     }
 
     .navbar {

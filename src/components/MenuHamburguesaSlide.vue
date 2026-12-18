@@ -1,5 +1,5 @@
 <script setup>
-    import {reactive,ref,onMounted, watch, computed} from 'vue'
+    import {reactive,ref,onMounted,onBeforeUnmount, watch, computed} from 'vue'
     import { useCategories } from '../js/composables/useCategories.js'
     import { useRoute, useRouter } from 'vue-router'
     import { useUserStore } from '../js/stores/userLogged.js'
@@ -85,6 +85,21 @@
         return [];
     });
 
+    // Enlaces principales del menú de la tienda: los mismos de la barra negra de escritorio
+    // (que en tablet y celular no se ve) más las categorías. "Mayoristas" va aparte, como
+    // llamado a la acción, así que no se repite si viene como categoría.
+    const menuLinks = computed(() => [
+        { to: '/category/top', label: 'Lo más elegido' },
+        { to: '/category/discount', label: 'Descuentos' },
+        ...(categories.value || [])
+            .filter(c => !/^mayoristas?$/i.test((c.name || '').trim()))
+            .map(c => ({ to: `/category/${c.id}`, label: c.name }))
+    ]);
+
+    // Escape cierra el menú
+    const onEscape = (e) => { if (e.key === 'Escape') cerrarSidebar(); };
+    onBeforeUnmount(() => document.removeEventListener('keydown', onEscape));
+
     // Función para cerrar sesión
     const handleLogout = () => {
         userStore.logout();
@@ -123,6 +138,8 @@
         let equisBurgerMenu = document.getElementById('equisOculta')
         let fondoTransparenteOscuro = document.querySelector('.opacity')
 
+        document.addEventListener('keydown', onEscape)
+
         // El evento click ya se maneja en Header.vue
         // Los clicks en RouterLinks ahora se manejan con @click en el template
 
@@ -144,7 +161,7 @@
 
 <template>
     <!-- Menu hamburguesa -->
-    <div class="site-home" >
+    <div class="site-home" :class="{ 'site-home--tienda': !isERPUser }">
         <i class="fa-solid fa-xmark equis" id="equisOculta"></i>
 
         <!-- Menú para usuarios ERP (ventas, produccion, logistica) -->
@@ -178,36 +195,62 @@
             </div>
         </template>
 
-        <!-- Menú normal para clientes, invitados y administradores -->
+        <!-- Menú de la tienda para clientes, invitados y administradores -->
         <template v-else>
-            <div class="contenedorSiteHome">
-                <RouterLink
-                    v-for="category in categories"
-                    :key="category.id"
-                    :to="`/category/${category.id}`"
-                    @click="cerrarSidebar"
-                >
-                    <div class="contItem"><p>{{ category.name }}</p></div>
-                </RouterLink>
-                <RouterLink to="/wholesale" @click="cerrarSidebar">
-                    <div class="contItem"><p>Mayoristas</p></div>
-                </RouterLink>
-            </div>
+            <div class="smTienda">
+                <div class="smHead smIn" style="--i:0">
+                    <RouterLink to="/" class="smBrand" aria-label="Grasse, inicio" @click="cerrarSidebar">
+                        <img class="smLogo" src="/img/logo-grasse-header.svg" alt="Grasse">
+                    </RouterLink>
+                    <button type="button" class="smClose" aria-label="Cerrar menú" @click="cerrarSidebar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
 
-            <div class="contenedorSiteHome">
-                <!-- Mis Pedidos: solo para clientes -->
-                <RouterLink to="/orders" v-if="shouldShowCartAndFavorites && userLogged" @click="cerrarSidebar">
-                    <div class="contItem">
-                        <i class="fas fa-receipt"></i>
-                        <p>Mis Pedidos</p>
+                <div class="smBody">
+                    <nav class="smSection" aria-label="Tienda">
+                        <p class="smLabel smIn" style="--i:1">Tienda</p>
+                        <RouterLink
+                            v-for="(item, i) in menuLinks"
+                            :key="item.to"
+                            :to="item.to"
+                            class="smLink smIn"
+                            :style="{ '--i': i + 2 }"
+                            @click="cerrarSidebar"
+                        >
+                            <span>{{ item.label }}</span>
+                            <i class="fa-solid fa-arrow-right-long"></i>
+                        </RouterLink>
+                    </nav>
+
+                    <RouterLink to="/wholesale" class="smCta smIn" :style="{ '--i': menuLinks.length + 2 }" @click="cerrarSidebar">
+                        <span>¿Quieres ser mayorista?</span>
+                        <i class="fa-solid fa-arrow-right-long"></i>
+                    </RouterLink>
+
+                    <!-- Cuenta: iniciar sesión para invitados, mis pedidos solo para clientes -->
+                    <div class="smSection" v-if="!userStore.isLoggedIn || (shouldShowCartAndFavorites && userLogged)">
+                        <p class="smLabel smIn" :style="{ '--i': menuLinks.length + 3 }">Cuenta</p>
+                        <RouterLink v-if="!userStore.isLoggedIn" to="/login" class="smLink smLink--sm smIn" :style="{ '--i': menuLinks.length + 4 }" @click="cerrarSidebar">
+                            <span>Iniciar sesión</span>
+                            <i class="fa-solid fa-arrow-right-long"></i>
+                        </RouterLink>
+                        <RouterLink v-else to="/orders" class="smLink smLink--sm smIn" :style="{ '--i': menuLinks.length + 4 }" @click="cerrarSidebar">
+                            <span>Mis pedidos</span>
+                            <i class="fa-solid fa-arrow-right-long"></i>
+                        </RouterLink>
                     </div>
-                </RouterLink>
-                <a href="https://www.instagram.com/perfumesgrassecol/" target="_blank" @click="cerrarSidebar">
-                    <div class="contItem">
-                        <i class="fa-brands fa-instagram"></i>
-                        <p>Síguenos</p>
+
+                    <div class="smFoot smIn" :style="{ '--i': menuLinks.length + 5 }">
+                        <p class="smLabel">Síguenos</p>
+                        <a class="smSocial" href="https://www.instagram.com/perfumesgrassecol/" target="_blank" rel="noopener" @click="cerrarSidebar">
+                            <i class="fa-brands fa-instagram"></i><span>Instagram</span>
+                        </a>
+                        <a class="smSocial" href="https://wa.link/i4oajy" target="_blank" rel="noopener" @click="cerrarSidebar">
+                            <i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span>
+                        </a>
                     </div>
-                </a>
+                </div>
             </div>
         </template>
 
