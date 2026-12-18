@@ -5,6 +5,8 @@ import { useFragrances } from '@/js/composables/useFragrances.js';
 import { useHouses } from '@/js/composables/useHouses.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { validateForm } from '@/js/composables/useValidateForm.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminInline from '@/components/skeleton/SkAdminInline.vue';
 
 const {
   fragrances,
@@ -39,6 +41,20 @@ const modalMode = ref('create');
 const selectedFragrance = ref(null);
 const showDeleteConfirm = ref(false);
 const fragranceToDelete = ref(null);
+
+// Primera carga: hasta que llega la lista se ve el skeleton, aunque "loading" aún no haya subido
+// (sus dos banderas, fragancias y casas, empiezan en false)
+const loaded = ref(false);
+
+// Skeleton de la tabla: mismas columnas que la real (10 filas, el "itemsPerPage" de la pantalla)
+const skColumns = [
+  { label: 'Casa', w: '3rem' },
+  { label: 'Nombre', kind: 'primary', w: '6.5rem', sub: true },
+  { label: 'Género', kind: 'badge', w: '5rem' },
+  { label: 'Estado', kind: 'badge', w: '4rem' },
+  { label: 'Destacado', w: '1.25rem' },
+  { label: 'Acciones', kind: 'actions', n: 2 }
+];
 
 // Estado de validaciones
 const formErrors = ref({});
@@ -106,6 +122,7 @@ const loadFragrances = async () => {
   }
 
   await getAllFragrances(params);
+  loaded.value = true;
 
   // La paginación vendrá del backend en el futuro
   pagination.value.totalItems = fragrances.value?.length || 0;
@@ -295,13 +312,14 @@ onMounted(() => {
       </div>
 
       <p class="adminLead">
-        Mostrando {{ fragrances ? fragrances.length : 0 }} fragancias
+        <SkAdminInline v-if="!loaded" w="9rem" />
+        <template v-else>Mostrando {{ fragrances ? fragrances.length : 0 }} fragancias</template>
       </p>
     </div>
 
-    <!-- Loading State -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
+    <!-- Loading State: skeleton con las columnas de la tabla -->
+    <div v-if="loading || !loaded" class="adminCard">
+      <SkTable :columns="skColumns" :rows="10" label="Cargando fragancias" />
     </div>
 
     <!-- Error State -->

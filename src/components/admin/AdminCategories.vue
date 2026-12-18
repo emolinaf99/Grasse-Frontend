@@ -4,6 +4,8 @@ import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { validateForm } from '@/js/composables/useValidateForm.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminInline from '@/components/skeleton/SkAdminInline.vue';
 
 const {
   getAdminCategories,
@@ -28,6 +30,21 @@ const modalMode = ref('create');
 const selectedCategory = ref(null);
 const showDeleteConfirm = ref(false);
 const categoryToDelete = ref(null);
+
+// Primera carga: hasta que llega la lista se ve el skeleton, aunque "loading" aún no haya
+// subido o lo baje antes otra petición en paralelo (tipos de talla)
+const loaded = ref(false);
+
+// Skeleton de la tabla: mismas columnas que la real (10 filas, como el "limit" de la petición)
+const skColumns = [
+  { label: 'Nombre', kind: 'primary', w: '4.5rem' },
+  { label: 'Descripción', kind: 'wide', w: '6.25rem' },
+  { label: 'Unidad de Medida', kind: 'badge', w: '6rem' },
+  { label: 'Productos', kind: 'badge', w: '5.5rem' },
+  { label: 'Estado', kind: 'badge', w: '4rem' },
+  { label: 'Fecha de creación', w: '4rem' },
+  { label: 'Acciones', kind: 'actions', n: 3 }
+];
 
 // Estado de validaciones
 const formErrors = ref({});
@@ -79,6 +96,7 @@ const loadCategories = async () => {
   };
 
   const result = await getAdminCategories(params);
+  loaded.value = true;
   if (result) {
     categories.value = result.data;
     pagination.value = result.pagination;
@@ -351,13 +369,14 @@ onMounted(() => {
       </div>
 
       <p class="adminLead">
-        Mostrando {{ categories.length }} de {{ pagination.totalItems || 0 }} categorías
+        <SkAdminInline v-if="!loaded" w="14rem" />
+        <template v-else>Mostrando {{ categories.length }} de {{ pagination.totalItems || 0 }} categorías</template>
       </p>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
+    <!-- Loading: skeleton con las columnas de la tabla -->
+    <div v-if="loading || !loaded" class="adminCard">
+      <SkTable :columns="skColumns" :rows="10" label="Cargando categorías" />
     </div>
 
     <!-- Categories Table -->

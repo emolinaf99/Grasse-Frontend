@@ -2,6 +2,8 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { useUserStore } from '../js/stores/userLogged.js';
 import { useRoute } from 'vue-router';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
 
 const userStore = useUserStore();
 const route = useRoute();
@@ -419,23 +421,32 @@ onMounted(() => {
                     </button>
                 </div>
 
-                <!-- Stats para Fragancias -->
+                <!-- Stats para Fragancias (mientras carga, el valor es un bloque gris; con error no se muestran) -->
                 <div v-if="activeTab === 'fragancias'" class="header-stats">
-                    <div v-if="!loading && !error" class="stat-card">
+                    <div v-if="!error" class="stat-card">
                         <span class="stat-label">Fragancias</span>
-                        <span class="stat-value">{{ totalFragancias }}</span>
+                        <span class="stat-value">
+                            <SkRegion v-if="loading" tag="span" label=""><SkBlock inline w="2.5rem" h="0.8em" strong /></SkRegion>
+                            <template v-else>{{ totalFragancias }}</template>
+                        </span>
                     </div>
-                    <div v-if="!loading && !error" class="stat-card">
+                    <div v-if="!error" class="stat-card">
                         <span class="stat-label">Pedidos Activos</span>
-                        <span class="stat-value">{{ totalPedidosActivos }}</span>
+                        <span class="stat-value">
+                            <SkRegion v-if="loading" tag="span" label=""><SkBlock inline w="2.5rem" h="0.8em" strong /></SkRegion>
+                            <template v-else>{{ totalPedidosActivos }}</template>
+                        </span>
                     </div>
                 </div>
 
                 <!-- Stats para Envíos -->
                 <div v-if="activeTab === 'envios'" class="header-stats">
-                    <div v-if="!loadingOrdenes && !errorOrdenes" class="stat-card">
+                    <div v-if="!errorOrdenes" class="stat-card">
                         <span class="stat-label">Órdenes Listas para Enviar</span>
-                        <span class="stat-value">{{ ordenesFinalizadas.length }}</span>
+                        <span class="stat-value">
+                            <SkRegion v-if="loadingOrdenes" tag="span" label=""><SkBlock inline w="2.5rem" h="0.8em" strong /></SkRegion>
+                            <template v-else>{{ ordenesFinalizadas.length }}</template>
+                        </span>
                     </div>
                 </div>
             </div>
@@ -466,11 +477,53 @@ onMounted(() => {
                 </div>
             </div>
 
-            <!-- Loading State -->
-            <div v-if="loading" class="state-message">
-                <div class="loading-spinner"></div>
-                <p>Cargando necesidades...</p>
-            </div>
+            <!-- Skeleton: filtros, lista de fragancias y mensaje de pedido, como los dibuja el contenido real -->
+            <SkRegion v-if="loading" label="Cargando necesidades de fragancias">
+                <div class="filters-section">
+                    <div class="search-box">
+                        <SkBlock h="2.97rem" radius="4px" />
+                    </div>
+
+                    <div class="filters-row">
+                        <div class="filter-group">
+                            <label>Ordenar por</label>
+                            <SkBlock h="2.94rem" radius="4px" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="necesidades-list">
+                    <div v-for="n in 8" :key="n" class="necesidad-row">
+                        <div class="fragrance-main">
+                            <div class="fragrance-info">
+                                <span class="house-name"><SkBlock inline w="6.5rem" h="0.8em" /></span>
+                                <span class="fragrance-divider">/</span>
+                                <span class="fragrance-name"><SkBlock inline w="11rem" h="0.8em" strong /></span>
+                                <span class="gender-badge"><SkBlock circle w="100%" h="100%" /></span>
+                            </div>
+                            <div class="fragrance-fecha">
+                                <i class="fas fa-clock"></i>
+                                <span class="fecha-text"><SkBlock inline w="5.5rem" h="0.8em" /></span>
+                                <span class="dias-pendiente"><SkBlock inline w="3.5rem" h="0.8em" /></span>
+                            </div>
+                        </div>
+                        <div class="fragrance-total">
+                            <span class="total-value"><SkBlock inline w="2.5rem" h="0.8em" strong /></span>
+                            <span class="total-unit">gr</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mensaje-pedido-section">
+                    <div class="mensaje-header">
+                        <h3>Mensaje para Pedido</h3>
+                        <SkBlock w="6.8rem" h="2.26rem" radius="4px" strong />
+                    </div>
+                    <SkBlock h="17.3rem" radius="4px" style="margin-bottom: 1rem;" />
+                    <SkBlock h="3.5rem" radius="6px" strong />
+                    <SkBlock h="3.5rem" radius="6px" strong style="margin-top: 1rem;" />
+                </div>
+            </SkRegion>
 
             <!-- Error State -->
             <div v-else-if="error" class="state-message error">
@@ -549,11 +602,55 @@ onMounted(() => {
 
             <!-- Tab: Gestión de Envíos -->
             <div v-if="activeTab === 'envios'">
-                <!-- Loading State -->
-                <div v-if="loadingOrdenes" class="state-message">
-                    <div class="loading-spinner"></div>
-                    <p>Cargando órdenes...</p>
-                </div>
+                <!-- Skeleton: mismas tarjetas de orden que las de la lista real -->
+                <SkRegion v-if="loadingOrdenes" class="ordenes-list" label="Cargando órdenes listas para enviar">
+                    <div v-for="n in 2" :key="n" class="orden-card">
+                        <div class="orden-header">
+                            <div class="orden-info">
+                                <h3 class="orden-number"><SkBlock inline w="10rem" h="0.8em" strong /></h3>
+                                <p class="orden-customer">
+                                    <i class="fas fa-user"></i>
+                                    <span class="customer-label">Cliente:</span>
+                                    <span class="customer-name"><SkBlock inline w="min(9rem, 36vw)" h="0.8em" /></span>
+                                </p>
+                                <p class="orden-contact">
+                                    <span><i class="fas fa-envelope"></i> <SkBlock inline w="min(11rem, 48vw)" h="0.8em" /></span>
+                                    <span class="phone"><i class="fas fa-phone"></i> <SkBlock inline w="min(6.5rem, 30vw)" h="0.8em" /></span>
+                                </p>
+                            </div>
+                            <div class="orden-total">
+                                <span class="total-label">Total</span>
+                                <span class="total-value"><SkBlock inline w="7.25rem" h="0.8em" strong /></span>
+                            </div>
+                        </div>
+
+                        <div class="orden-address">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <div class="address-details">
+                                <p class="address-main"><SkBlock inline w="min(16rem, 100%)" h="0.8em" /></p>
+                                <p class="address-location"><SkBlock inline w="min(10rem, 60%)" h="0.8em" /></p>
+                            </div>
+                        </div>
+
+                        <div class="orden-items">
+                            <p class="items-header">
+                                <i class="fas fa-box"></i>
+                                <span><SkBlock inline w="5.5rem" h="0.8em" /></span>
+                            </p>
+                            <div class="items-list">
+                                <div v-for="m in 2" :key="m" class="item-row">
+                                    <span class="item-name"><SkBlock inline w="min(9rem, 70%)" h="0.8em" /></span>
+                                    <span class="item-details"><SkBlock inline w="min(13rem, 100%)" h="0.8em" /></span>
+                                    <span class="item-quantity"><SkBlock inline w="1.5rem" h="0.8em" /></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="orden-actions">
+                            <SkBlock w="14.75rem" h="2.875rem" radius="6px" strong />
+                        </div>
+                    </div>
+                </SkRegion>
 
                 <!-- Error State -->
                 <div v-else-if="errorOrdenes" class="state-message error">
@@ -883,20 +980,6 @@ onMounted(() => {
 
 .state-message.error i {
     color: var(--color-danger);
-}
-
-.loading-spinner {
-    width: 40px;
-    height: 40px;
-    border: 3px solid var(--color-border);
-    border-top-color: var(--color-accent);
-    border-radius: 50%;
-    margin: 0 auto 1rem;
-    animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
 }
 
 .retry-button {
@@ -1459,6 +1542,11 @@ onMounted(() => {
         justify-content: center;
     }
 
+    /* El botón del skeleton también ocupa todo el ancho */
+    .mensaje-header .sk {
+        width: 100%;
+    }
+
     .mensaje-textarea {
         font-size: 0.875rem;
         margin-bottom: 1rem;
@@ -1844,7 +1932,8 @@ onMounted(() => {
         text-align: left;
     }
 
-    .ship-button {
+    .ship-button,
+    .orden-actions .sk {
         width: 100%;
     }
 }

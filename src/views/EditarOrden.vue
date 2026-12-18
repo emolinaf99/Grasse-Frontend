@@ -3,6 +3,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/js/stores/userLogged.js'
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js'
+import SkRegion from '@/components/skeleton/SkRegion.vue'
+import SkBlock from '@/components/skeleton/SkBlock.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -455,11 +457,63 @@ onMounted(async () => {
       <h1>Editar Orden</h1>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="loading-state">
-      <div class="spinner"></div>
-      <p>Cargando orden...</p>
-    </div>
+    <!-- Skeleton: misma ficha de la orden, items y botón de cancelar que el contenido real.
+         Los títulos y etiquetas son texto fijo; solo lo que viene de la orden son bloques -->
+    <SkRegion v-if="loading" label="Cargando la orden">
+      <div class="orden-info">
+        <div class="info-row">
+          <span class="info-label">Número de Orden</span>
+          <span class="info-value order-number"><SkBlock inline w="7.5rem" h="0.8em" strong /></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Estado</span>
+          <SkBlock w="6.25rem" h="1.65rem" radius="4px" />
+        </div>
+        <div class="info-row">
+          <span class="info-label">Cliente</span>
+          <span class="info-value"><SkBlock inline w="8rem" h="0.8em" /></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Fecha</span>
+          <span class="info-value"><SkBlock inline w="9rem" h="0.8em" /></span>
+        </div>
+        <div class="info-row total-row">
+          <span class="info-label">Total</span>
+          <div class="total-editable">
+            <span class="info-value price"><SkBlock inline w="6rem" h="0.8em" strong /></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="items-section">
+        <h2>Items de la Orden</h2>
+        <p class="section-note">
+          Puedes cambiar la fragancia o el producto de cada item.
+          <strong>Solo se permite cambiar si el precio es el mismo.</strong>
+        </p>
+
+        <div class="items-list">
+          <div v-for="n in 2" :key="n" class="item-card">
+            <div class="item-view">
+              <div class="item-details">
+                <span class="house-tag"><SkBlock inline w="4.5rem" h="0.7em" /></span>
+                <h3><SkBlock inline w="min(15rem, 70vw)" h="0.8em" strong /></h3>
+                <p class="item-meta"><SkBlock inline w="min(17rem, 75vw)" h="0.8em" /></p>
+                <p class="item-price"><SkBlock inline w="min(13rem, 65vw)" h="0.8em" /></p>
+              </div>
+              <SkBlock w="6.5rem" h="2.1rem" radius="6px" strong />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cancel-order-section">
+        <p class="cancel-note">
+          Si el cambio no es posible (precio diferente), puedes cancelar la orden completa.
+        </p>
+        <SkBlock w="16rem" h="2.5rem" radius="6px" style="margin: 0 auto;" />
+      </div>
+    </SkRegion>
 
     <!-- Contenido -->
     <template v-else-if="orden">
@@ -884,27 +938,6 @@ onMounted(async () => {
   letter-spacing: 0.04em;
   color: var(--color-dark);
   margin: 0;
-}
-
-/* Loading */
-.loading-state {
-  text-align: center;
-  padding: 4rem;
-  color: var(--color-medium);
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 2px solid var(--color-border);
-  border-top-color: var(--color-dark);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin: 0 auto 1rem;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 /* Info de la orden */
@@ -1718,6 +1751,11 @@ onMounted(async () => {
   .btn-edit {
     width: 100%;
     justify-content: center;
+  }
+
+  /* El botón del skeleton también ocupa todo el ancho */
+  .item-view > .sk {
+    width: 100%;
   }
 
   .edit-actions {

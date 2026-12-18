@@ -2,6 +2,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { useUserStore } from '@/js/stores/userLogged.js';
 import { useRouter } from 'vue-router';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
 
 const userStore = useUserStore();
 const router = useRouter();
@@ -9,7 +11,8 @@ const userRole = computed(() => userStore.getUserRole);
 
 // Estado
 const pedidos = ref([]);
-const loading = ref(false);
+const loading = ref(true); // empieza cargando: el skeleton se ve desde el primer cuadro
+const loaded = ref(false); // true cuando llegó la primera respuesta (con o sin error)
 const error = ref(null);
 const total = ref(0);
 const currentPage = ref(1);
@@ -100,6 +103,7 @@ const loadPedidos = async () => {
     error.value = err.message;
   } finally {
     loading.value = false;
+    loaded.value = true;
   }
 };
 
@@ -399,15 +403,29 @@ onMounted(() => {
 
       <!-- Resumen de resultados -->
       <div class="filter-summary">
-        <span class="total-count">{{ total }} pedido{{ total !== 1 ? 's' : '' }}</span>
+        <span class="total-count">
+          <SkRegion v-if="!loaded" tag="span" label=""><SkBlock inline w="4.5rem" h="0.8em" /></SkRegion>
+          <template v-else>{{ total }} pedido{{ total !== 1 ? 's' : '' }}</template>
+        </span>
       </div>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="loading">
-      <div class="spinner"></div>
-      <p>Cargando pedidos...</p>
-    </div>
+    <!-- Skeleton: mismas tarjetas (con el encabezado cerrado) que las de la lista real -->
+    <SkRegion v-if="loading" class="pedidos-list" label="Cargando pedidos">
+      <div v-for="n in 6" :key="n" class="pedido-card">
+        <div class="pedido-header">
+          <div class="pedido-info">
+            <h3><SkBlock inline w="8.5rem" h="0.8em" strong /></h3>
+            <SkBlock w="6.25rem" h="1.665rem" pill />
+          </div>
+          <div class="pedido-meta">
+            <p class="date"><SkBlock inline w="10.5rem" h="0.8em" /></p>
+            <p class="total"><SkBlock inline w="6rem" h="0.8em" strong /></p>
+          </div>
+          <i class="fas fa-chevron-down toggle-icon"></i>
+        </div>
+      </div>
+    </SkRegion>
 
     <!-- Error -->
     <div v-else-if="error" class="error-message">
@@ -699,27 +717,6 @@ onMounted(() => {
   font-size: 0.8125rem;
   color: var(--color-medium);
   font-weight: 400;
-}
-
-.loading {
-  text-align: center;
-  padding: 4rem 2rem;
-  color: var(--color-medium);
-}
-
-.spinner {
-  border: 3px solid var(--color-border);
-  border-top: 3px solid var(--color-dark);
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  animation: spin 1s linear infinite;
-  margin: 0 auto 1rem;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
 }
 
 .error-message {

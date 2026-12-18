@@ -3,6 +3,8 @@ import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import { useBanner } from '@/js/composables/useBanner.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
 
 const {
   loading,
@@ -17,6 +19,11 @@ const currentBanner = ref(null);
 const selectedFile = ref(null);
 const previewUrl = ref('');
 const isUploading = ref(false);
+
+// Banner actual: la petición empieza en curso (así no se ve un instante "No hay banner
+// configurado") y, una vez llega la URL, la imagen aún tiene que descargarse
+const loadingBanner = ref(true);
+const bannerImageReady = ref(false);
 
 // Referencias del DOM
 const fileInputRef = ref(null);
@@ -36,6 +43,8 @@ const loadCurrentBanner = async () => {
     }
   } catch (err) {
     console.error('Error loading banner:', err);
+  } finally {
+    loadingBanner.value = false;
   }
 };
 
@@ -147,13 +156,26 @@ onMounted(() => {
         <div>
           <h4 style="margin-bottom: 1rem;">Banner Actual</h4>
           <div class="bannerPreview">
+            <!-- Skeleton: mientras llega el banner de la API y mientras se descarga la imagen.
+                 Ocupa lo mismo que la imagen (hasta 800 px de ancho, proporción 16:5 recomendada) -->
+            <SkRegion
+              v-if="loadingBanner || (currentBanner && !bannerImageReady)"
+              label="Cargando el banner actual"
+              style="display: inline-block; width: 100%; max-width: 800px;"
+            >
+              <SkBlock ratio="16 / 5" radius="8px" />
+            </SkRegion>
+
             <img 
               v-if="currentBanner" 
+              v-show="bannerImageReady"
               :src="currentBanner" 
               alt="Banner actual"
               style="width: 100%; max-width: 800px; height: auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);"
+              @load="bannerImageReady = true"
+              @error="bannerImageReady = true"
             />
-            <div v-else class="emptyBanner">
+            <div v-else-if="!loadingBanner" class="emptyBanner">
               <i class="fas fa-image adminEmpty__icon"></i>
               <p class="adminMuted">No hay banner configurado</p>
             </div>

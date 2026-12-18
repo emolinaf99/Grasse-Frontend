@@ -3,6 +3,8 @@ import vTableCards from '@/js/directives/tableCards.js';
 import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminInline from '@/components/skeleton/SkAdminInline.vue';
 
 const {
   getAdminUsers,
@@ -21,6 +23,20 @@ const currentPage = ref(1);
 const showUserModal = ref(false);
 const selectedUser = ref(null);
 
+// Primera carga: hasta que llega la lista se ve el skeleton, aunque "loading" aún no haya subido
+const loaded = ref(false);
+
+// Skeleton de la tabla: mismas columnas que la real (10 filas, como el "limit" de la petición)
+const skColumns = [
+  { label: 'Usuario', kind: 'primary', w: '4.5rem', sub: true },
+  { label: 'Email', kind: 'wide', w: '8.5rem' },
+  { label: 'Teléfono', w: '5rem' },
+  { label: 'Rol', kind: 'badge', w: '5.5rem' },
+  { label: 'Estado', kind: 'badge', w: '4rem' },
+  { label: 'Registro', w: '4rem' },
+  { label: 'Acciones', kind: 'actions', n: 2 }
+];
+
 // Methods
 const loadUsers = async () => {
   const params = {
@@ -34,6 +50,7 @@ const loadUsers = async () => {
   };
 
   const result = await getAdminUsers(params);
+  loaded.value = true;
   if (result) {
     users.value = result.data;
     pagination.value = result.pagination;
@@ -166,13 +183,14 @@ onMounted(() => {
       </div>
 
       <p class="adminLead">
-        Mostrando {{ users.length }} de {{ pagination.totalItems || 0 }} usuarios
+        <SkAdminInline v-if="!loaded" w="13rem" />
+        <template v-else>Mostrando {{ users.length }} de {{ pagination.totalItems || 0 }} usuarios</template>
       </p>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
+    <!-- Loading: skeleton con las columnas de la tabla -->
+    <div v-if="loading || !loaded" class="adminCard">
+      <SkTable :columns="skColumns" :rows="10" label="Cargando usuarios" />
     </div>
 
     <!-- Users Table -->

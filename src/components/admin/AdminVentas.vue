@@ -3,6 +3,8 @@ import vTableCards from '@/js/directives/tableCards.js';
 import { ref, onMounted, computed } from 'vue';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { erpFetch } from '@/js/utils/erpApi.js';
+import SkTable from '@/components/skeleton/SkTable.vue';
+import SkAdminStats from '@/components/skeleton/SkAdminStats.vue';
 
 // State
 const loading = ref(false);
@@ -27,6 +29,48 @@ const fechaFin = ref('');
 // Modal
 const showModal = ref(false);
 const selectedOrder = ref(null);
+
+// Primera carga de cada pestaña: hasta que llega se ve el skeleton (también cuando "loading" aún
+// no ha subido, o lo baja la carga de la otra pestaña). Los filtros no vuelven a mostrar las
+// tarjetas de totales en skeleton: se actualizan en su sitio, la tabla sí se recarga.
+const todasLoaded = ref(false);
+const cuentasLoaded = ref(false);
+const tableLoading = computed(() =>
+  loading.value || !(activeTab.value === 'todas' ? todasLoaded.value : cuentasLoaded.value)
+);
+
+// Skeleton: mismas tarjetas de totales y columnas que las tablas reales. La pantalla no pagina
+// ni manda "limit", así que se usan 8 filas
+const skStatsTodas = [
+  { label: 'Total Ventas', w: '8rem' },
+  { label: 'Ventas Pagadas', w: '8rem' },
+  { label: 'Pendientes de Pago', w: '8rem' },
+  { label: 'Total Órdenes', w: '3rem' }
+];
+const skStatsCuentas = [
+  { label: 'Total Pendiente por Cobrar', w: '8rem', wide: true }
+];
+const skColumnsTodas = [
+  { label: 'N° Orden', kind: 'primary', w: '2.75rem' },
+  { label: 'Fecha', w: '4rem' },
+  { label: 'Cliente', kind: 'wide', w: '4.75rem' },
+  { label: 'Total', w: '4.5rem' },
+  { label: 'Pagado', w: '4rem' },
+  { label: 'Estado', kind: 'badge', w: '5rem' },
+  { label: 'Pago', kind: 'badge', w: '5rem' },
+  { label: 'Método', kind: 'badge', w: '5.5rem' },
+  { label: 'Acciones', kind: 'actions', n: 1 }
+];
+const skColumnsCuentas = [
+  { label: 'N° Orden', kind: 'primary', w: '2.75rem' },
+  { label: 'Fecha', w: '3.5rem' },
+  { label: 'Cliente', kind: 'wide', w: '4.75rem' },
+  { label: 'Total', w: '4.5rem' },
+  { label: 'Pagado', w: '4rem' },
+  { label: 'Pendiente', w: '4.5rem' },
+  { label: 'Abonos', kind: 'badge', w: '5rem' },
+  { label: 'Acciones', kind: 'actions', n: 1 }
+];
 
 // Computed
 const ventasFiltradas = computed(() => {
@@ -146,6 +190,7 @@ const loadTodasVentas = async () => {
     mostrarNotificacion('Error al cargar las ventas', 0);
   } finally {
     loading.value = false;
+    todasLoaded.value = true;
   }
 };
 
@@ -163,6 +208,7 @@ const loadCuentasPorCobrar = async () => {
     mostrarNotificacion('Error al cargar las cuentas por cobrar', 0);
   } finally {
     loading.value = false;
+    cuentasLoaded.value = true;
   }
 };
 
@@ -368,7 +414,12 @@ onMounted(() => {
     </div>
 
     <!-- Estadísticas (solo en tab 'todas') -->
-    <div v-if="activeTab === 'todas'" class="adminStatsGrid">
+    <SkAdminStats
+      v-if="activeTab === 'todas' && !todasLoaded"
+      :items="skStatsTodas"
+      label="Cargando las estadísticas de ventas"
+    />
+    <div v-else-if="activeTab === 'todas'" class="adminStatsGrid">
       <div class="adminStatCard">
         <h3>{{ formatPrice(estadisticas.total_ventas) }}</h3>
         <p>Total Ventas</p>
@@ -388,7 +439,12 @@ onMounted(() => {
     </div>
 
     <!-- Total Pendiente (solo en tab 'cuentas') -->
-    <div v-if="activeTab === 'cuentas'" class="adminStatsGrid">
+    <SkAdminStats
+      v-if="activeTab === 'cuentas' && !cuentasLoaded"
+      :items="skStatsCuentas"
+      label="Cargando el total pendiente por cobrar"
+    />
+    <div v-else-if="activeTab === 'cuentas'" class="adminStatsGrid">
       <div class="adminStatCard" style="grid-column: 1 / -1;">
         <h3 class="adminTextWarning">{{ formatPrice(totalPendienteCobrar) }}</h3>
         <p>Total Pendiente por Cobrar</p>
@@ -444,9 +500,10 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
+    <!-- Loading: skeleton con las columnas de la tabla de cada pestaña -->
+    <div v-if="tableLoading" class="adminCard">
+      <SkTable v-if="activeTab === 'todas'" :columns="skColumnsTodas" :rows="8" label="Cargando ventas" />
+      <SkTable v-else :columns="skColumnsCuentas" :rows="8" label="Cargando cuentas por cobrar" />
     </div>
 
     <!-- Tabla de Todas las Ventas -->

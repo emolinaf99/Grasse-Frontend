@@ -1,15 +1,32 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
+import SkAdminStats from '@/components/skeleton/SkAdminStats.vue';
 
 const { getDashboardStats, loading, error } = useAdminApi();
 
 // State
 const stats = ref(null);
 
+// Primera carga: hasta que termina se ven las tarjetas de estadísticas en skeleton
+// (así nunca aparece un instante el estado vacío, "loading" empieza en false)
+const loaded = ref(false);
+const showSkeleton = computed(() => loading.value || !loaded.value);
+
+// Skeleton de las tarjetas: mismas etiquetas e íconos que las reales
+const skStats = [
+  { label: 'Total de Productos', icon: 'fa-box' },
+  { label: 'Total de Categorías', icon: 'fa-tags' },
+  { label: 'Total de Usuarios', icon: 'fa-users' },
+  { label: 'Productos Nuevos (Últimos 10)', icon: 'fa-plus' },
+  { label: 'Productos en Rebaja', icon: 'fa-percentage' },
+  { label: 'Sin Stock', icon: 'fa-exclamation-triangle' }
+];
+
 // Methods
 const loadStats = async () => {
   const result = await getDashboardStats();
+  loaded.value = true;
   if (result) {
     stats.value = result.data;
   }
@@ -23,13 +40,8 @@ onMounted(() => {
 
 <template>
   <div class="adminDashboard">
-    <!-- Loading -->
-    <div v-if="loading" class="adminLoading">
-      <div class="adminSpinner"></div>
-    </div>
-
     <!-- Error -->
-    <div v-else-if="error" class="adminAlert adminAlertError">
+    <div v-if="error && !showSkeleton" class="adminAlert adminAlertError">
       <i class="fas fa-exclamation-triangle"></i>
       {{ error }}
       <button @click="loadStats" class="adminBtn adminBtnPrimary adminBtnSmall" style="margin-left: 1rem;">
@@ -38,8 +50,9 @@ onMounted(() => {
       </button>
     </div>
 
-    <!-- Dashboard Content -->
-    <div v-else-if="stats">
+    <!-- Dashboard Content: solo las estadísticas vienen de la API, el resto es texto fijo
+         y se ve desde el primer cuadro; las tarjetas muestran su skeleton mientras llegan -->
+    <div v-else-if="showSkeleton || stats">
       <!-- Welcome Message -->
       <div class="adminCard" style="margin-bottom: 2rem;">
         <h2 style="color: #333; margin: 0 0 0.5rem;">
@@ -52,7 +65,9 @@ onMounted(() => {
       </div>
 
       <!-- Stats Grid -->
-      <div class="adminStatsGrid">
+      <SkAdminStats v-if="showSkeleton" :items="skStats" w="3rem" label="Cargando estadísticas" />
+
+      <div v-else class="adminStatsGrid">
         <div class="adminStatCard">
           <h3>{{ stats.totalProducts }}</h3>
           <p>

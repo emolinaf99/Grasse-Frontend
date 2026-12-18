@@ -3,6 +3,9 @@ import { ref, onMounted } from 'vue';
 import { useAdminApi } from '@/js/composables/useAdminApi.js';
 import mostrarNotificacion from '@/js/mensajeNotificacionFront.js';
 import { validateForm } from '@/js/composables/useValidateForm.js';
+import SkRegion from '@/components/skeleton/SkRegion.vue';
+import SkBlock from '@/components/skeleton/SkBlock.vue';
+import SkText from '@/components/skeleton/SkText.vue';
 
 const {
   loading,
@@ -16,6 +19,10 @@ const currentContent = ref({
 });
 const isEditing = ref(false);
 const isSaving = ref(false);
+
+// El contenido actual viene de la API: empieza cargando (así no se ve un instante
+// "Sin título configurado" / "Sin contenido configurado")
+const loadingContent = ref(true);
 
 // Estado de validaciones
 const formErrors = ref({});
@@ -63,6 +70,8 @@ const loadCurrentContent = async () => {
     }
   } catch (err) {
     console.error('Error loading about us content:', err);
+  } finally {
+    loadingContent.value = false;
   }
 };
 
@@ -152,7 +161,20 @@ onMounted(() => {
         <div>
           <h4 style="margin-bottom: 1rem;">Contenido Actual</h4>
           
-          <div class="contentPreview">
+          <!-- Skeleton: mismo contenedor y mismas secciones que el contenido real -->
+          <SkRegion v-if="loadingContent" class="contentPreview" label="Cargando el contenido de Quiénes somos">
+            <div class="previewSection">
+              <label><strong>Título:</strong></label>
+              <div class="currentTitle"><SkBlock inline w="min(14rem, 60%)" h="0.8em" strong /></div>
+            </div>
+
+            <div class="previewSection">
+              <label><strong>Contenido:</strong></label>
+              <div class="currentContent"><SkText :lines="4" size="1em" gap="0.6em" /></div>
+            </div>
+          </SkRegion>
+
+          <div v-else class="contentPreview">
             <div class="previewSection">
               <label><strong>Título:</strong></label>
               <div class="currentTitle">
@@ -170,7 +192,7 @@ onMounted(() => {
           </div>
           
           <div style="margin-top: 2rem;">
-            <button @click="startEditing" class="adminBtn adminBtnPrimary">
+            <button @click="startEditing" class="adminBtn adminBtnPrimary" :disabled="loadingContent">
               <i class="fas fa-edit"></i>
               Editar Contenido
             </button>
@@ -184,7 +206,18 @@ onMounted(() => {
             Vista Previa en el Sitio Web
           </h4>
           <div class="websitePreview">
-            <div class="bloqueQuienesSomos" style="background: white; padding: 2rem; border-radius: 4px; border: 1px solid #E8E8E8;">
+            <!-- Skeleton de la vista previa (el anuncio para lectores de pantalla ya lo da el de arriba) -->
+            <SkRegion
+              v-if="loadingContent"
+              class="bloqueQuienesSomos"
+              label=""
+              style="background: white; padding: 2rem; border-radius: 4px; border: 1px solid #E8E8E8;"
+            >
+              <h4 style="margin: 0 0 1rem 0; color: #333;"><SkBlock inline w="min(12rem, 60%)" h="0.8em" strong /></h4>
+              <p class="adminMuted" style="margin: 0; line-height: 1.6;"><SkText :lines="3" size="1em" gap="0.6em" /></p>
+            </SkRegion>
+
+            <div v-else class="bloqueQuienesSomos" style="background: white; padding: 2rem; border-radius: 4px; border: 1px solid #E8E8E8;">
               <h4 style="margin: 0 0 1rem 0; color: #333;">{{ currentContent.title || 'Sin título' }}</h4>
               <p class="adminMuted" style="margin: 0; line-height: 1.6;" v-if="currentContent.content" v-html="currentContent.content.replace(/\n/g, '<br>')"></p>
               <p v-else class="adminMuted" style="margin: 0; font-style: italic;">Sin contenido configurado</p>
