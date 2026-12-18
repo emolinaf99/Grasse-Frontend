@@ -54,7 +54,7 @@ onMounted(() => {
       <!-- Stats Grid -->
       <div class="adminStatsGrid">
         <div class="adminStatCard">
-          <h3 style="color: #007bff;">{{ stats.totalProducts }}</h3>
+          <h3>{{ stats.totalProducts }}</h3>
           <p>
             <i class="fas fa-box" style="margin-right: 0.5rem;"></i>
             Total de Productos
@@ -62,7 +62,7 @@ onMounted(() => {
         </div>
 
         <div class="adminStatCard">
-          <h3 style="color: #28a745;">{{ stats.totalCategories }}</h3>
+          <h3>{{ stats.totalCategories }}</h3>
           <p>
             <i class="fas fa-tags" style="margin-right: 0.5rem;"></i>
             Total de Categorías
@@ -70,7 +70,7 @@ onMounted(() => {
         </div>
 
         <div class="adminStatCard">
-          <h3 style="color: #17a2b8;">{{ stats.totalUsers }}</h3>
+          <h3>{{ stats.totalUsers }}</h3>
           <p>
             <i class="fas fa-users" style="margin-right: 0.5rem;"></i>
             Total de Usuarios
@@ -78,7 +78,7 @@ onMounted(() => {
         </div>
 
         <div class="adminStatCard">
-          <h3 style="color: #ffc107;">{{ stats.recentProducts }}</h3>
+          <h3>{{ stats.recentProducts }}</h3>
           <p>
             <i class="fas fa-plus" style="margin-right: 0.5rem;"></i>
             Productos Nuevos (Últimos 10)
@@ -86,7 +86,7 @@ onMounted(() => {
         </div>
 
         <div class="adminStatCard">
-          <h3 style="color: #fd7e14;">{{ stats.productsOnSale }}</h3>
+          <h3>{{ stats.productsOnSale }}</h3>
           <p>
             <i class="fas fa-percentage" style="margin-right: 0.5rem;"></i>
             Productos en Rebaja
@@ -94,7 +94,7 @@ onMounted(() => {
         </div>
 
         <div class="adminStatCard">
-          <h3 style="color: #dc3545;">{{ stats.outOfStock }}</h3>
+          <h3>{{ stats.outOfStock }}</h3>
           <p>
             <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
             Sin Stock
@@ -117,7 +117,7 @@ onMounted(() => {
             Nuevo Producto
           </RouterLink>
 
-          <RouterLink to="/admin/categorias" class="adminBtn adminBtnSuccess" style="padding: 1rem; text-decoration: none;">
+          <RouterLink to="/admin/categorias" class="adminBtn adminBtnSecondary" style="padding: 1rem; text-decoration: none;">
             <i class="fas fa-tag" style="display: block; font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
             Nueva Categoría
           </RouterLink>
@@ -127,27 +127,10 @@ onMounted(() => {
             Ver Usuarios
           </RouterLink>
 
-          <RouterLink to="/admin/casas" class="adminBtn adminBtnWarning" style="padding: 1rem; text-decoration: none;">
+          <RouterLink to="/admin/casas" class="adminBtn adminBtnSecondary" style="padding: 1rem; text-decoration: none;">
             <i class="fas fa-building" style="display: block; font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
             Ver Marcas
           </RouterLink>
-        </div>
-      </div>
-
-      <!-- Recent Activity -->
-      <div class="adminCard">
-        <div class="adminCardHeader">
-          <h3>
-            <i class="fas fa-clock" style="margin-right: 0.5rem;"></i>
-            Actividad Reciente
-          </h3>
-        </div>
-        
-        <div style="padding: 1rem 0;">
-          <p style="color: #666; text-align: center; margin: 0;">
-            <i class="fas fa-info-circle" style="margin-right: 0.5rem;"></i>
-            La funcionalidad de actividad reciente estará disponible próximamente.
-          </p>
         </div>
       </div>
 
