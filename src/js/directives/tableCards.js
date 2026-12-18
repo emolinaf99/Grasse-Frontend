@@ -12,7 +12,9 @@
 // contenido real y del ancho de la pantalla.
 
 export default {
-  mounted(table) {
+  // v-table-cards="false" la desactiva (la tabla se queda siempre como tabla)
+  mounted(table, binding) {
+    if (binding.value === false) return;
     const wrapper = table.parentElement;
     if (!wrapper) return;
 
