@@ -246,4 +246,3 @@ onMounted(() => {
 </template>
 
 <style src="../assets/css/views/FragrancesCatalog.css"></style>
-<style src="../assets/css/components/NuevoRebajas.css"></style>
